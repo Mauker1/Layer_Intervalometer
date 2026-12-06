@@ -327,7 +327,7 @@ board.
   letters (the box card says the exact name). The phone reconnects by itself after that.
 - One phone at a time. Keep its camera app open and in front: the box presses volume up.
 
-<p align="center"><img src="images/phone-bluetooth-list.jpg" width="300" alt="A phone's Bluetooth list with the box paired and connected as Layer shutter XX:YY, a pretend name in place of the box's own letters"></p>
+<p align="center"><img src="images/phone-on-mount.jpg" width="420" alt="A phone on a mount in front of a Snapmaker U1, its camera app open and framing the print head and the bed"> <img src="images/phone-bluetooth-list.jpg" width="207" alt="A phone's Bluetooth list with the box paired and connected as Layer shutter XX:YY, a pretend name in place of the box's own letters"></p>
 
 - To pair another phone, press **Forget paired phones** on the box card, then remove the box from the old phone's Bluetooth list.
 
