@@ -15,7 +15,9 @@ interval is a layer.
 
 ![Four pictures from one print: the empty bed, the Christmas tree a third of the way up and two thirds up with its prime tower beside it, and the finished tree with its gold star](images/tree-frames.jpg)
 
-**To build one and use it, read the [user guide](GUIDE.md).** If it is useful to you:
+**To build one and use it, read the [user guide](GUIDE.md).** The project page, with the story and
+the videos, is on [mauker.com.br](https://mauker.com.br/projects/layer-intervalometer/). If it is
+useful to you:
 
 [![Support Layer Intervalometer on Ko-fi](video-tool/kofi-button.svg)](https://ko-fi.com/A623L7G)
 
@@ -23,11 +25,11 @@ interval is a layer.
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.1.0 |
-| The park macro (`park-macro/`) | moves the head out of the camera's way for each picture | 0.1.0 |
-| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.1.0 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.1.2 |
+| The park macro (`park-macro/`) | moves the head out of the camera's way for each picture | 0.1.1 |
+| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.1.1 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
-| The video tool (`video-tool/`) | a web page that makes the video from the pictures, on your own computer | |
+| The video tool (`video-tool/`) | a web page that makes the video from the pictures, on your own computer: [open it](https://mauker.com.br/tools/timelapse-video-maker/) | |
 
 The plugin is a [Bespok3d](https://github.com/Bespok3d) plugin: Bespok3d runs on stock Klipper
 firmware, so nothing here needs a custom firmware flash, and its desktop app installs the signed
@@ -38,7 +40,8 @@ parked pictures are on.
 
 ## Status
 
-Not released yet: no version has been published as a release so far.
+Released: each package has a version of its own and is released when it changes (the table above;
+[all releases](https://github.com/Mauker1/Layer_Intervalometer/releases)).
 
 - **Tested on a Snapmaker U1 with Bespok3d:** pictures by layer, by time and for a video of a
   chosen length, parked pictures, the free-running timer, every output of the box, and a camera on
@@ -50,7 +53,9 @@ Not released yet: no version has been published as a release so far.
 - **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
   is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.
 - **The video tool** works in Chrome and Safari on a Mac. It needs an `https` page or this
-  computer's own, so it is published on its own site rather than served from the printer.
+  computer's own, so it is published on a site rather than served from the printer:
+  [mauker.com.br/tools/timelapse-video-maker](https://mauker.com.br/tools/timelapse-video-maker/),
+  with a copy on this repository's GitHub Pages.
 
 [DESIGN.md](DESIGN.md) is the plan and the full record: what was measured, on which hardware, and
 what is still open.
