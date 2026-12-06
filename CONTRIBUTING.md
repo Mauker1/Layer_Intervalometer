@@ -219,7 +219,8 @@ public, with Settings, Pages, Source set to "GitHub Actions".
 ## Releasing
 
 A release is a version tag, pushed by the maintainer, one tag per package (his calls,
-2026-12-05). For now it publishes a GitHub release only; listing in the Bespok3d store comes later.
+2026-12-05). It publishes a GitHub release and submits the package's entry to the Bespok3d store
+(his call, 2026-12-06), as a pull request to `Bespok3d/main-index` that the index maintainers merge.
 
 | Tag | Publishes |
 | --- | --- |
@@ -230,10 +231,16 @@ A release is a version tag, pushed by the maintainer, one tag per package (his c
 `<x>` is the version in that package's `manifest.json`, and its `doc/CHANGELOG.md` has a section
 for it: the section is the release's notes. `scripts/tag_version_guard.sh` refuses any other tag.
 
+Every release also carries the package's `README.md` and `CHANGELOG.md` as
+`<name>-<version>-README.md` and `-CHANGELOG.md`: the store page shows the docs released with the
+version it offers.
+
 `.github/workflows/release.yml` runs the tests (`tests.yml`), then `scripts/build_release.sh` with
-the publisher key, then creates the release. It refuses to run without the repo secret
-`REGISTRY_SIGNING_KEY` (the armored private half of the key Print Scheduler signs with, published at
-`Mauker1/bespok3d-publisher`), and never overwrites a release that exists. The b3-builder it uses is
+the publisher key, then creates the release, then points the store entry at the release's files
+and submits it. It refuses to run without the repo secrets `REGISTRY_SIGNING_KEY` (the armored
+private half of the key Print Scheduler signs with, published at `Mauker1/bespok3d-publisher`) and
+`CONTRIBUTOR_TOKEN` (the token Print Scheduler submits with: it can fork `Bespok3d/main-index` and
+open a pull request, nothing more), and never overwrites a release that exists. The b3-builder it uses is
 pinned to a commit on `dev` (PR #2, for the USB companion's wheel); move the pin to `main` once
 `dev` is merged there.
 
@@ -244,12 +251,19 @@ unless `B3D_SIGNING_KEY` holds a key; it needs jq, zip, the builder from `dev` a
 bash scripts/build_release.sh plugin-layer-intervalometer-v<x> dist/release-check
 ```
 
-Then, for real:
+Then, for real. First bring the fork the store pull request is opened from up to date:
+
+```sh
+gh repo sync Mauker1/main-index --source Bespok3d/main-index --branch main
+```
 
 ```sh
 git tag plugin-layer-intervalometer-v<x>
 git push origin plugin-layer-intervalometer-v<x>
 ```
+
+When the run is green, merge (or ask for) the pull request it opened on `Bespok3d/main-index`; the
+store lists the new version once the index is assembled and signed on `main`.
 
 ## Constraints
 

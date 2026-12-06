@@ -233,8 +233,8 @@ program (step 3), then:
 
 ### 5.1 With Bespok3d (Snapmaker U1)
 
-Install **Layer Intervalometer** from the Bespok3d app, or drag its `.b3` file onto the app's
-window. For parked pictures also install **layer-intervalometer-park** (it restarts Klipper once,
+Install **Layer Intervalometer** from the Bespok3d app's store (it is on the Testing channel, a
+public beta, from 0.2.0). For parked pictures also install **layer-intervalometer-park** (it restarts Klipper once,
 so not during a print). For a camera on USB, also install **layer-intervalometer-usb**.
 
 ### 5.2 Without Bespok3d

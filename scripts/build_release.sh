@@ -8,13 +8,19 @@
 #
 #   bash scripts/build_release.sh plugin-<name>-v<version> [out-dir]
 #
-# What a tag publishes (his calls, 2026-12-05: one tag per package, GitHub Releases only for now):
+# What a tag publishes (his calls: one tag per package, 2026-12-05; listed in the Bespok3d store
+# too, 2026-12-06):
 #
 #   plugin-layer-intervalometer-v<x>       the plugin's .b3, the standalone tarball (the install
 #                                          without Bespok3d), and a zip of the box firmware as
 #                                          bytecode, named by the box's own firmware version
 #   plugin-layer-intervalometer-park-v<x>  the park macro's .b3
 #   plugin-layer-intervalometer-usb-v<x>   the USB camera companion's .b3, its gphoto2 wheel baked
+#
+# Every tag also leaves the package's store entry (<name>.live.atom.json, written by the builder)
+# and its README and CHANGELOG named <name>-<version>-README.md and -CHANGELOG.md: the store page
+# reads the docs released with the version it offers, and b3-builder's finalize-atom-urls finds
+# them under exactly those names.
 #
 # Needs: jq, zip, python3, the b3-builder CLI (B3_BUILDER, default ~/.b3-builder's), and for the
 # plugin's tag mpy-cross 1.29 (`pipx install "mpy-cross==1.29.*"`). A package is signed when
@@ -58,6 +64,14 @@ changelog_section() {
         inside && /^## / { exit }
         inside { print }
     ' "$changelog"
+}
+
+# The package's README and CHANGELOG as release files, under the names b3-builder's
+# release-doc-urls.ts looks for (docAssetName: <plugin>-<version>-<file>).
+copy_release_docs() {
+    local source_dir="$1" version="$2"
+    cp "$source_dir/doc/README.md" "$OUT_DIR/$package_name-$version-README.md"
+    cp "$source_dir/doc/CHANGELOG.md" "$OUT_DIR/$package_name-$version-CHANGELOG.md"
 }
 
 # A package with a requirements.txt has dependencies to bake for the printer (the USB companion).
@@ -111,6 +125,7 @@ source_dir="$(package_dir "$package_name")"
 version="$(jq -r '.version' "$source_dir/manifest.json")"
 
 build_package "$source_dir"
+copy_release_docs "$source_dir" "$version"
 if [ "$package_name" = "$PLUGIN_NAME" ]; then
     build_standalone_tarball
     build_box_zip
@@ -126,7 +141,8 @@ if [ "$package_name" = "$PLUGIN_NAME" ]; then
 
 ## Which file is which
 
-- \`layer-intervalometer-$version.b3\`: the plugin, for the Bespok3d app (drag it onto the window).
+- \`layer-intervalometer-$version.b3\`: the plugin as Bespok3d installs it. In the Bespok3d app,
+  install it from the store, which fetches this same file.
 - \`layer-intervalometer-$version-standalone.tar.gz\`: the same plugin without Bespok3d, on a
   Snapmaker U1 or a Klipper printer with systemd
   ([how](https://github.com/$ATOM_REPO/blob/main/standalone/README.md)).

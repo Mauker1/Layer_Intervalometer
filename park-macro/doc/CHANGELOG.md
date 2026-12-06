@@ -1,5 +1,11 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.2.0
+
+**In the Bespok3d store now**, beside the plugin, on the Testing channel, as a public beta: install
+it from the app's store. Numbered 0.2.0 with the plugin and the camera on USB, so the three that
+are installed together read the same. The macro is unchanged since 0.1.1.
+
 ## 0.1.1
 
 **The project is called Layer Intervalometer now, without the B3.** The package's source and

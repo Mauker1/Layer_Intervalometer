@@ -2,18 +2,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: release
 
-# Publish one package of this repo as a GitHub release, from its version tag (his calls,
-# 2026-12-05: one tag per package; GitHub Releases only for now, the Bespok3d store later):
+# Publish one package of this repo as a GitHub release, from its version tag, and submit its entry
+# to the Bespok3d store (his calls: one tag per package, 2026-12-05; the store, 2026-12-06):
 #
 #   plugin-layer-intervalometer-v<x>       the plugin's .b3, the standalone tarball, the box firmware
 #   plugin-layer-intervalometer-park-v<x>  the park macro's .b3
 #   plugin-layer-intervalometer-usb-v<x>   the USB camera companion's .b3, gphoto2 baked in
 #
 # What gets built is scripts/build_release.sh, which runs the same on a laptop: what this file adds
-# is the tests first, the signing key, and the upload. It calls the b3-builder CLI rather than its
-# Action: the Action at any commit with the USB companion's manylinux_2_28 bake (PR #2, on dev) is
-# the prepared-release pipeline built for registering atoms in the store, which this repo does not
-# do yet. When it does, the store step comes in beside this one, as in Print Scheduler.
+# is the tests first, the signing key, the upload, and the store entry. It calls the b3-builder CLI
+# rather than its Action: the Action at any commit with the USB companion's manylinux_2_28 bake
+# (PR #2, on dev) is the prepared-release pipeline, which takes over tagging itself. The store half
+# is what Print Scheduler's Action run does after its upload, done here by hand with the builder's
+# own finalize-atom-urls and the index's register-atoms at the commit Print Scheduler uses: the
+# entry points at this release's files, and goes to Bespok3d/main-index as a pull request from
+# Mauker1's fork, which the index maintainers merge.
 on:
   push:
     tags:
@@ -64,6 +67,18 @@ jobs:
             exit 1
           fi
 
+      # Checked before anything is published, so a release never goes out that the store step after
+      # it cannot submit.
+      - name: Refuse to publish what cannot reach the store
+        env:
+          CONTRIBUTOR_TOKEN_IS_SET: ${{ secrets.CONTRIBUTOR_TOKEN != '' }}
+        run: |
+          if [ "$CONTRIBUTOR_TOKEN_IS_SET" != true ]; then
+            echo "The repo secret CONTRIBUTOR_TOKEN is not set: add the token Print Scheduler submits" \
+                 "its store entries with before releasing." >&2
+            exit 1
+          fi
+
       # The box firmware zip is bytecode for the board's MicroPython 1.29 (firmware/README.md).
       - uses: actions/setup-python@v7
         with:
@@ -103,4 +118,35 @@ jobs:
           shopt -s nullglob
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "$RELEASE_TAG" --notes-file release-notes.md --latest="$latest" \
-              ./*.b3 ./*.tar.gz ./*.zip
+              ./*.b3 ./*.tar.gz ./*.zip ./*-README.md ./*-CHANGELOG.md
+
+      # The store entry the builder wrote names its .b3 and docs by file name; the app fetches them by
+      # their API URL (the asset's .url, not browser_download_url), so the entry is rewritten with
+      # this release's URLs before it goes anywhere. finalize-atom-urls fails if the .b3 is missing.
+      # The entry then moves alone into its own folder under the name main-index keeps
+      # (<name>.atom.json), so nothing else in the build folder is submitted.
+      - name: Point the store entry at this release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINALIZE_ATOM_URLS: ${{ runner.temp }}/b3-builder/node_modules/@bespok3d/builder/dist/action/finalize-atom-urls.js
+        working-directory: ${{ runner.temp }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+              --jq '[.assets[] | {(.name): .url}] | add' > release-asset-urls.json
+          node "$FINALIZE_ATOM_URLS" release release-asset-urls.json
+          mkdir store-entry
+          for live_atom in release/*.live.atom.json; do
+              package_name="$(basename "$live_atom" .live.atom.json)"
+              mv "$live_atom" "store-entry/$package_name.atom.json"
+          done
+          jq '{name, version, channel, download_url, doc_url, changelog_url}' store-entry/*.atom.json
+
+      # Before tagging, sync Mauker1/main-index with Bespok3d/main-index (CONTRIBUTING, Releasing):
+      # the pull request is opened from the fork. CONTRIBUTOR_TOKEN is the token Print Scheduler
+      # uses, a token of this account that can fork and open a pull request and has no write access
+      # to the index itself; the upstream token must never be passed here.
+      - uses: Bespok3d/main-index/.github/actions/register-atoms@38adbedde0a4de9fdf1ad62ce0ade668bdcd7beb  # main @ 2026-12-02
+        with:
+          submission: pull-request
+          contributor-token: ${{ secrets.CONTRIBUTOR_TOKEN }}
+          atoms-dir: ${{ runner.temp }}/store-entry

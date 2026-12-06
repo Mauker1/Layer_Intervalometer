@@ -5,6 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.2.0
+
+**Layer Intervalometer is in the Bespok3d store now**, on the Testing channel, as a public beta.
+Install it from the app's store, and the app offers each new version as it comes out; the park
+macro and the camera on USB are listed beside it, at the same version. Before, the signed `.b3`
+came from the repository's releases, and the app refused it when dragged onto its window, because
+it could not tell where a file dropped on it came from. The plugin itself is unchanged since 0.1.2.
+
 ## 0.1.2
 
 **The video tool has its home on my site now:**

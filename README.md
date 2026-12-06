@@ -25,9 +25,9 @@ useful to you:
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.1.2 |
-| The park macro (`park-macro/`) | moves the head out of the camera's way for each picture | 0.1.1 |
-| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.1.1 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.2.0 |
+| The park macro (`park-macro/`) | moves the head out of the camera's way for each picture | 0.2.0 |
+| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.2.0 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
 | The video tool (`video-tool/`) | a web page that makes the video from the pictures, on your own computer: [open it](https://mauker.com.br/tools/timelapse-video-maker/) | |
 

@@ -5,6 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.2.0
+
+**In the Bespok3d store now**, beside the plugin, on the Testing channel, as a public beta: install
+it from the app's store. Numbered 0.2.0 with the plugin and the park macro, so the three that are
+installed together read the same. The companion is unchanged since 0.1.1.
+
 ## 0.1.1
 
 **The project is called Layer Intervalometer now, without the B3.** The package's source and

@@ -53,7 +53,7 @@ cameras by itself, and the box, for the cameras it cannot reach.
 | Order of the work | The box's firmware first, then the plugin finding it, then a test shot from the page | Your call on 2026-11-17; each step is tried on the Mac before the printer |
 | When a shot is taken | When the layer number changes, head wherever it is | Your answer 5; a parked head is a later nice-to-have |
 | Scope | U1 first, written for any Klipper printer with Moonraker | Your answer 6 |
-| Publishing | Your personal GitHub, channel `experiment`, AGPL-3.0 | Your answers |
+| Publishing | Your personal GitHub, channel `experiment`, AGPL-3.0 | Your answers; `testing` and the Bespok3d store from 0.2.0 (your call, 2026-12-06) |
 | Bambu's code | Nothing copied, not even `boot.py` | Its licence allows use only through MakerWorld **(read)** |
 | Reflashing the Core | Not possible, so not planned | A forum user's esptool run reports "ESP32-C3 in Secure Download Mode" with flash encryption on, and nobody in that thread got custom firmware to run **(read)** |
 
@@ -84,7 +84,7 @@ interpreter with no dependencies, one nginx location, state under `$BESPOK3D/var
 | --- | --- | --- |
 | `name` | `layer-intervalometer` | Decided 2026-11-16 |
 | `category` | `camera` | Thermal Master uses it; `printing` is the other candidate |
-| `channel` | `experiment` | |
+| `channel` | `experiment` | `testing` from 0.2.0, the first store release |
 | `printer_specific` | `false` | Nothing in it is a U1 fact |
 | `requires.capabilities` | `klipper-generic` | As both examples |
 | `permissions` | `web-location`, `managed-service`, `restart` | No Klipper or Moonraker config is placed in version 1 |
