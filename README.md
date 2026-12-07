@@ -113,6 +113,13 @@ Green before anything is done. It needs the `lib_bespok3d` submodule, so clone w
 [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the tests. [CLAUDE.md](CLAUDE.md) is the
 contract for changes, for humans and for AI assistants alike.
 
+## Sponsorship
+
+<a href="https://www.pcbway.com/"><img src="images/pcbway-logo.svg" width="240" alt="PCBWay"></a>
+
+This project is sponsored by [PCBWay](https://www.pcbway.com/), who make the printed carrier
+board's boards. Thank you for sponsoring this project!
+
 ## Licence
 
 GNU Affero General Public License v3.0 or later. See [LICENSE](LICENSE).

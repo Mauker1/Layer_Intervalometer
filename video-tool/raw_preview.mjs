@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The JPEG a Nikon raw file (NEF) carries inside it, so a card shot in raw makes a video too.
+//
+// A NEF is a TIFF file: a chain of directories, each a list of tagged values, with more directories
+// hung under the first (SubIFDs). Nikon's cameras keep a JPEG of the picture as shot in one of them,
+// at or close to full size (4928 x 3264 in a D7000's 4992 x 3280 NEF), marked by where it starts
+// (tag 0x201) and how long it is (tag 0x202). This reads the directories, takes the largest such
+// JPEG, and hands it on as an ordinary JPEG file. It is the camera's own rendering of the picture,
+// not a development of the raw data: that would need a raw converter this page does not carry.
+//
+// The embedded JPEG has no orientation tag of its own; the camera writes it once, in the NEF's
+// first directory. When the camera was turned, a small Exif block carrying that tag is written into
+// the JPEG, so the browser turns the picture the same way it turns a camera's JPEG.
+
+const TAG_ORIENTATION = 0x0112
+const TAG_SUB_DIRECTORIES = 0x014a
+const TAG_JPEG_START = 0x0201
+const TAG_JPEG_LENGTH = 0x0202
+const TIFF_TYPE_SHORT = 3
+const DIRECTORY_ENTRY_BYTES = 12
+const UPRIGHT = 1
+
+// The directories sit at the start of the file (within the first 170 KB on a D7000), so only the
+// start is read to find the JPEG, not the whole 20 MB file. A file laid out otherwise is read whole.
+const START_OF_FILE_BYTES = 1024 * 1024
+
+export class RawPreviewMissing extends Error {}
+
+class OutsideTheBytesRead extends Error {}
+
+/**
+ * Where the largest JPEG inside a NEF lies, and how the camera was held.
+ * @param {Uint8Array} rawBytes  the file, or its start
+ * @returns {{ jpegStart: number, jpegLength: number, orientation: number }}
+ */
+export function previewInsideRaw(rawBytes) {
+  const tiff = tiffReader(rawBytes)
+  const firstDirectory = tiff.long(4)
+  const directories = directoriesFrom(tiff, firstDirectory)
+  const previews = directories
+    .filter((directory) => directory.has(TAG_JPEG_START) && directory.has(TAG_JPEG_LENGTH))
+    .map((directory) => ({ jpegStart: directory.get(TAG_JPEG_START), jpegLength: directory.get(TAG_JPEG_LENGTH) }))
+  if (previews.length === 0) throw new RawPreviewMissing('it has no JPEG inside it that this page can read.')
+  const largest = previews.reduce((kept, preview) => (preview.jpegLength > kept.jpegLength ? preview : kept))
+  const orientation = directories[0].get(TAG_ORIENTATION) ?? UPRIGHT
+
+  return { ...largest, orientation }
+}
+
+/**
+ * The JPEG inside a NEF, as a file the browser can open, turned as the camera was.
+ * @param {Blob} rawFile
+ * @returns {Promise<Blob>}
+ */
+export async function jpegInsideRaw(rawFile, startOfFileBytes = START_OF_FILE_BYTES) {
+  const preview = await previewOfFile(rawFile, startOfFileBytes)
+  const jpegEnd = preview.jpegStart + preview.jpegLength
+  if (jpegEnd > rawFile.size) throw new RawPreviewMissing('the JPEG inside it runs past the end of the file.')
+  const jpegBytes = new Uint8Array(await rawFile.slice(preview.jpegStart, jpegEnd).arrayBuffer())
+  if (jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8) throw new RawPreviewMissing('what it marks as a JPEG is not one.')
+
+  return new Blob([jpegTurnedAsShot(jpegBytes, preview.orientation)], { type: 'image/jpeg' })
+}
+
+/** The JPEG with an Exif block carrying the camera's orientation, or unchanged when upright. */
+export function jpegTurnedAsShot(jpegBytes, orientation) {
+  if (orientation === UPRIGHT) return jpegBytes
+  const exif = orientationExifSegment(orientation)
+  const turned = new Uint8Array(jpegBytes.length + exif.length)
+  turned.set(jpegBytes.subarray(0, 2))
+  turned.set(exif, 2)
+  turned.set(jpegBytes.subarray(2), 2 + exif.length)
+
+  return turned
+}
+
+async function previewOfFile(rawFile, startOfFileBytes) {
+  const startOfFile = new Uint8Array(await rawFile.slice(0, startOfFileBytes).arrayBuffer())
+  try {
+    return previewInsideRaw(startOfFile)
+  } catch (failure) {
+    if (!(failure instanceof OutsideTheBytesRead) || startOfFile.length === rawFile.size) throw failure
+  }
+
+  return previewInsideRaw(new Uint8Array(await rawFile.arrayBuffer()))
+}
+
+// Every directory, the first one first: the main chain and the SubIFDs hung under any of them. A
+// directory already seen is not read again, so a damaged file that points back cannot loop.
+function directoriesFrom(tiff, firstDirectory) {
+  const waiting = [firstDirectory]
+  const seen = new Set()
+  const directories = []
+  while (waiting.length > 0) {
+    const offset = waiting.shift()
+    if (offset === 0 || seen.has(offset)) continue
+    seen.add(offset)
+    const directory = directoryAt(tiff, offset)
+    directories.push(directory.values)
+    waiting.push(...directory.subDirectories, directory.next)
+  }
+
+  return directories
+}
+
+function directoryAt(tiff, offset) {
+  const entryCount = tiff.short(offset)
+  const entryOffsets = Array.from({ length: entryCount }, (_, entryNumber) => offset + 2 + entryNumber * DIRECTORY_ENTRY_BYTES)
+  const values = new Map(entryOffsets.map((entry) => [tiff.short(entry), firstValueOf(tiff, entry)]))
+  const subDirectoryEntry = entryOffsets.find((entry) => tiff.short(entry) === TAG_SUB_DIRECTORIES)
+  const subDirectories = subDirectoryEntry === undefined ? [] : subDirectoryOffsets(tiff, subDirectoryEntry)
+  const next = tiff.long(offset + 2 + entryCount * DIRECTORY_ENTRY_BYTES)
+
+  return { values, subDirectories, next }
+}
+
+// A tag's value when it is one number held in the entry itself, which is all this file reads.
+function firstValueOf(tiff, entry) {
+  const isShort = tiff.short(entry + 2) === TIFF_TYPE_SHORT
+
+  return isShort ? tiff.short(entry + 8) : tiff.long(entry + 8)
+}
+
+// One SubIFD is held in the entry; more are a list of offsets the entry points to.
+function subDirectoryOffsets(tiff, entry) {
+  const count = tiff.long(entry + 4)
+  if (count === 1) return [tiff.long(entry + 8)]
+  const listStart = tiff.long(entry + 8)
+
+  return Array.from({ length: count }, (_, listNumber) => tiff.long(listStart + listNumber * 4))
+}
+
+function tiffReader(rawBytes) {
+  const view = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength)
+  const byteOrder = String.fromCharCode(rawBytes[0], rawBytes[1])
+  if (byteOrder !== 'II' && byteOrder !== 'MM') throw new RawPreviewMissing('it is not a TIFF-based raw file.')
+  const littleEndian = byteOrder === 'II'
+  const within = (offset, width) => {
+    if (offset + width > rawBytes.length) throw new OutsideTheBytesRead()
+
+    return offset
+  }
+
+  return {
+    short: (offset) => view.getUint16(within(offset, 2), littleEndian),
+    long: (offset) => view.getUint32(within(offset, 4), littleEndian),
+  }
+}
+
+// APP1 "Exif": a big-endian TIFF header and one directory with the orientation, nothing else.
+function orientationExifSegment(orientation) {
+  return new Uint8Array([
+    0xff, 0xe1, 0x00, 0x22,
+    0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+    0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+    0x00, 0x01,
+    0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientation, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+  ])
+}

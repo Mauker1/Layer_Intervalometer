@@ -166,7 +166,10 @@ stand-in colours.*
   top.
 - The KiCad project, the Gerbers and the parts' own footprints are in [hardware/kicad/](hardware/kicad/).
 
-The boards are sponsored by [PCBWay](https://www.pcbway.com/), who make them. Thank you!
+<p align="center"><a href="https://www.pcbway.com/"><img src="images/pcbway-logo.svg" width="200" alt="PCBWay"></a></p>
+
+The boards are sponsored by [PCBWay](https://www.pcbway.com/), who make them. Thank you for
+sponsoring this project!
 
 ## 4. Put the firmware on the box
 
@@ -265,9 +268,8 @@ These are what makes a long timelapse come out right on any camera:
 - **Manual exposure and a fixed white balance**, so the frames do not flicker.
 - **Image review and live view off**, which also saves battery.
 - **Power for the whole print:** a full battery or a mains adapter. With default settings, it's about one shot per layer: a 450-layer print is 450 shots. Keep a spare battery charged.
-- **JPEG, or raw and JPEG together.** The video tool and ffmpeg read JPEG; a browser cannot open
-  raw files (NEF, CR2, ARW and the like). If you shoot raw only, convert the pictures first
-  (section 10).
+- **JPEG, or raw and JPEG together.** The video tool reads JPEG and Nikon raw (NEF); ffmpeg
+  reads JPEG. Other raw files (CR2, ARW and the like) need converting first (section 10).
 - **A card with room**, and its write lock off.
 - **Auto power off as long as it goes.** On a Nikon D7000 the cable's focus line wakes the camera even after hours idle.
 - **Steady light:** a lamp beats a window, whose light changes over a long print.
@@ -434,9 +436,13 @@ The pictures are on the camera's card (or the phone). Copy them to a computer, i
 1. Drop the folder of pictures on the page, or choose them. It puts them in the order they were
    taken and sets aside anything it cannot open, saying which.
 
-   **Raw files (NEF, CR2, ARW and the like) are set aside:** no browser can open them. Shoot JPEG
-   (or raw and JPEG together) and use the JPEGs, or convert the raw files to JPEG first, with your
-   camera maker's own software or a raw converter such as darktable or RawTherapee.
+   **Nikon raw files (NEF) are read:** the page uses the JPEG the camera keeps inside each one,
+   the picture as the camera made it, at full size or close (4928 x 3264 from a D7000). With raw
+   and JPEG together, each shot is used once, from its JPEG. To develop the raw files yourself,
+   export JPEGs with darktable, RawTherapee or Nikon's own software and use those.
+
+   **Other raw files (CR2, ARW and the like) are set aside:** shoot JPEG (or raw and JPEG
+   together), or convert them to JPEG first with the same software.
 2. Choose the frames a second, 1080p or 4K, and how long the last picture (the finished print)
    stays on screen. The page says how long the video will be before it makes it.
 3. **Make the video**, watch it on the page, and **Download** the MP4.

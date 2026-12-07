@@ -11,8 +11,11 @@ repository's GitHub Pages site by `.github/workflows/pages.yml`.
 ## What it does
 
 - Takes the pictures chosen, a folder or dropped files, and puts them in the order they were taken
-  (file names with the numbers read as numbers). Raw files, HEIC and anything else it cannot open
-  are set aside and named, one line per kind.
+  (file names with the numbers read as numbers). HEIC, raw files other than Nikon's and anything
+  else it cannot open are set aside and named, one line per kind.
+- Reads a Nikon raw file (NEF) through the JPEG the camera keeps inside it (`raw_preview.mjs`),
+  turned as the camera was held. It is the camera's own rendering, not a development of the raw
+  data. With RAW + JPEG, a shot's NEF is set aside and its JPEG used, so one shot is one frame.
 - Makes an H.264 MP4 at 1080p or up to 4K, at the chosen frames a second, and can hold the last
   picture (the parked end frame) on screen for a few seconds at the end, at the same frame rate.
 - Fits a picture of another shape than the first whole, with black bars, and says which.
@@ -32,6 +35,7 @@ frame_encoding.mjs  the pictures through WebCodecs into encoded samples (browser
 mp4_file.mjs        the encoded samples into an MP4 file
 video_plan.mjs      size, frame count, bitrate and H.264 level, worked out before encoding
 shooting_order.mjs  which files are pictures, in the order they were taken
+raw_preview.mjs     the JPEG inside a Nikon raw file (NEF)
 plan_wording.mjs    the sentences the page shows
 kofi-button.svg     Ko-fi's own button, a copy kept here so the page fetches nothing from elsewhere
 tests/              node --test, no browser needed
@@ -67,3 +71,10 @@ a portrait one, raw files, a broken JPEG): ffmpeg decoded the made MP4 clean, at
 size and level planned, and the broken file stopped the video with its name. It also works in
 Chrome and Safari on a Mac, at 1080p and at 4K (the maintainer, 2026-12-05). Not yet tried in
 Firefox.
+
+Nikon raw, 2026-12-07: all 31 NEFs of a D7000 card (4992 x 3280, big-endian) gave a whole JPEG of
+4928 x 3264 each, about 11 ms a file in node; six of them through the page in headless Chrome made a
+1080p H.264 MP4 of six frames that ffmpeg decoded clean, with no console errors. All 31 were shot
+upright; the turned case is checked by its test and by writing orientation 6 into one of those
+JPEGs, which PIL then showed 3264 x 4928. Not yet tried: a D3100's NEF, a portrait NEF from a
+camera, Safari.

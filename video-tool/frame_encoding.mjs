@@ -18,6 +18,8 @@ const FRAMES_WAITING_AT_MOST = 4
 const WAIT_FOR_ENCODER_MS = 5
 
 import { cannotEncodeSentence } from './plan_wording.mjs'
+import { RawPreviewMissing, jpegInsideRaw } from './raw_preview.mjs'
+import { isNikonRaw } from './shooting_order.mjs'
 
 export class VideoNotMade extends Error {}
 
@@ -123,10 +125,20 @@ async function drawPicture(drawing, picture) {
 
 /** A picture opened the right way up (the camera's orientation tag is followed). */
 export async function openPicture(picture) {
+  const openable = isNikonRaw(picture.name) ? await jpegInsideRawNamed(picture) : picture
   try {
-    return await createImageBitmap(picture, { imageOrientation: 'from-image' })
+    return await createImageBitmap(openable, { imageOrientation: 'from-image' })
   } catch {
     throw new VideoNotMade(`${picture.name} could not be opened as a picture. Check the file, or take it out and try again.`)
+  }
+}
+
+async function jpegInsideRawNamed(rawFile) {
+  try {
+    return await jpegInsideRaw(rawFile)
+  } catch (failure) {
+    if (!(failure instanceof RawPreviewMissing)) throw failure
+    throw new VideoNotMade(`${rawFile.name} could not be opened: ${failure.message} Export JPEGs from the raw files, or take it out.`)
   }
 }
 

@@ -32,12 +32,25 @@ test('JPEG, PNG and WebP are pictures, in either letter case', () => {
   assert.deepEqual(result.setAside, [])
 })
 
-test('a raw file beside its JPEG is set aside with what to do about it', () => {
-  const result = picturesInShootingOrder(named('DSC_0001.JPG', 'DSC_0001.NEF'))
+test('a Nikon raw file is a picture, its JPEG read from inside it', () => {
+  const result = picturesInShootingOrder(named('_DSC1063.NEF', '_DSC1062.NEF'))
 
-  assert.deepEqual(orderOf(result), ['DSC_0001.JPG'])
-  assert.equal(result.setAside.length, 1)
-  assert.match(result.setAside[0].reason, /Nikon raw/)
+  assert.deepEqual(orderOf(result), ['_DSC1062.NEF', '_DSC1063.NEF'])
+  assert.deepEqual(result.setAside, [])
+})
+
+test('a raw file beside its JPEG (RAW + JPEG) is one frame: the JPEG, the raw set aside', () => {
+  const result = picturesInShootingOrder(named('DSC_0001.JPG', 'DSC_0001.NEF', 'DSC_0002.jpg', 'DSC_0002.nef'))
+
+  assert.deepEqual(orderOf(result), ['DSC_0001.JPG', 'DSC_0002.jpg'])
+  assert.equal(result.setAside.length, 2)
+  assert.match(result.setAside[0].reason, /the JPEG is used/)
+})
+
+test('a raw file the page cannot open is set aside with what to do about it', () => {
+  const [setAside] = picturesInShootingOrder(named('IMG_0001.CR2')).setAside
+
+  assert.match(setAside.reason, /Canon raw/)
 })
 
 test('an iPhone picture is named as one, with the setting that avoids it', () => {
