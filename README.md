@@ -3,6 +3,8 @@ SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+<p align="center"><img src="images/logo-banner.png" width="800" alt="Layer Intervalometer: timelapse your print with your own camera. A cartoon of a 3D print's layers, a camera, and a smiling box with a USB cable"></p>
+
 # Layer Intervalometer
 
 Your own camera takes the timelapse of a 3D print: once per layer, the printer tells a small box
