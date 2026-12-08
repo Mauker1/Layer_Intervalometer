@@ -119,8 +119,8 @@ contract for changes, for humans and for AI assistants alike.
 
 <a href="https://www.pcbway.com/"><img src="images/pcbway-logo.svg" width="240" alt="PCBWay"></a>
 
-This project is sponsored by [PCBWay](https://www.pcbway.com/), who make the printed carrier
-board's boards. Thank you for sponsoring this project!
+[PCBWay](https://www.pcbway.com/) sponsors the manufacturing of the printed carrier board's
+boards, and makes them. The sponsorship covers the boards only. Thank you, PCBWay!
 
 ## Licence
 

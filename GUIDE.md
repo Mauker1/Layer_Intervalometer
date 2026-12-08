@@ -168,8 +168,8 @@ stand-in colours.*
 
 <p align="center"><a href="https://www.pcbway.com/"><img src="images/pcbway-logo.svg" width="200" alt="PCBWay"></a></p>
 
-The boards are sponsored by [PCBWay](https://www.pcbway.com/), who make them. Thank you for
-sponsoring this project!
+[PCBWay](https://www.pcbway.com/) makes the boards and sponsors their manufacturing. The
+sponsorship covers the boards only. Thank you, PCBWay!
 
 ## 4. Put the firmware on the box
 
