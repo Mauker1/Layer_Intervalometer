@@ -41,8 +41,9 @@ PARKS_AHEAD_AT_MOST = 3
 # timelapse (Snapmaker U1), while that timelapse records. The service sets it for a print with
 # parked pictures on and puts it back to 0 when the print ends (`parked_shots.py`). The macro's
 # wait for a frame alone, `builtin_dwell_ms`, is left at its default (500 ms), and so is
-# `builtin_settle_ms` (600 ms), its wait between the head's arrival and the frame's request: the
-# U1's camera stream lags the head (DESIGN.md 4.10, measured 2026-12-08).
+# `builtin_settle_ms` (1500 ms), its wait between the head's arrival and the frame's request:
+# during a print the U1's frame shows the head as it was up to about a second earlier (DESIGN.md
+# 4.10, seen 2026-12-08).
 PARK_FOR_BUILTIN = "park_for_builtin"
 BUILTIN_DWELL_MS = "builtin_dwell_ms"
 BUILTIN_SETTLE_MS = "builtin_settle_ms"

@@ -122,14 +122,14 @@ well short of the tool docks); the lift is 2 mm and the wait 1.5 s unless you ch
 picture that cannot be parked (no macro, the slicer line missing, a spot the printer cannot
 reach, a Klipper restart) is taken where the head is, and the plan card says why.
 
-**The printer's own timelapse, parked too** (since 0.3.1, with layer-intervalometer-park 0.3.1;
+**The printer's own timelapse, parked too** (since 0.3.2, with layer-intervalometer-park 0.3.2;
 Snapmaker U1 only): while parked pictures are on and the print has the U1's built-in timelapse
 switched on, the macro parks at every layer for the built-in camera's frame, not only on the layers
 your camera takes, so the built-in video shows the head at the same spot in every frame. Your
 camera still fires only on its own layers. Take the stock `TIMELAPSE_TAKE_FRAME` out of the
 slicer's "Before layer change G-code": the macro takes that frame now, in place when parking is
-off or this plugin is stopped or absent, exactly as the stock line did. Each layer costs about 3.5 s
-more while it records (300 layers, about 18 minutes); the plan card says so. On any other printer
+off or this plugin is stopped or absent, exactly as the stock line did. Each layer costs about 4.5 s
+more while it records (300 layers, about 23 minutes); the plan card says so. On any other printer
 nothing changes.
 
 **A camera on the printer's USB, with no box** (since 0.0.19, not yet tried on a printer): install

@@ -5,6 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.3.2
+
+**Parking for the U1's own timelapse, as 0.3.0 described, now with the head at the spot in its
+frames.** Neither 0.3.0 nor 0.3.1 was published: on the test prints the built-in frames still
+showed the head away from the spot, because during a print the U1's camera shows the head as it
+was up to about a second earlier. The fix is in layer-intervalometer-park 0.3.2, which holds the
+head at the spot for 1.5 s before each built-in frame; use the two together. The plan card's cost
+is now about 4.5 s a layer, so about 23 minutes on 300 layers, and it asks for park 0.3.2 or newer.
+
 ## 0.3.1
 
 **Parking for the U1's own timelapse, as 0.3.0 described, now with the head at rest in its

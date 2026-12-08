@@ -217,9 +217,10 @@ def test_the_built_in_frame_is_only_named_while_the_printers_own_timelapse_recor
     frames = [index for index, line in enumerate(GCODE_LINES) if line == STOCK_FRAME]
     assert len(frames) == 2
     parked_frame, in_place_frame = frames
-    assert GCODE_LINES[parked_frame - 2 : parked_frame] == [
+    assert GCODE_LINES[parked_frame - 3 : parked_frame] == [
         "{% if builtin_recording %}",
         "G4 P{builtin_settle_ms}",
+        "M400",
     ]
     assert line_before(in_place_frame) == "{% elif builtin_recording %}"
 
@@ -246,12 +247,15 @@ def test_a_parked_built_in_frame_is_taken_once_the_head_is_there() -> None:
     assert parked_frame < GCODE.index("RESTORE_GCODE_STATE")
 
 
-def test_the_built_in_frame_waits_for_the_camera_stream_to_catch_up_with_the_head() -> None:
-    # On his U1 (2026-12-08) the frame is taken from a live stream that lags the head: asked for
-    # right after M400 it showed the head on its way; 300 ms later and after, at rest. Twice that.
-    settle = GCODE.index("G4 P{builtin_settle_ms}")
-    assert GCODE.index("M400") < settle < GCODE.index(STOCK_FRAME)
-    assert "variable_builtin_settle_ms: 600" in MACRO_TEXT
+def test_the_built_in_frame_waits_with_the_head_at_rest_before_it_is_asked_for() -> None:
+    # On his U1 (2026-12-08), during a print, a frame asked for right after M400 showed the head
+    # where the layer ended or on its way: up to about a second old. The wait is a real one: a G4
+    # alone only adds time to the motion queue, and the next command runs at once (0.3.1's first
+    # try, 600 ms of G4 only, changed nothing).
+    settle = GCODE_LINES.index("G4 P{builtin_settle_ms}")
+    assert GCODE_LINES[settle + 1 : settle + 3] == ["M400", STOCK_FRAME]
+    assert GCODE.index("M400") < GCODE.index("G4 P{builtin_settle_ms}")
+    assert "variable_builtin_settle_ms: 1500" in MACRO_TEXT
 
 
 def test_a_park_for_the_built_in_frame_alone_is_not_counted_and_waits_less() -> None:

@@ -1,5 +1,15 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.3.2
+
+**The U1's own timelapse frames are now taken with the head at the spot.** Neither 0.3.0 nor 0.3.1
+was published: on the test prints their frames still showed the head where the layer ended or on
+its way, because during a print the U1's camera gives a picture of the head as it was up to about
+a second before it was asked. 0.3.1's 0.6 s wait did not help either: it only added time to the
+moves, and the frame was still asked for at once. The macro now holds the head at the spot for
+1.5 s, for real, before it asks for the built-in frame, only while the built-in timelapse records.
+A built-in park takes about 4.5 s a layer now. On any other printer nothing changes.
+
 ## 0.3.1
 
 **The U1's own timelapse frames are now taken with the head at rest.** 0.3.0 was never published:

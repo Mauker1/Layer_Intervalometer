@@ -345,8 +345,14 @@ board.
 - **Not every camera can be fired over USB.** Many compacts show up but refuse to take a picture
   when asked; the page then says the camera does not take a picture when asked over USB. Such a
   camera needs a box (cable, infrared or a servo on its shutter button). To check a camera on a
-  computer with gphoto2 installed: `gphoto2 --auto-detect`, then `gphoto2 --abilities`, and read
-  its "Capture choices".
+  computer with gphoto2 installed, run `gphoto2 --summary` and read its "Device Capabilities":
+  "No Image Capture" means it cannot be fired over USB. (`gphoto2 --abilities` is not enough: it
+  lists "Image" under capture choices for any camera gphoto2 does not know by name.) On a Mac,
+  quit the system's camera service first, or gphoto2 cannot claim the camera:
+  `killall -9 ptpcamerad PTPCamera`.
+- **Known not to fire over USB:** Canon PowerShot ELPH 170 IS (IXUS 170). It shows up, and
+  pictures can be downloaded from it, but it reports "No Image Capture" and refuses with
+  `gphoto2-6`. Use a box with the servo on its shutter button.
 - **A box comes first.** With this package installed, a box plugged in takes over from the camera
   on USB within a few seconds (since plugin 0.2.1), and the box card then shows the box.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.
@@ -430,7 +436,7 @@ Good to know:
 
 ### The printer's own timelapse, parked too (Snapmaker U1)
 
-With **layer-intervalometer-park 0.3.1** and **Layer Intervalometer 0.3.1** or newer, the park
+With **layer-intervalometer-park 0.3.2** and **Layer Intervalometer 0.3.2** or newer, the park
 macro also takes the frames of the U1's built-in camera timelapse. While parking is on and the
 print has the built-in timelapse switched on, the head parks at **every layer** for its frame, on
 the layers your camera skips too, so the built-in video shows the head at the same spot in every
@@ -453,9 +459,9 @@ Good to know:
 
 - **Kept, the stock line costs no frame**, but on parked layers its frame comes first, so that
   frame is not parked. If the built-in video still jumps, look there first.
-- **Every layer is parked while the built-in timelapse records**, about 3.5 s a layer: 300 layers
-  add about 18 minutes. Part of it is a 0.6 s wait before each frame, because the U1's camera
-  shows the head a little late. The plan card says so during the print.
+- **Every layer is parked while the built-in timelapse records**, about 4.5 s a layer: 300 layers
+  add about 23 minutes. Part of it is a 1.5 s wait at the spot before each frame, because during
+  a print the U1's camera shows the head as it was up to about a second earlier. The plan card says so during the print.
 - **The End G-code line** (`LI_PARK_SHOT LAYER={total_layer_count}`) adds one more built-in frame:
   the finished print, parked.
 - **With no box and no camera on USB**, switch **Take pictures** and parking on all the same: the
@@ -559,7 +565,7 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
     <td align="center" valign="middle">The U1's own timelapse still jumps</td>
     <td valign="middle"><ul>
       <li>The stock <code>TIMELAPSE_TAKE_FRAME</code> is still in the slicer's Before layer change G-code: its frame comes first and is not parked. Take it out and slice again (section 9).</li>
-      <li>The park macro is older than 0.3.1: the plan card says to update it.</li>
+      <li>The park macro is older than 0.3.2: the plan card says to update it.</li>
       <li>Parking or Take pictures is off: the frames are then taken where the head is, as before.</li>
     </ul></td>
   </tr>
@@ -584,6 +590,7 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
 | Camera | Nikon D7000 | cable, infrared to 3.8 m, USB (computer) |
 | Camera | Nikon D3100 | cable, USB (computer) |
 | Camera | Canon EOS 1000D (Rebel XS) | cable, USB (computer and U1) |
+| Camera | Canon PowerShot ELPH 170 IS (IXUS 170) | **not over USB**: no remote capture (a tester's, on a computer and a U1); use the servo |
 | Phone | Samsung Galaxy S23 Ultra, iPhone | Bluetooth shutter |
 
 Tried a camera or a printer not listed here? Results, good or bad, are always welcome as an issue on the project's GitHub page.

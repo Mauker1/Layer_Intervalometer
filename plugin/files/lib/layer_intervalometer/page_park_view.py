@@ -25,8 +25,8 @@ SLICER_LINE = "LI_PARK_SHOT LAYER={layer_num}"
 STOCK_FRAME_LINE = "TIMELAPSE_TAKE_FRAME"
 # What a park for the built-in timelapse costs, as the page says it: a few seconds a layer.
 BUILTIN_PARK_COST = (
-    "Each park adds a few seconds to the print: at about 3.5 seconds a layer, 300 layers add "
-    "about 18 minutes."
+    "Each park adds a few seconds to the print: at about 4.5 seconds a layer, 300 layers add "
+    "about 23 minutes."
 )
 
 PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the head out of the way
@@ -75,7 +75,7 @@ PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
   function builtinParkingText(builtin) {
     if (!builtin.macro_takes_its_frames) {
       return "This printer has its own timelapse. Install or update layer-intervalometer-park " +
-        "to 0.3.1 or newer for its frames to be taken parked too.";
+        "to 0.3.2 or newer for its frames to be taken parked too.";
     }
     if (builtin.recording) {
       return "The printer's own timelapse is recording this print: the head parks at every " +

@@ -408,6 +408,6 @@ def test_the_built_in_timelapse_line_is_hidden_unless_the_printer_has_one() -> N
 def test_the_built_in_timelapse_line_says_what_parking_costs_and_which_line_to_take_out() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     assert json.dumps(BUILTIN_PARK_COST) in page
-    assert "300 layers add about 18 minutes" in BUILTIN_PARK_COST
+    assert "300 layers add about 23 minutes" in BUILTIN_PARK_COST
     assert json.dumps(STOCK_FRAME_LINE) + ' + " out of the slicer' in page
     assert "update layer-intervalometer-park " in page

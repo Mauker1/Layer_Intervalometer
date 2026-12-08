@@ -25,7 +25,7 @@ taken by Layer Intervalometer, and puts it back.
 
 4. On Layer Intervalometer's page, switch on "Move the head out of the way for each picture",
    and set where the head goes.
-5. On a Snapmaker U1, with 0.3.1 or newer: take the stock `TIMELAPSE_TAKE_FRAME` out of the
+5. On a Snapmaker U1, with 0.3.2 or newer: take the stock `TIMELAPSE_TAKE_FRAME` out of the
    slicer's "Before layer change G-code". The macro takes that frame now (see below).
 
 **Print sequence "by object" is not tested and not supported for now:** keep the slicer's print
@@ -54,12 +54,13 @@ plugin disarms the macro when the print ends. With plugin 0.0.x, or for pictures
 once per request, as before. A park that was asked for and never reached is dropped at the next
 print.
 
-**Since 0.3.0 (published as 0.3.1), on a Snapmaker U1, the macro takes the frames of the printer's own timelapse.**
+**Since 0.3.0 (published as 0.3.2), on a Snapmaker U1, the macro takes the frames of the printer's own timelapse.**
 While the print has the built-in timelapse switched on:
 
-- with Layer Intervalometer 0.3.1 or newer and its parked pictures on, the macro parks at every
-  call, so at every layer, and takes the built-in frame with the head at the spot, 0.6 s after
-  it has arrived (the U1's camera shows the head a little late); a park the plugin did not ask for fires no picture of your camera and waits half a
+- with Layer Intervalometer 0.3.2 or newer and its parked pictures on, the macro parks at every
+  call, so at every layer, and takes the built-in frame with the head at the spot, 1.5 s after
+  it has arrived (during a print the U1's camera shows the head as it was up to about a second
+  earlier); a park the plugin did not ask for fires no picture of your camera and waits half a
   second instead of the page's wait;
 - otherwise (parking off, the plugin stopped or not installed) it takes the frame where the head
   is, with no move and no wait, exactly as the stock `TIMELAPSE_TAKE_FRAME` line does, so the

@@ -1093,7 +1093,7 @@ only. *The slicer:* keep `LI_PARK_SHOT LAYER={layer_num}` in Timelapse G-code an
 the 1 s rule drops the second request; on parked layers the stock request comes first and wins, so
 that frame is not parked). The End G-code's `LI_PARK_SHOT LAYER={total_layer_count}` takes one
 more built-in frame, of the finished print. *The cost:* every layer parks while the built-in
-timelapse records, about 3.5 s a layer (300 layers, about 18 minutes; an estimate, not yet timed on a print); the plan card says so. *Not
+timelapse records, about 4.5 s a layer since 0.3.2 (300 layers, about 23 minutes; an estimate, not yet timed on a print); the plan card says so. *Not
 done:* a way to park the built-in frames with no box and no USB camera other than switching Take
 pictures on and reading every layer's picture as missed; the slicer's own smooth timelapse mode,
 when it is public, is to be left alone.
@@ -1104,15 +1104,33 @@ reached unisrv (1003 to 1019 in `unisrv.log`), and each request came 1.4 to 1.8 
 shot was logged on the same layer, so after the macro's `M400`. Yet the 15 layer frames showed the
 head a few millimetres apart from one another, three of them blurred: the head still moving. unisrv
 logs each capture as `mode=STREAM`, a frame of the camera's live stream saved 210 to 230 ms after
-the request. *Then measured, printer idle:* the head moved fast from X 30 to X 240 at Y 267, `M400`,
-a pause, `TIMELAPSE_TAKE_FRAME DEBUG=1` (frames in `b3_shared/timelapse/builtin-lag-test/`). With no
-pause the frame showed the head halfway; with 300, 600, 1000 and 1500 ms it showed it at X 240,
-the four alike. So the stream lags the head by roughly 0.3 to 0.5 s. *Fix (park 0.3.1 and plugin 0.3.1; 0.3.0 was not published):* `builtin_settle_ms`
-(600, twice the shortest pause that worked) between `M400` and `TIMELAPSE_TAKE_FRAME`, only while
-the built-in timelapse records, so a printer without it and a park with it off are unchanged. Also
-seen: the stock profile's `DEFECT_DETECTION_DETECT` takes its own picture about 3 s before each
-frame (`/tmp/printer_detection.jpg`) with no `camera.take_a_photo` request, so the 1 s rule does
-not drop our frame for it. Not yet measured: a print with the settle in.
+the request. *What followed (the same evening, read with care: the first reading was wrong):*
+
+1. Idle, the head moved fast from X 30 to X 240 at Y 267, `M400`, a `G4` of 0 to 1500 ms, then
+   `TIMELAPSE_TAKE_FRAME DEBUG=1` (frames in `b3_shared/timelapse/builtin-lag-test/`). With no
+   pause the frame showed the head halfway, the others at X 240. Read at first as a stream lag of
+   0.3 to 0.5 s, and a 600 ms `G4` went into the macro. Wrong twice over: each of those runs
+   started with the head at X 240 already, so a frame from before the move looked the same; and a
+   `G4` only adds time to the motion queue, so the next command runs at once and the 600 ms held
+   nothing back. A print with it (0.3.1) looked as before.
+2. Idle, a 10 s move then `M400` then a frame: the frame came at the script's end with the head at
+   rest. Then three frames, each after a long rest or straight after a fast move: all on time. So
+   `M400` holds the request back, and idle the camera's picture is current.
+3. The stock profile's `DEFECT_DETECTION_DETECT` takes its own picture (`/tmp/printer_detection.jpg`,
+   no `camera.take_a_photo` request, so not held to the 1 s rule) about 3 s before each frame. A
+   cube with it taken out (`b3_shared/timelapse/Cube_PLA_3m24s_no-detect.gcode`) gave frames of the
+   head on its way to the spot, blurred, instead of at the layer's end: better, but not parked.
+4. The same cube with `builtin_dwell_ms` set to 3000 mid-print: the odd layers' frames showed the
+   head sharp at the layer's end, not at the spot where it then stayed 3 s. So the picture is not
+   late: during a print, a frame asked for once the head is at rest shows the head as it was up to
+   about a second before. Why it differs from idle is not known (the recording timelapse, or the
+   camera's load, are guesses).
+
+*Fix (park 0.3.2 and plugin 0.3.2; 0.3.0 and 0.3.1 were not published):* `builtin_settle_ms` (1500) as a real
+wait, `G4` then `M400`, between the park's `M400` and `TIMELAPSE_TAKE_FRAME`, only while the
+built-in timelapse records, so a printer without it and a park with it off are unchanged. The cost
+of a built-in park goes to about 4.5 s a layer. Not yet measured: a print with it, defect detection
+on (the stock profile), to see that 1.5 s is enough and whether less would do.
 
 ## 5. The line protocol (proposal)
 
