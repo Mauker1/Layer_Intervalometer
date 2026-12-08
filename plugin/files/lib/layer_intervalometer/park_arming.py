@@ -10,6 +10,10 @@ default is the printer's own.
 
 Since 0.1.0 an arming can also set `park_every` and `shots_taken`, for a macro that arms itself
 (park 0.1.0), and the acknowledgement after each parked picture sets `shots_taken` alone.
+
+Since 0.3.0, for a macro that declares `park_for_builtin` (park 0.3.0), a print with parked
+pictures on also gets the spot, the lift and `park_for_builtin` at 1, the flag last, so that the
+macro parks at every call for the built-in timelapse's frame; the print's end puts it back to 0.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from layer_intervalometer.park_macro import (
     LIFT_MM,
     PARK_AT_LAYER,
     PARK_EVERY,
+    PARK_FOR_BUILTIN,
     PARK_MACRO,
     PARK_X,
     PARK_Y,
@@ -75,3 +80,20 @@ def acknowledgement_script(shots_taken: int) -> str:
 
 def disarming_script() -> str:
     return variable_line(PARK_AT_LAYER, DISARMED)
+
+
+def builtin_parks_script(spot: tuple[float, float], lift_mm: float) -> str:
+    """Park at every call for the built-in timelapse's frame: spot and lift, the flag last."""
+    spot_x, spot_y = spot
+    return "\n".join(
+        [
+            variable_line(PARK_X, round(spot_x, 2)),
+            variable_line(PARK_Y, round(spot_y, 2)),
+            variable_line(LIFT_MM, round(lift_mm, 2)),
+            variable_line(PARK_FOR_BUILTIN, 1),
+        ]
+    )
+
+
+def no_builtin_parks_script() -> str:
+    return variable_line(PARK_FOR_BUILTIN, 0)

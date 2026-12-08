@@ -5,6 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.3.0
+
+**The U1's own timelapse can be parked too.** With layer-intervalometer-park 0.3.0 and "Move the
+head out of the way for each picture" on, a print with the U1's built-in timelapse on now parks
+the head at every layer for the built-in camera's frame, not only on the layers your camera takes,
+so the built-in video shows the head at the same spot in every frame instead of wherever it
+happened to be. Your camera still fires only on its own layers. Asked for by a tester, and wanted
+for every U1 owner, box or no box. The plan card says when this is happening and what it costs:
+about 3 s a layer, so about 15 minutes on 300 layers. Take the stock `TIMELAPSE_TAKE_FRAME` out of
+the slicer's Before layer change G-code (GUIDE section 9). With parking off, the built-in video is
+as it was. On any other printer nothing changes.
+
 ## 0.2.1
 
 **A box plugged in now takes over from the camera on USB at once.** With the USB camera package

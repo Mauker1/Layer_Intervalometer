@@ -1051,6 +1051,53 @@ query's answer) are still parked one at a time; with an older macro the plan car
 it. The cost, accepted: every due layer gets its park, so a print of very short layers takes about
 3 s longer per due layer than before (on the tree's top, about half a minute).
 
+**The built-in timelapse, parked (plugin 0.3.0 and park 0.3.0, written 2026-12-08; the macro's
+template rendered with pretend printers in a scratch check, the service tested with pretend
+readings; not yet on a printer).** *Why:* a tester (Discord, 2026-12-08) and he wanted the U1's own
+camera timelapse parked too: its frames show the head anywhere. *His rule (2026-12-08):* if a print
+has the built-in timelapse on, never get in its way, so its video gets every frame it gets today
+whatever this plugin is doing; and with parking on, take its frames parked, at the same spot every
+layer. *Read on his U1 the same day (read-only; raw outputs in `b3_shared`,
+`u1-timelapse-module-20261208.txt` and `u1-camera-latency-20261208.txt`; Snapmaker's code read,
+never copied):*
+
+- `TIMELAPSE_TAKE_FRAME` is Snapmaker's Klipper module `klippy/extras/timelapse.py`, not a macro.
+  It sends `camera.take_a_photo` over MQTT to the `unisrv` service and returns at once, with no
+  answer awaited. It runs when Klipper reaches it in the file, ahead of the motion queue: why the
+  stock frames, called from "Before layer change G-code" with nothing to wait for the head, jump.
+- It drops a request within 1 s of the last one (monotonic time when it runs), and does nothing
+  unless `is_active` (set by `TIMELAPSE_START` when the print has `time_lapse_camera` on) and
+  `time_lapse_camera` are both true. `DEBUG=1` takes one regardless and saves it to
+  `/userdata/gcodes/pictures`. `TIMELAPSE_IGNORE IGNORE=1` blocks every frame until the print
+  starts or stops: not a way to skip one.
+- Klipper's object `timelapse` has `is_active` in its status (Moonraker answered
+  `"timelapse": {"is_active": true}` during a print); any other printer has no such object.
+- *Measured:* `unisrv.log` shows 59 to 273 ms from request to saved frame (median 227 ms, 12
+  samples from one print).
+
+*What 0.3.0 is (written, not yet measured):* `LI_PARK_SHOT` takes the built-in frame itself. On a
+printer whose `timelapse` object records (`"timelapse" in printer and printer.timelapse.is_active`
+in the macro's Jinja), a call that parks (a picture due, or the new `park_for_builtin` at 1 with a
+spot given) sends `TIMELAPSE_TAKE_FRAME` after its `M400`, with the head at the spot; a park for
+the built-in frame alone is not counted in `shot_requests` (the service fires the box on that
+count) and waits `builtin_dwell_ms` (500, the latency above with margin) instead of `dwell_ms`. A
+call that does not park takes the frame in place with no `M400`, exactly what the stock line does.
+On a printer without the object the macro never names the command (an unknown command stops a
+print) and renders as 0.2.0 did. The service holds `park_for_builtin` (only on a macro that
+declares it, which the poll's answer shows) at 1 with the spot and the lift while a print with
+parked pictures on is active, and at 0 otherwise: compared with the macro's own value at each
+reading, so a flag left up by a print the service did not see end, or a switch flipped mid-print,
+is put right by the next reading. The poll also asks for `timelapse=is_active`, for the plan card
+only. *The slicer:* keep `LI_PARK_SHOT LAYER={layer_num}` in Timelapse G-code and take the stock
+`TIMELAPSE_TAKE_FRAME` out of Before layer change G-code; kept, nothing is lost (on unparked layers
+the 1 s rule drops the second request; on parked layers the stock request comes first and wins, so
+that frame is not parked). The End G-code's `LI_PARK_SHOT LAYER={total_layer_count}` takes one
+more built-in frame, of the finished print. *The cost:* every layer parks while the built-in
+timelapse records, about 3 s a layer (300 layers, about 15 minutes); the plan card says so. *Not
+done:* a way to park the built-in frames with no box and no USB camera other than switching Take
+pictures on and reading every layer's picture as missed; the slicer's own smooth timelapse mode,
+when it is public, is to be left alone.
+
 ## 5. The line protocol (proposal)
 
 Plain text, one line per message, newline ended, ASCII only. The printer always speaks first. The

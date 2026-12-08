@@ -202,6 +202,11 @@ def test_the_snapshot_says_how_the_printer_answered() -> None:
                 "parks": 0,
                 "problem": None,
             },
+        "builtin_timelapse": {
+            "recording": None,
+            "macro_takes_its_frames": False,
+            "parks_for_it": False,
+        },
     }
     follower.follow_once()
     snapshot = follower.snapshot()

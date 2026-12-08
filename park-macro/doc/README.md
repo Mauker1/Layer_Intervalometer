@@ -25,6 +25,8 @@ taken by Layer Intervalometer, and puts it back.
 
 4. On Layer Intervalometer's page, switch on "Move the head out of the way for each picture",
    and set where the head goes.
+5. On a Snapmaker U1, with 0.3.0 or newer: take the stock `TIMELAPSE_TAKE_FRAME` out of the
+   slicer's "Before layer change G-code". The macro takes that frame now (see below).
 
 **Print sequence "by object" is not tested and not supported for now:** keep the slicer's print
 sequence "by layer" while using Layer Intervalometer. "By object" prints each part to the top
@@ -34,7 +36,7 @@ layers that are not the print's.
 ## What it does
 
 The slicer calls the macro at every layer change. Unless Layer Intervalometer has asked for a
-park, it does nothing. When a picture is due, the plugin arms the macro for that layer; at that
+park, it parks nothing. When a picture is due, the plugin arms the macro for that layer; at that
 layer's change the macro lifts the head by the lift set on the page (no higher than the printer
 allows), moves it to the park spot, waits for it to arrive, tells the plugin the head is parked,
 waits for the picture, and moves the head back to where it was. The plugin then fires the
@@ -51,3 +53,18 @@ the macro stops arming itself after 3 parks with no picture, and the print goes 
 plugin disarms the macro when the print ends. With plugin 0.0.x, or for pictures by time, it parks
 once per request, as before. A park that was asked for and never reached is dropped at the next
 print.
+
+**Since 0.3.0, on a Snapmaker U1, the macro takes the frames of the printer's own timelapse.**
+While the print has the built-in timelapse switched on:
+
+- with Layer Intervalometer 0.3.0 or newer and its parked pictures on, the macro parks at every
+  call, so at every layer, and takes the built-in frame with the head at the spot, after it has
+  arrived; a park the plugin did not ask for fires no picture of your camera and waits half a
+  second instead of the page's wait;
+- otherwise (parking off, the plugin stopped or not installed) it takes the frame where the head
+  is, with no move and no wait, exactly as the stock `TIMELAPSE_TAKE_FRAME` line does, so the
+  built-in video is as it was.
+
+The stock line can stay without losing a frame (the printer drops a second request within a
+second), but on parked layers its frame comes first and is not parked: take it out. On any other
+printer the macro never sends `TIMELAPSE_TAKE_FRAME` and works as in 0.2.0.

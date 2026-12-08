@@ -428,6 +428,40 @@ Good to know:
 - **A picture that cannot be parked is still taken**, where the head is, and the plan card says
   why: the macro missing, the slicer line missing, a spot out of reach, a Klipper restart.
 
+### The printer's own timelapse, parked too (Snapmaker U1)
+
+With **layer-intervalometer-park 0.3.0** and **Layer Intervalometer 0.3.0** or newer, the park
+macro also takes the frames of the U1's built-in camera timelapse. While parking is on and the
+print has the built-in timelapse switched on, the head parks at **every layer** for its frame, on
+the layers your camera skips too, so the built-in video shows the head at the same spot in every
+frame. Your camera still fires only on its own layers.
+
+The printer's video always comes first: with parking off, the plugin stopped, or the plugin not
+installed, the macro takes the built-in frame where the head is, exactly as the stock profile
+does, so the built-in video is as it was.
+
+1. In the printer profile you use with the built-in timelapse, **take this line out of "Before
+   layer change G-code"**; the park macro takes that frame now:
+
+   ```
+   TIMELAPSE_TAKE_FRAME
+   ```
+
+2. Keep `LI_PARK_SHOT LAYER={layer_num}` in **Timelapse G-code**, and slice again.
+
+Good to know:
+
+- **Kept, the stock line costs no frame**, but on parked layers its frame comes first, so that
+  frame is not parked. If the built-in video still jumps, look there first.
+- **Every layer is parked while the built-in timelapse records**, about 3 s a layer: 300 layers
+  add about 15 minutes. The plan card says so during the print.
+- **The End G-code line** (`LI_PARK_SHOT LAYER={total_layer_count}`) adds one more built-in frame:
+  the finished print, parked.
+- **With no box and no camera on USB**, switch **Take pictures** and parking on all the same: the
+  built-in frames are parked, and the recent prints card counts each picture for your camera as
+  missed (no box). That is expected.
+- **Only on a U1.** On any other printer the macro never sends `TIMELAPSE_TAKE_FRAME`.
+
 ## 10. Make the video
 
 The pictures are on the camera's card (or the phone). Copy them to a computer, in one folder.
@@ -518,6 +552,14 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
     <td align="center" valign="middle">Parked pictures are taken without parking</td>
     <td valign="middle"><ul>
       <li>The plan card says why. Most often the slicer line is missing from Timelapse G-code, or the print was sliced before you added it: slice again.</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">The U1's own timelapse still jumps</td>
+    <td valign="middle"><ul>
+      <li>The stock <code>TIMELAPSE_TAKE_FRAME</code> is still in the slicer's Before layer change G-code: its frame comes first and is not parked. Take it out and slice again (section 9).</li>
+      <li>The park macro is older than 0.3.0: the plan card says to update it.</li>
+      <li>Parking or Take pictures is off: the frames are then taken where the head is, as before.</li>
     </ul></td>
   </tr>
   <tr>

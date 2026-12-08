@@ -21,7 +21,8 @@ Since 0.0.15 a video of a chosen length is turned into every N layers for the pr
 Since 0.0.14 a due layer or time picture may become a park (`parked_shots.py`, DESIGN.md 4.10):
 each round first asks whether a park has happened (or will not), and polls faster while one is
 armed, so the picture lands inside the macro's wait. Since 0.0.17 the end frame may be parked
-too, on the top layer, for the End G-code's call.
+too, on the top layer, for the End G-code's call. Since 0.3.0 each round also holds the macro's
+`park_for_builtin` to the print, so the printer's own timelapse frames are parked as well.
 """
 
 from __future__ import annotations
@@ -222,6 +223,7 @@ class PrintFollower:
                 "prints": self.record.as_report(),
                 "record_problem": self.record_problem,
                 "parking": self.parked.report(),
+                "builtin_timelapse": self.parked.builtin_report(),
             }
 
     def run(self) -> None:

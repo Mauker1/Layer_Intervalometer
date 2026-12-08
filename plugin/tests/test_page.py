@@ -4,9 +4,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import layer_intervalometer
+from layer_intervalometer.page_park_view import BUILTIN_PARK_COST, STOCK_FRAME_LINE
 from layer_intervalometer.page_prints_view import VIDEO_TOOL_ADDRESS
 from layer_intervalometer.setting_checks import INFRARED_CODES, OUTPUT_KINDS
 from layer_intervalometer.settings import IntervalometerSettings
@@ -392,3 +394,20 @@ def test_the_box_faults_card_shows_each_traceback_as_text() -> None:
     assert 'fetch("./box/faults", ' in page
     assert 'fetch("./box/faults/ask", {' in page
     assert button_tag(page, "ask-faults") == '<button id="ask-faults" class="btn" type="button">'
+
+
+def test_the_built_in_timelapse_line_is_hidden_unless_the_printer_has_one() -> None:
+    # Since 0.3.0 the park macro takes the frames of a U1's own timelapse; nowhere else is there
+    # anything to say, so the line starts hidden and shows only when the status names one.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<p id="builtin-park-state" class="hint" hidden></p>' in page
+    assert "builtin.recording !== null" in page
+    assert 'document.getElementById("builtin-park-state").hidden = !hasOne;' in page
+
+
+def test_the_built_in_timelapse_line_says_what_parking_costs_and_which_line_to_take_out() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert json.dumps(BUILTIN_PARK_COST) in page
+    assert "300 layers add about 15 minutes" in BUILTIN_PARK_COST
+    assert json.dumps(STOCK_FRAME_LINE) + ' + " out of the slicer' in page
+    assert "update layer-intervalometer-park " in page

@@ -37,18 +37,28 @@ SHOTS_TAKEN = "shots_taken"
 # arming itself: a service that stopped costs at most this many parks. Written into the macro's
 # own file too; a test holds the two together.
 PARKS_AHEAD_AT_MOST = 3
+# Since park 0.3.0: at 1, the macro parks at every call for the frame of the printer's built-in
+# timelapse (Snapmaker U1), while that timelapse records. The service sets it for a print with
+# parked pictures on and puts it back to 0 when the print ends (`parked_shots.py`). The macro's
+# wait for a frame alone, `builtin_dwell_ms`, is left at its default (500 ms).
+PARK_FOR_BUILTIN = "park_for_builtin"
+BUILTIN_DWELL_MS = "builtin_dwell_ms"
 
 # The variables the service sets; the macro declares these and the two it keeps itself.
 SET_BY_THE_SERVICE = (PARK_AT_LAYER, PARK_X, PARK_Y, LIFT_MM, DWELL_MS, PARK_EVERY, SHOTS_TAKEN)
+# Set by the service apart from any arming, and only on a macro that declares it (park 0.3.0):
+# Klipper refuses a script that sets a variable the macro does not have.
+SET_FOR_THE_BUILTIN_TIMELAPSE = (PARK_FOR_BUILTIN,)
 KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER)
 # Declared by the macro and no longer set by this service: since plugin 0.0.16 and park 0.0.2 the
 # park goes at the printer's own top speed, the macro's default. Kept declared so that 0.0.14
-# and 0.0.15, which set it to 150, still arm on a park 0.0.2 macro.
-LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S,)
+# and 0.0.15, which set it to 150, still arm on a park 0.0.2 macro. And since park 0.3.0 the wait
+# at a park made for the built-in timelapse alone, never set by this service.
+LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS)
 
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
-    f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN}"
+    f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN}"
 )
 
 DISARMED = -1
@@ -62,7 +72,8 @@ class ParkMacroState:
     """What the macro holds now: the layer it is armed for, and the parks it has made.
 
     `park_every` and `shots_taken` are None for a macro older than park 0.1.0, which has neither
-    and parks once per arming.
+    and parks once per arming. `park_for_builtin` is None for a macro older than park 0.3.0,
+    which neither declares it nor takes the built-in timelapse's frames.
     """
 
     park_at_layer: int
@@ -70,6 +81,7 @@ class ParkMacroState:
     parked_layer: int
     park_every: int | None = None
     shots_taken: int | None = None
+    park_for_builtin: int | None = None
 
     @property
     def armed(self) -> bool:
@@ -79,6 +91,16 @@ class ParkMacroState:
     def arms_itself(self) -> bool:
         """Whether this macro can arm itself for the next due layer (park 0.1.0 and later)."""
         return self.park_every is not None and self.shots_taken is not None
+
+    @property
+    def takes_builtin_frames(self) -> bool:
+        """Whether this macro can park for the built-in timelapse's frames (park 0.3.0 on)."""
+        return self.park_for_builtin is not None
+
+    @property
+    def parks_for_builtin(self) -> bool:
+        """Whether the macro is set to park at every call for the built-in timelapse now."""
+        return bool(self.park_for_builtin)
 
 
 def park_macro_in(answer: object) -> ParkMacroState | None:
@@ -101,4 +123,5 @@ def park_macro_in(answer: object) -> ParkMacroState | None:
         DISARMED if parked_layer is None else parked_layer,
         whole_number(variables.get(PARK_EVERY)),
         whole_number(variables.get(SHOTS_TAKEN)),
+        whole_number(variables.get(PARK_FOR_BUILTIN)),
     )

@@ -1,5 +1,19 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.3.0
+
+**On a Snapmaker U1, the printer's own timelapse is parked too.** The built-in camera's frames
+showed the head anywhere on the bed, because the stock profile asks for them in "Before layer
+change G-code" with nothing to wait for the head. The macro now takes those frames itself. While
+the print has the built-in timelapse on and Layer Intervalometer's parked pictures are on (plugin
+0.3.0), it parks at every layer and takes the frame once the head is at the spot, so the built-in
+video holds the head still. A park for the built-in frame alone fires no picture of your camera
+and waits half a second. With parking off, or the plugin stopped or absent, it takes the frame in
+place, as the stock line does, so the built-in video never loses a frame to this package. Take
+`TIMELAPSE_TAKE_FRAME` out of the slicer's Before layer change G-code; kept, it costs no frame, but
+those frames are not parked. On any other printer nothing changes: the macro never sends the
+command there.
+
 ## 0.2.0
 
 **In the Bespok3d store now**, beside the plugin, on the Testing channel, as a public beta: install

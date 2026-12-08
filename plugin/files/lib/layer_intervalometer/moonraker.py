@@ -5,7 +5,8 @@
 One request a poll, `FOLLOW_QUERY`, and never a write here. Since 0.0.9 the same GET also asks
 the job history once when a print's ending is in doubt (`job_history.py`). Since 0.0.14 the poll
 also reads the park macro's variables (`park_macro.py`); the one write this plugin makes, arming
-that macro, is `moonraker_script.py`.
+that macro, is `moonraker_script.py`. Since 0.3.0 it also reads whether the printer's built-in
+timelapse records (`builtin_timelapse.py`), for the page.
 Moonraker trusts loopback, as print-scheduler relies on, so no key is sent.
 
 Every way the question can fail is an answer rather than an exception, because the caller polls
@@ -26,12 +27,13 @@ from http import HTTPStatus
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from layer_intervalometer.builtin_timelapse import BUILTIN_TIMELAPSE_QUERY, builtin_timelapse_in
 from layer_intervalometer.park_macro import PARK_MACRO_QUERY, ParkMacroState, park_macro_in
 from layer_intervalometer.print_status import PRINT_STATS_QUERY, PrintStatus, print_status_in
 
 DEFAULT_MOONRAKER_URL = "http://127.0.0.1:7125"
 
-FOLLOW_QUERY = f"{PRINT_STATS_QUERY}&{PARK_MACRO_QUERY}"
+FOLLOW_QUERY = f"{PRINT_STATS_QUERY}&{PARK_MACRO_QUERY}&{BUILTIN_TIMELAPSE_QUERY}"
 
 # A poll is once a second; a slow answer must not hold the next one up for long.
 READ_TIMEOUT_S = 3.0
@@ -57,6 +59,8 @@ class MoonrakerReading:
     detail: str = ""
     # None when the printer has no park macro, or when there is no status at all.
     park_macro: ParkMacroState | None = None
+    # Whether the built-in timelapse records: None on a printer without one, or with no status.
+    builtin_timelapse: bool | None = None
 
 
 def read_print_status(base_url: str, timeout_s: float = READ_TIMEOUT_S) -> MoonrakerReading:
@@ -90,4 +94,8 @@ def reading_of(answer: object) -> MoonrakerReading:
     status = print_status_in(answer)
     if status is None:
         return MoonrakerReading(None, KLIPPER_NOT_READY)
-    return MoonrakerReading(status, park_macro=park_macro_in(answer))
+    return MoonrakerReading(
+        status,
+        park_macro=park_macro_in(answer),
+        builtin_timelapse=builtin_timelapse_in(answer),
+    )

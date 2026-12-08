@@ -6,18 +6,34 @@ The rows sit in the plan card and save with it (`page_settings_view.py` lists th
 line under the switch reads `parking` from `./status` (`parked_shots.py`): whether the macro is on
 the printer, a park armed now, how many parks were made, and why the last picture was taken
 without parking. The script part is function declarations only, inside the page script's scope.
+
+Since 0.3.0 a second line says what parking does for the printer's own built-in timelapse, read
+from `builtin_timelapse` in `./status`: shown only on a printer that has one (a Snapmaker U1),
+since nowhere else does the park macro take its frames.
 """
 
 from __future__ import annotations
 
+import json
+from string import Template
+
 from layer_intervalometer.park_macro import END_LINE
 
 SLICER_LINE = "LI_PARK_SHOT LAYER={layer_num}"
+# The stock line of Snapmaker's profile, in "Before layer change G-code", that the park macro
+# replaces since park 0.3.0 (DESIGN.md 4.10).
+STOCK_FRAME_LINE = "TIMELAPSE_TAKE_FRAME"
+# What a park for the built-in timelapse costs, as the page says it: a few seconds a layer.
+BUILTIN_PARK_COST = (
+    "Each park adds a few seconds to the print: at about 3 seconds a layer, 300 layers add about "
+    "15 minutes."
+)
 
 PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the head out of the way
     for each picture</label></p>
   <div id="park-rows" hidden>
     <p id="park-state" class="hint"></p>
+    <p id="builtin-park-state" class="hint" hidden></p>
     <p><label>Park at X <input id="park-x" type="number" min="-1" max="2000" step="0.1"></label>
       <label>Y <input id="park-y" type="number" min="-1" max="2000" step="0.1"></label>
       <span class="hint">(-1 for the back of the bed)</span></p>
@@ -33,7 +49,7 @@ PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the
   </div>
 """
 
-PARK_VIEW_SCRIPT = """  function showParkRows() {
+PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
     document.getElementById("park-rows").hidden = !fieldOf("park_for_shots").checked;
   }
   function parkingText(parking) {
@@ -56,7 +72,28 @@ PARK_VIEW_SCRIPT = """  function showParkRows() {
     }
     return "The park macro is on this printer.";
   }
+  function builtinParkingText(builtin) {
+    if (!builtin.macro_takes_its_frames) {
+      return "This printer has its own timelapse. Install or update layer-intervalometer-park " +
+        "to 0.3.0 or newer for its frames to be taken parked too.";
+    }
+    if (builtin.recording) {
+      return "The printer's own timelapse is recording this print: the head parks at every " +
+        "layer for its frames, so they are all taken at the same spot. " + $builtin_park_cost +
+        " Take " + $stock_frame_line + " out of the slicer's Before layer change G-code: " +
+        "the park macro takes that frame now.";
+    }
+    return "When the printer's own timelapse is on for a print, the head also parks at every " +
+      "layer for its frames, at the same spot. " + $builtin_park_cost;
+  }
   function showParking(status) {
     setText("park-state", status.parking ? parkingText(status.parking) : "");
+    var builtin = status.builtin_timelapse;
+    var hasOne = Boolean(builtin) && builtin.recording !== null;
+    document.getElementById("builtin-park-state").hidden = !hasOne;
+    setText("builtin-park-state", hasOne ? builtinParkingText(builtin) : "");
   }
-"""
+""")
+PARK_VIEW_SCRIPT = PARK_VIEW_SCRIPT_TEMPLATE.substitute(
+    builtin_park_cost=json.dumps(BUILTIN_PARK_COST), stock_frame_line=json.dumps(STOCK_FRAME_LINE)
+)

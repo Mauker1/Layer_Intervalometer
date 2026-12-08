@@ -14,15 +14,23 @@ import re
 from pathlib import Path
 
 from layer_intervalometer.page_park_view import SLICER_LINE
-from layer_intervalometer.park_arming import SelfArming, acknowledgement_script, arming_script
+from layer_intervalometer.park_arming import (
+    SelfArming,
+    acknowledgement_script,
+    arming_script,
+    builtin_parks_script,
+    no_builtin_parks_script,
+)
 from layer_intervalometer.park_macro import (
     KEPT_BY_THE_MACRO,
     LEFT_AT_THE_MACROS_DEFAULT,
     PARK_EVERY,
+    PARK_FOR_BUILTIN,
     PARK_MACRO,
     PARK_MACRO_OBJECT,
     PARKS_AHEAD_AT_MOST,
     SET_BY_THE_SERVICE,
+    SET_FOR_THE_BUILTIN_TIMELAPSE,
     SHOTS_TAKEN,
     ParkMacroState,
     park_macro_in,
@@ -65,7 +73,12 @@ def test_the_macro_file_declares_the_macro_the_service_arms() -> None:
 
 def test_the_macro_declares_every_variable_the_service_sets_or_reads_and_no_other() -> None:
     declared = set(re.findall(r"^variable_(\w+):", MACRO_TEXT, flags=re.MULTILINE))
-    expected = set(SET_BY_THE_SERVICE) | set(KEPT_BY_THE_MACRO) | set(LEFT_AT_THE_MACROS_DEFAULT)
+    expected = (
+        set(SET_BY_THE_SERVICE)
+        | set(SET_FOR_THE_BUILTIN_TIMELAPSE)
+        | set(KEPT_BY_THE_MACRO)
+        | set(LEFT_AT_THE_MACROS_DEFAULT)
+    )
     assert declared == expected
 
 
@@ -181,3 +194,97 @@ def test_the_park_package_has_a_changelog_entry_for_its_version() -> None:
 def test_the_park_package_leaves_the_publisher_and_files_to_the_builder() -> None:
     assert PARK_MANIFEST["publisher"] == "PLACEHOLDER"
     assert PARK_MANIFEST["files"] == []
+
+
+# Since park 0.3.0: the frames of the printer's own built-in timelapse (Snapmaker U1, DESIGN.md
+# 4.10). The gate has no Jinja2 (Klipper renders macros with it), so these hold the macro's text;
+# its logic is checked on the printer (`b3_shared/claude-handoffs/27`, the printer test).
+STOCK_FRAME = "TIMELAPSE_TAKE_FRAME"
+GCODE_LINES = [line.strip() for line in GCODE.splitlines() if line.strip()]
+
+
+def line_before(index: int) -> str:
+    return GCODE_LINES[index - 1]
+
+
+def test_the_built_in_frame_is_only_named_while_the_printers_own_timelapse_records() -> None:
+    # On a printer without the `timelapse` object an unknown command would stop the print, so
+    # every TIMELAPSE_TAKE_FRAME sits right under a test of builtin_recording.
+    assert (
+        '{% set builtin_recording = "timelapse" in printer and printer.timelapse.is_active %}'
+        in GCODE
+    )
+    frames = [index for index, line in enumerate(GCODE_LINES) if line == STOCK_FRAME]
+    assert len(frames) == 2
+    assert {line_before(index) for index in frames} == {
+        "{% if builtin_recording %}",
+        "{% elif builtin_recording %}",
+    }
+
+
+def test_the_built_in_frame_with_no_park_is_taken_in_place_as_the_stock_line_takes_it() -> None:
+    # Plugin off, stopped or absent: the same frame, at the same moment, as the stock
+    # "Before layer change G-code" line, with no wait for the moves (no M400) and no move.
+    in_place = GCODE_LINES[GCODE_LINES.index("{% elif builtin_recording %}") + 1 :]
+    assert in_place == [STOCK_FRAME, "{% endif %}"]
+
+
+def test_the_park_for_the_built_in_frame_needs_the_services_flag_and_a_spot() -> None:
+    assert (
+        "{% set builtin_park = builtin_recording and park_for_builtin > 0 and spot_given %}"
+        in GCODE
+    )
+    assert "{% if shot_due or builtin_park %}" in GCODE
+    assert "variable_park_for_builtin: 0" in MACRO_TEXT
+
+
+def test_a_parked_built_in_frame_is_taken_once_the_head_is_there() -> None:
+    parked_frame = GCODE.index(STOCK_FRAME)
+    assert GCODE.index("M400") < parked_frame < GCODE.index("G4 P{dwell_ms}")
+    assert parked_frame < GCODE.index("RESTORE_GCODE_STATE")
+
+
+def test_a_park_for_the_built_in_frame_alone_is_not_counted_and_waits_less() -> None:
+    # The service fires the box on the count, so a park it did not ask for must not count. The
+    # firmware took 59 to 273 ms from request to saved frame on his U1 (2026-12-08).
+    counted = GCODE_LINES.index(
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=shot_requests VALUE={requests}"
+    )
+    assert GCODE_LINES[counted - 2] == "{% if shot_due %}"
+    assert GCODE_LINES[counted + 1 : counted + 4] == [
+        "G4 P{dwell_ms}",
+        "{% else %}",
+        "G4 P{builtin_dwell_ms}",
+    ]
+    assert "variable_builtin_dwell_ms: 500" in MACRO_TEXT
+    next_park = GCODE_LINES.index(
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_at_layer VALUE={next_park}"
+    )
+    assert line_before(next_park) == "{% if shot_due %}"
+
+
+def test_the_built_in_parks_set_the_spot_and_the_lift_before_the_flag() -> None:
+    lines = builtin_parks_script((135.5, 267.0), 2.0).splitlines()
+    assert lines == [
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_x VALUE=135.5",
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_y VALUE=267.0",
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=lift_mm VALUE=2.0",
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_for_builtin VALUE=1",
+    ]
+    assert no_builtin_parks_script() == (
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_for_builtin VALUE=0"
+    )
+    declared = set(re.findall(r"^variable_(\w+):", MACRO_TEXT, flags=re.MULTILINE))
+    assert set(re.findall(r"VARIABLE=(\w+)", builtin_parks_script((1.0, 2.0), 0.5))) <= declared
+
+
+def test_a_macro_from_0_3_0_reads_as_one_that_takes_the_built_in_frames() -> None:
+    newer = park_macro_in(
+        answer_with(
+            {"park_at_layer": -1, "shot_requests": 0, PARK_FOR_BUILTIN: 1, "park_every": 0}
+        )
+    )
+    older = park_macro_in(answer_with({"park_at_layer": -1, "shot_requests": 0}))
+    assert newer is not None and newer.takes_builtin_frames and newer.parks_for_builtin
+    assert older is not None and not older.takes_builtin_frames
+    assert not older.parks_for_builtin

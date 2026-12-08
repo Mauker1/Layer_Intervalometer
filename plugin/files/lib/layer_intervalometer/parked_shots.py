@@ -28,6 +28,14 @@ kept for the page, so parking never costs a frame:
 - the macro vanished or its count went down: Klipper restarted.
 
 A picture falling due while a park is armed is dropped: the park already coming takes it.
+
+**The built-in timelapse's frames** (park 0.3.0, plugin 0.3.0; DESIGN.md 4.10): on a printer whose
+macro declares `park_for_builtin`, the service holds that flag at 1 while a print with parked
+pictures on is active, and at 0 otherwise. Held to the macro's own value at each reading, so a
+flag left at 1 by a print the service did not see to its end, or a switch flipped mid-print, is put
+right by the next reading. At 1 the macro parks at every call while the printer's own timelapse
+records, and takes that frame parked; those parks are not counted, so no picture is fired for
+them. Whether the built-in timelapse records is read here for the page only: the macro decides.
 """
 
 from __future__ import annotations
@@ -43,7 +51,9 @@ from layer_intervalometer.park_arming import (
     SelfArming,
     acknowledgement_script,
     arming_script,
+    builtin_parks_script,
     disarming_script,
+    no_builtin_parks_script,
 )
 from layer_intervalometer.park_macro import DISARMED, END_LINE, ParkMacroState
 from layer_intervalometer.printer_reach import PrinterReach, park_spot
@@ -104,6 +114,13 @@ class ParkedShots:
         # The print's layer count once its top layer is reached; a park there is the end frame.
         self.final_layer: int | None = None
         self.final_frame_taken = False
+        # The printer's own timelapse: recording, not, or None with no such thing on the printer.
+        self.builtin_timelapse: bool | None = None
+        # Whether the macro takes those frames (park 0.3.0), and is set to park for them now.
+        self.macro_takes_builtin_frames = False
+        self.macro_parks_for_builtin = False
+        # Klipper refused to set it during this print: not asked again until the print is over.
+        self.builtin_parks_refused = False
 
     @property
     def armed(self) -> bool:
@@ -229,6 +246,10 @@ class ParkedShots:
             # Without a status the printer could not be asked, which says nothing of the macro.
             self.macro_present = macro is not None
             self.macro_arms_itself = macro is not None and macro.arms_itself
+            self.builtin_timelapse = reading.builtin_timelapse
+            self.macro_takes_builtin_frames = macro is not None and macro.takes_builtin_frames
+            self.macro_parks_for_builtin = macro is not None and macro.parks_for_builtin
+            self.keep_builtin_parks(reading, settings)
         armed = self.armed_due
         if reading.status is None or armed is None:
             return []
@@ -237,6 +258,39 @@ class ParkedShots:
             return []
         outcome = self.park_outcome(armed, macro, reading.status.current_layer)
         return [] if outcome is None else [outcome]
+
+    def keep_builtin_parks(
+        self, reading: MoonrakerReading, settings: IntervalometerSettings
+    ) -> None:
+        """Hold the macro's `park_for_builtin` at 1 during a print with parked pictures on."""
+        macro = reading.park_macro
+        status = reading.status
+        if status is None or macro is None or not macro.takes_builtin_frames:
+            return
+        if not status.active:
+            # Between prints: the next print may ask again after a refusal.
+            self.builtin_parks_refused = False
+        wanted = status.active and wants_parked_pictures(settings)
+        if wanted == macro.parks_for_builtin:
+            return
+        if wanted:
+            self.park_for_builtin(settings)
+        else:
+            self.run_script(no_builtin_parks_script())
+
+    def park_for_builtin(self, settings: IntervalometerSettings) -> None:
+        """Set the macro to park for every built-in frame, at the spot the pictures park at.
+
+        With no spot (the reach unread, or the spot out of reach) nothing is set: the layer's own
+        arming says why on the page. Refused once, it is not asked again this print.
+        """
+        spot = None if self.builtin_parks_refused else self.spot_for(settings)
+        if spot is None or isinstance(spot, str):
+            return
+        outcome, detail = self.run_script(builtin_parks_script(spot, settings.park_lift_mm))
+        if outcome == SCRIPT_REFUSED:
+            self.builtin_parks_refused = True
+            _log.warning("the printer refused to park for the built-in timelapse: %s", detail)
 
     def stop_arming_itself(self) -> None:
         """Pictures or parking switched off mid-print: the macro stops parking."""
@@ -290,6 +344,14 @@ class ParkedShots:
             "armed_for_layer": None if self.armed_due is None else self.armed_due.layer,
             "parks": self.parks,
             "problem": self.problem,
+        }
+
+    def builtin_report(self) -> dict[str, Any]:
+        """The printer's own timelapse, for the page: None for `recording` on a printer without."""
+        return {
+            "recording": self.builtin_timelapse,
+            "macro_takes_its_frames": self.macro_takes_builtin_frames,
+            "parks_for_it": self.macro_parks_for_builtin,
         }
 
 

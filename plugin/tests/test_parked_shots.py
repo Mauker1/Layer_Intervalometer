@@ -16,6 +16,7 @@ from typing import Any
 from layer_intervalometer.clocks import Clocks
 from layer_intervalometer.moonraker import MoonrakerReading
 from layer_intervalometer.moonraker_script import SCRIPT_RAN, SCRIPT_REFUSED
+from layer_intervalometer.park_arming import builtin_parks_script, no_builtin_parks_script
 from layer_intervalometer.park_macro import END_LINE, ParkMacroState
 from layer_intervalometer.parked_shots import (
     MACRO_RESET,
@@ -403,3 +404,131 @@ def test_with_a_macro_older_than_0_1_0_parking_is_one_at_a_time_and_the_page_say
     assert "park_every" not in moonraker.scripts[0]
     assert not follower.parked.covers_every_due_layer
     assert follower.snapshot()["parking"]["macro_arms_itself"] is False
+
+
+# Since 0.3.0, a macro that takes the frames of the printer's own timelapse (park 0.3.0,
+# DESIGN.md 4.10): its `park_for_builtin` as the readings show it, 0 or 1.
+def builtin_macro(flag: int, park_at: int = -1, requests: int = 0) -> ParkMacroState:
+    return ParkMacroState(park_at, requests, -1, 0, 0, flag)
+
+
+def with_builtin(
+    layer: int | None, macro: ParkMacroState | None, state: str = "printing", recording: bool = True
+) -> MoonrakerReading:
+    status = PrintStatus(state, CUBE, layer, None if layer is None else 6)
+    return MoonrakerReading(status, park_macro=macro, builtin_timelapse=recording)
+
+
+BUILTIN_ON = builtin_parks_script((135.5, 267.0), 2.0)
+BUILTIN_OFF = no_builtin_parks_script()
+IDLE_WITH_THE_FLAG_DOWN = MoonrakerReading(
+    PrintStatus("standby", "", None, None), park_macro=builtin_macro(0), builtin_timelapse=False
+)
+
+
+def test_a_print_with_parked_pictures_parks_every_built_in_frame_until_it_ends() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [
+        IDLE_WITH_THE_FLAG_DOWN,
+        with_builtin(None, builtin_macro(0)),
+        with_builtin(None, builtin_macro(1)),
+        with_builtin(None, builtin_macro(1), state="complete"),
+        IDLE_WITH_THE_FLAG_DOWN,
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    # Set once, as the print starts, with the spot and the lift the pictures park at; put back
+    # once, as it ends. The flag at 1 already is not set again.
+    assert moonraker.scripts == [BUILTIN_ON, BUILTIN_OFF]
+
+
+def test_the_built_in_frames_are_parked_from_the_first_layer_on_with_no_picture_due() -> None:
+    # Every 3 layers: layer 1 takes no picture, but its built-in frame is parked all the same.
+    box, moonraker = StandInBox(), StandInMoonraker()
+    every_three = IntervalometerSettings(take_pictures=True, park_for_shots=True, every_n_layers=3)
+    readings = [IDLE_WITH_THE_FLAG_DOWN, with_builtin(None, builtin_macro(0))]
+    follow(follower_for(readings, box, moonraker, settings=every_three), len(readings))
+    assert moonraker.scripts == [BUILTIN_ON]
+    assert box.occasions == []
+
+
+def test_with_parking_or_pictures_off_the_built_in_frames_stay_in_place() -> None:
+    for settings in (
+        IntervalometerSettings(take_pictures=True),
+        IntervalometerSettings(take_pictures=False, park_for_shots=True),
+    ):
+        box, moonraker = StandInBox(), StandInMoonraker()
+        readings = [IDLE_WITH_THE_FLAG_DOWN, with_builtin(None, builtin_macro(0))]
+        follow(follower_for(readings, box, moonraker, settings), len(readings))
+        assert moonraker.scripts == []
+
+
+def test_a_flag_left_up_by_a_print_the_service_did_not_follow_is_put_back() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    left_up = MoonrakerReading(
+        PrintStatus("standby", "", None, None), park_macro=builtin_macro(1)
+    )
+    follow(follower_for([left_up], box, moonraker), 1)
+    assert moonraker.scripts == [BUILTIN_OFF]
+
+
+def test_switching_parking_off_mid_print_puts_the_built_in_frames_back_in_place() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    settings = ChangingSettings(PARKED)
+    readings = [
+        IDLE_WITH_THE_FLAG_DOWN,
+        with_builtin(None, builtin_macro(0)),
+        with_builtin(None, builtin_macro(1)),
+    ]
+    supply: Iterator[MoonrakerReading] = iter(readings)
+    follower = PrintFollower(lambda: next(supply), box, settings, None, Clocks(wall=lambda: 1000.0))
+    follower.parked.run_script = moonraker.run
+    follower.parked.read_reach = lambda: U1_REACH
+    follow(follower, 2)
+    settings.now = IntervalometerSettings(take_pictures=True)
+    follower.follow_once()
+    assert moonraker.scripts == [BUILTIN_ON, BUILTIN_OFF]
+
+
+def test_a_refused_flag_is_asked_once_a_print_and_a_spot_out_of_reach_sets_none() -> None:
+    box = StandInBox()
+    moonraker = StandInMoonraker((SCRIPT_REFUSED, "Unknown variable"))
+    readings = [IDLE_WITH_THE_FLAG_DOWN] + [with_builtin(None, builtin_macro(0))] * 3
+    follow(follower_for(readings, box, moonraker), len(readings))
+    assert moonraker.scripts == [BUILTIN_ON]
+    unreached = StandInMoonraker()
+    follow(follower_for(readings, box, unreached, reach=None), len(readings))
+    assert unreached.scripts == []
+
+
+def test_a_macro_older_than_0_3_0_is_never_sent_the_flag() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [
+        MoonrakerReading(STANDBY.status, park_macro=NEWER_DISARMED, builtin_timelapse=False),
+        with_builtin(None, NEWER_DISARMED),
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert moonraker.scripts == []
+    assert follower.snapshot()["builtin_timelapse"] == {
+        "recording": True,
+        "macro_takes_its_frames": False,
+        "parks_for_it": False,
+    }
+
+
+def test_the_snapshot_says_whether_the_printers_own_timelapse_records() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [IDLE_WITH_THE_FLAG_DOWN, with_builtin(None, builtin_macro(0)), STANDBY]
+    follower = follower_for(readings, box, moonraker)
+    follower.follow_once()
+    assert follower.snapshot()["builtin_timelapse"]["recording"] is False
+    follower.follow_once()
+    assert follower.snapshot()["builtin_timelapse"] == {
+        "recording": True,
+        "macro_takes_its_frames": True,
+        "parks_for_it": False,
+    }
+    # A printer with no timelapse of its own: nothing for the page to say.
+    follower.follow_once()
+    assert follower.snapshot()["builtin_timelapse"]["recording"] is None
