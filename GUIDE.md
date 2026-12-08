@@ -325,6 +325,9 @@ board.
 
 ### 7.4 Phone over Bluetooth
 
+- **The phone pairs with the box, not with the printer**, so this needs a box
+  (section 3 builds one). There is no app to install: the box acts as a Bluetooth shutter remote for the
+  phone's own camera app.
 - Pair once: in the phone's Bluetooth settings, choose **Layer shutter XX:YY** and the box's own
   letters (the box card says the exact name). The phone reconnects by itself after that.
 - One phone at a time. Keep its camera app open and in front: the box presses volume up.
@@ -339,13 +342,13 @@ board.
   The box card then shows the board `usb-camera` and the output `usb`.
 - It drives the camera through `gphoto2`, which knows a long list of cameras. Pictures stay on the camera's card.
 - **Set the lens to manual focus**, and check the card's write lock is off.
-- **To use the box with this package installed, plug the box in before you switch the printer
-  on.** The plugin looks for a box only while it has none, and it tries a box before this package,
-  so a box that is there when the printer starts is used. Once the box card shows `usb-camera`, a
-  box plugged in later is not picked up: the shots keep going to the camera on USB, or are missed
-  as "no camera" when none is plugged in. To switch, leave the box plugged in and restart the
-  printer, or uninstall **layer-intervalometer-usb**. A later version will switch to a box as soon
-  as it is plugged in.
+- **Not every camera can be fired over USB.** Many compacts show up but refuse to take a picture
+  when asked; the page then says the camera does not take a picture when asked over USB. Such a
+  camera needs a box (cable, infrared or a servo on its shutter button). To check a camera on a
+  computer with gphoto2 installed: `gphoto2 --auto-detect`, then `gphoto2 --abilities`, and read
+  its "Capture choices".
+- **A box comes first.** With this package installed, a box plugged in takes over from the camera
+  on USB within a few seconds (since plugin 0.2.1), and the box card then shows the box.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.
 
 ## 8. Use it
@@ -486,7 +489,6 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
       <li>Use a data USB cable, not a charge-only one.</li>
       <li>Look at <strong>Help and diagnostics</strong> on the page: every serial device the printer has is listed by name. A box shows as a MicroPython board.</li>
       <li>Unplug the box and plug it back in. If the page says the box is at its prompt, its program stopped: plug it in again, and if it keeps happening, copy the firmware again (section 4).</li>
-      <li>If the box card shows <code>usb-camera</code>, the camera on USB package was found first and the box is not looked for: restart the printer with the box plugged in, or uninstall <strong>layer-intervalometer-usb</strong> (section 7.5).</li>
     </ul></td>
   </tr>
   <tr>

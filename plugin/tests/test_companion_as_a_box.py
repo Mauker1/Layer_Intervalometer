@@ -75,6 +75,77 @@ def test_a_box_plugged_in_wins_over_the_companion(
         box.close()
 
 
+MICROPYTHON_BOARD = "usb-MicroPython_Board_in_FS_mode_00000000000000AA-if00"
+
+
+def by_id_directory_with(tmp_path: Path, port_path: str | None = None) -> Path:
+    """A by-id directory, empty or with one box candidate pointing at `port_path`."""
+    directory = tmp_path / "by-id"
+    directory.mkdir(exist_ok=True)
+    if port_path is not None:
+        (directory / MICROPYTHON_BOARD).symlink_to(port_path)
+    return directory
+
+
+def test_a_box_plugged_in_after_the_companion_takes_its_place(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    # Before 0.2.1 a found companion was kept, and a box plugged in later was never greeted.
+    by_id_directory = by_id_directory_with(tmp_path)
+    watch = BoxWatch(by_id_directory, None, companion.socket_path)
+    watch.look_once()
+    assert watch.snapshot()["box"]["board"] == "usb-camera"
+    box = BoxOnAPty()
+    try:
+        by_id_directory_with(tmp_path, box.port_path)
+        watch.look_once()
+        assert watch.snapshot()["box"]["board"] == "esp32-s3"
+        assert watch.fire_test_shot()["outputs"] == {"bluetooth": "ok"}
+        assert box.heard[-1] == "fire 1"
+        assert companion.heard == ["hello"]
+    finally:
+        box.close()
+
+
+def test_a_port_that_is_not_a_box_leaves_the_companion_in_place(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    by_id_directory = by_id_directory_with(tmp_path)
+    watch = BoxWatch(by_id_directory, None, companion.socket_path)
+    watch.look_once()
+    silent_device = BoxOnAPty(lambda request_line: None)
+    try:
+        by_id_directory_with(tmp_path, silent_device.port_path)
+        watch.look_once()
+        assert "hello" in silent_device.heard
+        assert watch.snapshot()["box"]["board"] == "usb-camera"
+        assert watch.fire_test_shot()["outputs"] == {"usb": "ok"}
+    finally:
+        silent_device.close()
+
+
+def test_beside_the_companion_a_port_is_greeted_again_only_at_a_recheck(
+    tmp_path: Path, companion: CompanionOnASocket, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A port that is not a box costs a few seconds of hello under the line lock; it must not
+    # cost them at every look, or a shot would wait behind it every five seconds.
+    silent_device = BoxOnAPty(lambda request_line: None)
+    try:
+        by_id_directory = by_id_directory_with(tmp_path, silent_device.port_path)
+        watch = BoxWatch(by_id_directory, None, companion.socket_path)
+        watch.look_once()
+        assert watch.snapshot()["box"]["board"] == "usb-camera"
+        hellos_when_found = silent_device.heard.count("hello")
+        watch.look_once()
+        assert silent_device.heard.count("hello") == hellos_when_found
+        monkeypatch.setattr(box_watch, "RECHECK_INTERVAL_S", 0.0)
+        watch.look_once()
+        assert silent_device.heard.count("hello") > hellos_when_found
+        assert watch.snapshot()["box"]["board"] == "usb-camera"
+    finally:
+        silent_device.close()
+
+
 def test_no_socket_file_is_no_box_and_nothing_is_tried(tmp_path: Path) -> None:
     watch = BoxWatch(tmp_path / "no-by-id-here", None, str(tmp_path / "absent.sock"))
     watch.look_once()

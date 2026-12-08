@@ -432,7 +432,13 @@ camera, and the plugin's box watch found it and was answered `fired <n> usb=no-c
   `forget` are answered `unknown`, as an older box answers them, so the page shows no radio.
 - **The plugin tries the socket after the serial candidates** (`box_finder.py`): a box plugged in
   wins. Only one box at a time is fired, as before; firing a box and a USB camera together is
-  for later. The socket path is a constant on both sides, not an argument, so B3 and the
+  for later. Until plugin 0.2.1 that held only for a box already there when the search ran: a
+  found companion was kept, and a box plugged in later was never greeted. Since 0.2.1, while the
+  companion is held, the serial candidates are greeted whenever their list changes and at each
+  30 s recheck, and a box that answers takes the companion's place (`box_watch.py`; written
+  2026-12-08, tested against a pretend box on a pty and a pretend companion on a socket, not yet
+  on a printer). Greeting a port that does not answer holds the line for up to about 6 s, which
+  is why it is not done at every 5 s look. The socket path is a constant on both sides, not an argument, so B3 and the
   standalone install agree without a setting; `/tmp` because it is the one place both the U1's
   root and the Ender's user can write, and the socket is gone after a reboot anyway.
 - **What `usb=ok` means:** the camera accepted the trigger (`trigger_capture`), never that the

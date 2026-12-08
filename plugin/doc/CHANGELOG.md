@@ -5,6 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.2.1
+
+**A box plugged in now takes over from the camera on USB at once.** With the USB camera package
+installed, 0.2.0 kept whichever it found first: a box plugged in after the page showed
+`usb-camera` was ignored until the printer was restarted or the package removed, and every shot
+went to the USB camera, or was missed as "no camera" with none plugged in. Now the plugin keeps
+greeting the serial ports while it holds the USB camera, and a box that answers takes its place
+within a few seconds. A device that answers but is not a box changes nothing, and it is greeted
+again only every half minute, so a shot never waits behind it.
+
+**A USB camera that cannot be fired is said so plainly.** Some cameras, many compacts among them,
+show up over USB but refuse to take a picture when asked. The page said "the box hit an error
+firing it (gphoto2-6)", with no box involved. It now says the camera does not take a picture when
+asked over USB and needs a box instead; any other error on the USB camera is the camera's, not the
+box's.
+
 ## 0.2.0
 
 **Layer Intervalometer is in the Bespok3d store now**, on the Testing channel, as a public beta.

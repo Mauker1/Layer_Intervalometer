@@ -220,8 +220,17 @@ def test_an_output_that_raised_on_the_box_is_worded_with_the_error() -> None:
     # Box firmware 0.4.1 answers an output that raised as `error-<name>`.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert 'var FAILED_RESULT_PREFIX = "error-";' in page
-    assert "outputResultWords(outputs[output])" in page
-    assert "outputResultWords(output[1])" in page
+    assert "outputResultWords(outputs[output], output)" in page
+    assert "outputResultWords(output[1], output[0])" in page
+
+
+def test_an_error_on_the_usb_camera_is_the_cameras_not_a_boxs() -> None:
+    # 0.2.0 said "the box hit an error firing it (gphoto2-6)" with no box plugged in: a tester's
+    # Canon compact, which gphoto2 can list but not fire, read as a broken box.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert 'var whoFailed = output === "usb" ? "the camera" : "the box";' in page
+    assert 'return whoFailed + " hit an error firing it (" + error + ")";' in page
+    assert '"gphoto2-6": "this camera does not take a picture when asked over USB' in page
 
 
 def test_the_print_card_keeps_the_last_prints_counts_once_it_is_over() -> None:

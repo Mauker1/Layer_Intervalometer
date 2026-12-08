@@ -18,6 +18,12 @@ is kept in the history (`box_faults.py`, `fault_history.py`). The page's "Ask th
 at once. The USB camera companion's socket
 is looked at after the serial ports and kept the same way (`box_finder.py`).
 
+Since 0.2.1 a box plugged in after the companion was found still wins. While the companion is
+held, the serial ports that may be a box are greeted whenever their list changes (a box plugged
+in is answered at the next look) and at each recheck (for a box that was still starting the first
+time); a box that answers takes the companion's place, which is let go. A port that answers
+otherwise changes nothing: the companion stays, and so does what the page shows.
+
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
 With every output switched off nothing is sent, and the shot is answered `nothing-chosen`.
@@ -33,7 +39,13 @@ from pathlib import Path
 from typing import Any
 
 from layer_intervalometer.box_faults import FaultsWatch
-from layer_intervalometer.box_finder import NO_BOX, find_box, greet_safely
+from layer_intervalometer.box_finder import (
+    NO_BOX,
+    BoxSearch,
+    find_box,
+    find_serial_box,
+    greet_safely,
+)
 from layer_intervalometer.box_protocol import FOUND, NOT_ANSWERING, Greeting
 from layer_intervalometer.box_radio import RadioWatch
 from layer_intervalometer.box_reports import report_of, shot_report_of
@@ -44,6 +56,7 @@ from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.serial_devices import (
     SerialDevice,
     pinned_port_refusal,
+    ports_to_try,
     serial_devices,
 )
 from layer_intervalometer.serial_line import SERIAL_SUPPORT_MISSING
@@ -90,6 +103,7 @@ class BoxWatch:
         self.faults = FaultsWatch(fault_history or FaultHistory(None))
         self.box: dict[str, Any] = {"state": NO_BOX}
         self.devices: list[SerialDevice] = []
+        self.ports_beside_companion: list[str] = []
         self.stopping = threading.Event()
 
     def snapshot(self) -> dict[str, Any]:
@@ -125,10 +139,40 @@ class BoxWatch:
             self.look_with_the_line_held(devices)
 
     def look_with_the_line_held(self, devices: list[SerialDevice]) -> None:
-        if self.line is not None:
-            self.check_open_box()
+        if self.line is None:
+            self.look_for_box(devices)
             return
-        self.look_for_box(devices)
+        if self.box_took_over_from_companion(devices):
+            return
+        self.check_open_box()
+
+    def box_took_over_from_companion(self, devices: list[SerialDevice]) -> bool:
+        """While the companion is held, a box answering on a serial port takes its place."""
+        if not self.holds_the_companion():
+            return False
+        ports = ports_to_try(devices, self.pinned_port)
+        ports_changed = ports != self.ports_beside_companion
+        self.ports_beside_companion = ports
+        if not ports or not (ports_changed or self.recheck_due()):
+            return False
+        search = find_serial_box(devices, self.pinned_port)
+        if search.line is None:
+            return False
+        self.take_over_from_companion(search)
+        return True
+
+    def holds_the_companion(self) -> bool:
+        return self.line is not None and self.line.port_path == self.companion_socket
+
+    def recheck_due(self) -> bool:
+        return time.monotonic() - self.last_recheck >= RECHECK_INTERVAL_S
+
+    def take_over_from_companion(self, search: BoxSearch) -> None:
+        _log.info("a box answered beside the USB camera companion: %s", search.report)
+        self.let_go_of_line()
+        self.line = search.line
+        self.last_recheck = time.monotonic()
+        self.report(search.report)
 
     def fire_test_shot(self) -> dict[str, Any]:
         """The page's button: fire once, now."""
@@ -189,6 +233,7 @@ class BoxWatch:
         if search.line is not None:
             self.line = search.line
             self.last_recheck = time.monotonic()
+            self.ports_beside_companion = ports_to_try(devices, self.pinned_port)
         self.report(search.report)
 
     def check_open_box(self) -> None:
@@ -197,7 +242,7 @@ class BoxWatch:
         if not Path(line.port_path).exists():
             self.drop_box({"state": NO_BOX, "detail": "the box's port went away"})
             return
-        if time.monotonic() - self.last_recheck < RECHECK_INTERVAL_S:
+        if not self.recheck_due():
             self.radio.look_if_due(line)
             self.faults.look_if_due(line, self.found_box())
             return
@@ -207,13 +252,17 @@ class BoxWatch:
             self.drop_box(report_of(greeting, line.port_path))
 
     def drop_box(self, report: dict[str, Any]) -> None:
+        self.let_go_of_line()
+        _log.info("box dropped: %s", report)
+        self.report(report)
+
+    def let_go_of_line(self) -> None:
+        """Close the open line, if any, and forget what was asked of the box on it."""
         if self.line is not None:
             self.line.close()
             self.line = None
         self.radio.clear()
         self.faults.clear()
-        _log.info("box dropped: %s", report)
-        self.report(report)
 
     def report(self, box_report: dict[str, Any]) -> None:
         with self.lock:

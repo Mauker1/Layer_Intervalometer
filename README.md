@@ -9,8 +9,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 Your own camera takes the timelapse of a 3D print: once per layer, the printer tells a small box
 on a USB cable, and the box presses the camera's shutter. By cable, by infrared, by a servo on the
-shutter button, or through a phone over Bluetooth. A camera on the printer's USB works too, with
-no box at all.
+shutter button, or through a phone over Bluetooth (the phone pairs with the box, not with the
+printer). A camera on the printer's USB works too, with no box at all, when it can be fired over
+USB.
 
 An intervalometer is the remote that makes a camera take a picture every so often. This one's
 interval is a layer.
@@ -27,7 +28,7 @@ useful to you:
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.2.0 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.2.1 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture | 0.2.0 |
 | The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.2.0 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |

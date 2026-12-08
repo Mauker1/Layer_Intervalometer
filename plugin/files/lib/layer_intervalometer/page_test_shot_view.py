@@ -14,7 +14,7 @@ from __future__ import annotations
 
 TEST_SHOT_VIEW_SCRIPT = """  function outputsText(outputs) {
     return Object.keys(outputs).map(function (output) {
-      return outputLabel(output) + ": " + outputResultWords(outputs[output]);
+      return outputLabel(output) + ": " + outputResultWords(outputs[output], output);
     }).join("; ");
   }
   function shotText(shot) {

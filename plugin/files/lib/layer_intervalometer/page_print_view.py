@@ -79,7 +79,7 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     if (reason.indexOf("=") < 0) { return reason; }
     return reason.split(" ").map(function (pair) {
       var output = pair.split("=");
-      return outputLabel(output[0]) + ": " + outputResultWords(output[1]);
+      return outputLabel(output[0]) + ": " + outputResultWords(output[1], output[0]);
     }).join(", ");
   }
   function missedSummary(missed) {

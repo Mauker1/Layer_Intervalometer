@@ -9,6 +9,8 @@ other is closed again, and the last one's answer is what the page shows.
 
 After them, the USB camera companion's socket, when its file is there (DESIGN.md section 4.8):
 the companion answers as a box does, so a box plugged in wins and the companion is the fallback.
+Since 0.2.1 the serial ports alone can be searched too (`find_serial_box`), so a box plugged in
+after the companion was found still wins: the box watch asks while it holds the companion.
 """
 
 from __future__ import annotations
@@ -44,8 +46,21 @@ def find_box(
     devices: list[SerialDevice], pinned_port: str | None, companion_socket: str
 ) -> BoxSearch:
     """Say hello on each port that may be spoken to, then the companion, until one answers."""
+    return first_answering(lines_to_try(devices, pinned_port, companion_socket))
+
+
+def find_serial_box(devices: list[SerialDevice], pinned_port: str | None) -> BoxSearch:
+    """Say hello on the serial ports alone, never the companion, until one answers as a box."""
+    return first_answering(serial_lines(devices, pinned_port))
+
+
+LineOpener = Callable[[str], DescriptorLine]
+
+
+def first_answering(lines: list[tuple[str, LineOpener]]) -> BoxSearch:
+    """Try each line in order; the first box kept open, else the last line's report."""
     last_report: dict[str, Any] = {"state": NO_BOX}
-    for port_path, opener in lines_to_try(devices, pinned_port, companion_socket):
+    for port_path, opener in lines:
         search = try_line(port_path, opener)
         if search.line is not None:
             return search
@@ -53,16 +68,18 @@ def find_box(
     return BoxSearch(None, last_report)
 
 
-LineOpener = Callable[[str], DescriptorLine]
+def serial_lines(
+    devices: list[SerialDevice], pinned_port: str | None
+) -> list[tuple[str, LineOpener]]:
+    """The serial ports that may be spoken to, in their order, each opened as a serial line."""
+    return [(port_path, SerialLine) for port_path in ports_to_try(devices, pinned_port)]
 
 
 def lines_to_try(
     devices: list[SerialDevice], pinned_port: str | None, companion_socket: str
 ) -> list[tuple[str, LineOpener]]:
     """The serial ports in their order, then the companion's socket if its file is there."""
-    serial_ports: list[tuple[str, LineOpener]] = [
-        (port_path, SerialLine) for port_path in ports_to_try(devices, pinned_port)
-    ]
+    serial_ports = serial_lines(devices, pinned_port)
     if not Path(companion_socket).exists():
         return serial_ports
     return [*serial_ports, (companion_socket, SocketLine)]

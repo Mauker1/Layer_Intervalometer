@@ -8,6 +8,10 @@ raised answers `error-<name>`, worded here with the error's name. The USB camera
 (DESIGN.md section 4.8) answers with an output of its own, `usb`, and three reasons of its own.
 Since box firmware 0.5.0 an output may be one infrared code (`infrared:canon`), worded by
 `outputLabel`, and an output the box lacks answers `not-on-this-board`.
+
+Since 0.2.1 an error is worded by what hit it: on the `usb` output that is the camera, through
+gphoto2, not a box. `gphoto2-6`, gphoto2's "unsupported operation", is a camera that will not take
+a picture when asked over USB, and is said so plainly: that camera needs a box.
 """
 
 from __future__ import annotations
@@ -43,11 +47,18 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     return parts[1] ? kind + " (" + parts[1] + ")" : kind;
   }
   var FAILED_RESULT_PREFIX = "error-";
-  function outputResultWords(result) {
+  function outputResultWords(result, output) {
     if (outputResultText[result]) { return outputResultText[result]; }
     if (result.indexOf(FAILED_RESULT_PREFIX) !== 0) { return result; }
-    return "the box hit an error firing it (" + result.slice(FAILED_RESULT_PREFIX.length) + ")";
+    var error = result.slice(FAILED_RESULT_PREFIX.length);
+    if (errorText[error]) { return errorText[error]; }
+    var whoFailed = output === "usb" ? "the camera" : "the box";
+    return whoFailed + " hit an error firing it (" + error + ")";
   }
+  var errorText = {
+    "gphoto2-6": "this camera does not take a picture when asked over USB (gphoto2-6); "
+      + "it needs a box instead"
+  };
   var outputResultText = {
     "ok": "sent",
     "no-phone": "no phone is connected to the box",
