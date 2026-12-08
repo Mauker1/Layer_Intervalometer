@@ -1,5 +1,14 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.3.1
+
+**The U1's own timelapse frames are now taken with the head at rest.** 0.3.0 was never published:
+on the first test print its frames still showed the head moving, because the U1's camera takes
+each frame from its live video, which shows the head a little late (0.3 to 0.5 s, measured). The
+macro now waits 0.6 s after the head has arrived before it asks for the built-in frame, only while
+the built-in timelapse records. A built-in park takes about 3.5 s a layer now. On any other
+printer nothing changes.
+
 ## 0.3.0
 
 **On a Snapmaker U1, the printer's own timelapse is parked too.** The built-in camera's frames

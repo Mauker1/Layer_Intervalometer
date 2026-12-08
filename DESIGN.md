@@ -1093,10 +1093,26 @@ only. *The slicer:* keep `LI_PARK_SHOT LAYER={layer_num}` in Timelapse G-code an
 the 1 s rule drops the second request; on parked layers the stock request comes first and wins, so
 that frame is not parked). The End G-code's `LI_PARK_SHOT LAYER={total_layer_count}` takes one
 more built-in frame, of the finished print. *The cost:* every layer parks while the built-in
-timelapse records, about 3 s a layer (300 layers, about 15 minutes); the plan card says so. *Not
+timelapse records, about 3.5 s a layer (300 layers, about 18 minutes; an estimate, not yet timed on a print); the plan card says so. *Not
 done:* a way to park the built-in frames with no box and no USB camera other than switching Take
 pictures on and reading every layer's picture as missed; the slicer's own smooth timelapse mode,
 when it is public, is to be left alone.
+
+*Measured on his U1 the same evening (park 0.3.0 without the settle, a 15-layer cube, every 2
+layers, a servo box):* the flag went up (the head parked at every layer), all 16 built-in requests
+reached unisrv (1003 to 1019 in `unisrv.log`), and each request came 1.4 to 1.8 s before the box's
+shot was logged on the same layer, so after the macro's `M400`. Yet the 15 layer frames showed the
+head a few millimetres apart from one another, three of them blurred: the head still moving. unisrv
+logs each capture as `mode=STREAM`, a frame of the camera's live stream saved 210 to 230 ms after
+the request. *Then measured, printer idle:* the head moved fast from X 30 to X 240 at Y 267, `M400`,
+a pause, `TIMELAPSE_TAKE_FRAME DEBUG=1` (frames in `b3_shared/timelapse/builtin-lag-test/`). With no
+pause the frame showed the head halfway; with 300, 600, 1000 and 1500 ms it showed it at X 240,
+the four alike. So the stream lags the head by roughly 0.3 to 0.5 s. *Fix (park 0.3.1 and plugin 0.3.1; 0.3.0 was not published):* `builtin_settle_ms`
+(600, twice the shortest pause that worked) between `M400` and `TIMELAPSE_TAKE_FRAME`, only while
+the built-in timelapse records, so a printer without it and a park with it off are unchanged. Also
+seen: the stock profile's `DEFECT_DETECTION_DETECT` takes its own picture about 3 s before each
+frame (`/tmp/printer_detection.jpg`) with no `camera.take_a_photo` request, so the 1 s rule does
+not drop our frame for it. Not yet measured: a print with the settle in.
 
 ## 5. The line protocol (proposal)
 

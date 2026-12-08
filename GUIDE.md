@@ -430,7 +430,7 @@ Good to know:
 
 ### The printer's own timelapse, parked too (Snapmaker U1)
 
-With **layer-intervalometer-park 0.3.0** and **Layer Intervalometer 0.3.0** or newer, the park
+With **layer-intervalometer-park 0.3.1** and **Layer Intervalometer 0.3.1** or newer, the park
 macro also takes the frames of the U1's built-in camera timelapse. While parking is on and the
 print has the built-in timelapse switched on, the head parks at **every layer** for its frame, on
 the layers your camera skips too, so the built-in video shows the head at the same spot in every
@@ -453,8 +453,9 @@ Good to know:
 
 - **Kept, the stock line costs no frame**, but on parked layers its frame comes first, so that
   frame is not parked. If the built-in video still jumps, look there first.
-- **Every layer is parked while the built-in timelapse records**, about 3 s a layer: 300 layers
-  add about 15 minutes. The plan card says so during the print.
+- **Every layer is parked while the built-in timelapse records**, about 3.5 s a layer: 300 layers
+  add about 18 minutes. Part of it is a 0.6 s wait before each frame, because the U1's camera
+  shows the head a little late. The plan card says so during the print.
 - **The End G-code line** (`LI_PARK_SHOT LAYER={total_layer_count}`) adds one more built-in frame:
   the finished print, parked.
 - **With no box and no camera on USB**, switch **Take pictures** and parking on all the same: the
@@ -558,7 +559,7 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
     <td align="center" valign="middle">The U1's own timelapse still jumps</td>
     <td valign="middle"><ul>
       <li>The stock <code>TIMELAPSE_TAKE_FRAME</code> is still in the slicer's Before layer change G-code: its frame comes first and is not parked. Take it out and slice again (section 9).</li>
-      <li>The park macro is older than 0.3.0: the plan card says to update it.</li>
+      <li>The park macro is older than 0.3.1: the plan card says to update it.</li>
       <li>Parking or Take pictures is off: the frames are then taken where the head is, as before.</li>
     </ul></td>
   </tr>

@@ -40,9 +40,12 @@ PARKS_AHEAD_AT_MOST = 3
 # Since park 0.3.0: at 1, the macro parks at every call for the frame of the printer's built-in
 # timelapse (Snapmaker U1), while that timelapse records. The service sets it for a print with
 # parked pictures on and puts it back to 0 when the print ends (`parked_shots.py`). The macro's
-# wait for a frame alone, `builtin_dwell_ms`, is left at its default (500 ms).
+# wait for a frame alone, `builtin_dwell_ms`, is left at its default (500 ms), and so is
+# `builtin_settle_ms` (600 ms), its wait between the head's arrival and the frame's request: the
+# U1's camera stream lags the head (DESIGN.md 4.10, measured 2026-12-08).
 PARK_FOR_BUILTIN = "park_for_builtin"
 BUILTIN_DWELL_MS = "builtin_dwell_ms"
+BUILTIN_SETTLE_MS = "builtin_settle_ms"
 
 # The variables the service sets; the macro declares these and the two it keeps itself.
 SET_BY_THE_SERVICE = (PARK_AT_LAYER, PARK_X, PARK_Y, LIFT_MM, DWELL_MS, PARK_EVERY, SHOTS_TAKEN)
@@ -53,8 +56,9 @@ KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER)
 # Declared by the macro and no longer set by this service: since plugin 0.0.16 and park 0.0.2 the
 # park goes at the printer's own top speed, the macro's default. Kept declared so that 0.0.14
 # and 0.0.15, which set it to 150, still arm on a park 0.0.2 macro. And since park 0.3.0 the wait
-# at a park made for the built-in timelapse alone, never set by this service.
-LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS)
+# at a park made for the built-in timelapse alone and the settle before its frame, never set by
+# this service.
+LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS, BUILTIN_SETTLE_MS)
 
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
