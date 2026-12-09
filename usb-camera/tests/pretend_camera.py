@@ -17,11 +17,12 @@ class PretendCamera:
         self.files_to_add: list[str] = []
         self.closed = False
 
-    def trigger(self) -> None:
+    def trigger(self) -> str | None:
         time.sleep(self.trigger_takes_s)
         if self.trigger_fails_with is not None:
             raise CameraError(self.trigger_fails_with)
         self.triggers += 1
+        return None
 
     def next_file_added(self, timeout_ms: int) -> str | None:
         if self.files_to_add:

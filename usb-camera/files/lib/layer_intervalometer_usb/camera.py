@@ -23,8 +23,8 @@ class CameraError(Exception):
 class Camera(Protocol):
     """One open camera."""
 
-    def trigger(self) -> None:
-        """Press the shutter; return once the camera has taken the request. Raises CameraError."""
+    def trigger(self) -> str | None:
+        """Return the saved path for synchronous capture, or None for an accepted trigger."""
 
     def next_file_added(self, timeout_ms: int) -> str | None:
         """Wait up to `timeout_ms` for an event; the new file's path if it was one, else None."""

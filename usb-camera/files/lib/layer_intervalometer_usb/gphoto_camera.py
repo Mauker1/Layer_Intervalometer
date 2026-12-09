@@ -41,7 +41,15 @@ def open_first_usb_camera() -> Camera | None:
         return None
     model, port = on_usb[0]
     try:
-        return GphotoCamera(gphoto, opened_camera(gphoto, model, port), model)
+        camera = opened_camera(gphoto, model, port)
+        try:
+            chdk = uses_chdk_driver(gphoto, camera)
+            if not chdk:
+                keep_pictures_on_card(gphoto, camera)
+            return GphotoCamera(gphoto, camera, model, chdk)
+        except gphoto.GPhoto2Error:
+            camera.exit()
+            raise
     except gphoto.GPhoto2Error as open_error:
         raise CameraError(reason_of(open_error)) from open_error
 
@@ -64,8 +72,16 @@ def opened_camera(gphoto: Any, model: str, port: str) -> Any:
     models.load()
     camera.set_abilities(models[models.lookup_model(model)])
     camera.init()
-    keep_pictures_on_card(gphoto, camera)
     return camera
+
+
+def uses_chdk_driver(gphoto: Any, camera: Any) -> bool:
+    try:
+        return "PTP2 / CHDK" in str(camera.get_about()).split("\n", 1)[0]
+    except gphoto.GPhoto2Error as driver_error:
+        if driver_error.code == gphoto.GP_ERROR_NOT_SUPPORTED:
+            return False
+        raise
 
 
 def keep_pictures_on_card(gphoto: Any, camera: Any) -> None:
@@ -91,14 +107,19 @@ def reason_of(gphoto_error: Any) -> str:
 class GphotoCamera:
     """One camera opened through gphoto2."""
 
-    def __init__(self, gphoto: Any, camera: Any, model: str) -> None:
+    def __init__(self, gphoto: Any, camera: Any, model: str, chdk: bool) -> None:
         self.gphoto = gphoto
         self.camera = camera
         self.model = model
+        self.chdk = chdk
 
-    def trigger(self) -> None:
+    def trigger(self) -> str | None:
         try:
+            if self.chdk:
+                captured = self.camera.capture(self.gphoto.GP_CAPTURE_IMAGE)
+                return f"{captured.folder}/{captured.name}"
             self.camera.trigger_capture()
+            return None
         except self.gphoto.GPhoto2Error as trigger_error:
             raise CameraError(reason_of(trigger_error)) from trigger_error
 

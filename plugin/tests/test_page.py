@@ -232,7 +232,8 @@ def test_an_error_on_the_usb_camera_is_the_cameras_not_a_boxs() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     assert 'var whoFailed = output === "usb" ? "the camera" : "the box";' in page
     assert 'return whoFailed + " hit an error firing it (" + error + ")";' in page
-    assert '"gphoto2-6": "this camera does not take a picture when asked over USB' in page
+    assert '"gphoto2-6": "this USB shutter command is unsupported' in page
+    assert 'the camera had not confirmed the shot; check its card before trying again' in page
 
 
 def test_the_print_card_keeps_the_last_prints_counts_once_it_is_over() -> None:

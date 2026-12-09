@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import multiprocessing
+import os
 import signal
 import threading
 import time
@@ -45,9 +46,11 @@ STOP_WAIT_S = 3.0
 ChildTarget = Callable[[Connection], None]
 
 
-def serve_camera(connection: Connection) -> None:
+def serve_camera(connection: Connection, *, profile: str | None = None) -> None:
     """The camera process: a camera worker, and the pipe's requests passed to it one by one."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # a Ctrl-C is the companion's to handle
+    if profile is not None:
+        os.environ["XDG_CONFIG_HOME"] = profile
     start_logging()
     worker = CameraWorker(open_first_usb_camera)
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)

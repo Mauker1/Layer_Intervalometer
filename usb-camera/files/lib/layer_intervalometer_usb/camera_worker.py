@@ -113,10 +113,14 @@ class CameraWorker:
         if camera is None:
             return NO_CAMERA
         try:
-            camera.trigger()
+            captured_path = camera.trigger()
         except CameraError as trigger_error:
             self.drop_camera(f"shot {shot_number} failed: {trigger_error.reason}")
             return f"error-{trigger_error.reason}"
+        if captured_path is not None:
+            self.events_until = 0.0
+            _log.info("shot %d: %s is on the camera", shot_number, captured_path)
+            return SHOT_OK
         self.last_shot = shot_number
         self.events_until = time.monotonic() + EVENT_WINDOW_S
         _log.info("shot %d: the camera took the trigger", shot_number)

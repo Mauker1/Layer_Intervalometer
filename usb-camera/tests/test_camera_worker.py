@@ -138,3 +138,35 @@ class CountingCamera(PretendCamera):
     def next_file_added(self, timeout_ms: int) -> str | None:
         self.event_reads += 1
         return super().next_file_added(timeout_ms)
+
+
+def test_late_capture_logs_its_file_once_without_event_polling(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    finish_capture = threading.Event()
+    entered_capture = threading.Event()
+
+    class FileCamera(CountingCamera):
+        def trigger(self) -> str:
+            self.triggers += 1
+            entered_capture.set()
+            assert finish_capture.wait(2)
+            return "/DCIM/capture.jpg"
+
+    camera = FileCamera()
+    worker = CameraWorker(lambda: camera)
+    caplog.set_level(logging.INFO, logger="bespok3d.layer_intervalometer_usb")
+    thread = running(worker)
+    try:
+        assert worker.fire(5, deadline_s=0.05) == "slow"
+        assert entered_capture.wait(1)
+        assert worker.fire(6) == "busy"
+        finish_capture.set()
+    finally:
+        finish_capture.set()
+        worker.stop()
+        thread.join(timeout=2)
+    worker.read_events()
+    assert camera.triggers == 1
+    assert camera.event_reads == 0
+    assert "shot 5: /DCIM/capture.jpg is on the camera" in caplog.messages

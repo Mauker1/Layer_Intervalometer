@@ -393,6 +393,12 @@ The camera hangs on the printer's hub by its own USB cable and is released with 
 "take a picture" command of the picture transfer protocol (PTP) that most cameras speak on that
 cable. No box.
 
+On a U1, the ELPH 170 IS with Canon firmware 1.00A and CHDK returned unsupported operation for the ordinary
+trigger. A fresh session with libgphoto2 2.5.34's CHDK driver saved one JPEG using image
+capture and returned its path. The companion opts into that driver using its own gPhoto
+profile. Only that driver uses synchronous capture. The camera worker keeps ownership of a
+slow capture after the reply deadline and logs the returned file without polling for events.
+
 Measured on the Mac on 2026-11-29 (check 9): three bodies, Canon EOS 1000D, Nikon D3100 and
 Nikon D7000, release over USB through gphoto2 with the picture kept on the card, and the D7000
 reports the new file and the shots left on the card as events. So this output can say "taken",
