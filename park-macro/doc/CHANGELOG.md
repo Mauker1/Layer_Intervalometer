@@ -10,6 +10,9 @@ moves, and the frame was still asked for at once. The macro now holds the head a
 1.5 s, for real, before it asks for the built-in frame, only while the built-in timelapse records.
 A built-in park takes about 4.5 s a layer now. On any other printer nothing changes.
 
+Documentation, after the release: the README says what the built-in parks cost, how to skip
+them for one print, and what to put back in the slicer before uninstalling this package.
+
 ## 0.3.1
 
 **The U1's own timelapse frames are now taken with the head at rest.** 0.3.0 was never published:

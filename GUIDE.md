@@ -446,22 +446,68 @@ The printer's video always comes first: with parking off, the plugin stopped, or
 installed, the macro takes the built-in frame where the head is, exactly as the stock profile
 does, so the built-in video is as it was.
 
-1. In the printer profile you use with the built-in timelapse, **take this line out of "Before
-   layer change G-code"**; the park macro takes that frame now:
+**It makes the print longer.** While the built-in timelapse records, every layer parks, about
+4.5 s a layer:
 
-   ```
-   TIMELAPSE_TAKE_FRAME
-   ```
+| Part of a park | About |
+| --- | --- |
+| Lift and move to the spot | 0.8 s |
+| Wait at the spot before the frame | 1.5 s |
+| Wait for the frame to be taken | 0.5 s (on your camera's layers, the page's wait instead) |
+| Move back and lower | 0.8 s |
 
-2. Keep `LI_PARK_SHOT LAYER={layer_num}` in **Timelapse G-code**, and slice again.
+A 15-layer test cube takes about a minute longer, a 300-layer print about 23 minutes, a 450-layer
+print about 34. The 1.5 s wait is needed: during a print the U1's camera shows the head as it was
+up to about a second earlier, so a frame asked for as soon as the head arrives still shows it
+moving. The plan card shows the cost during the print.
 
-Good to know:
+#### Turn it on
+
+1. Install both packages, 0.3.2 or newer, from the store (the park package restarts Klipper once,
+   so not during a print).
+2. In the printer profile you use with the built-in timelapse, in the slicer:
+   - **take this line out of "Before layer change G-code"**; the park macro takes that frame now:
+
+     ```
+     TIMELAPSE_TAKE_FRAME
+     ```
+
+   - keep `LI_PARK_SHOT LAYER={layer_num}` in **Timelapse G-code**, and
+     `LI_PARK_SHOT LAYER={total_layer_count}` at the top of **Machine end G-code** (section 9 above);
+   - slice again: a file sliced before the change still has the stock line and no park line.
+3. On the plugin's page, switch on **Take pictures** and **Move the head out of the way for each
+   picture**.
+4. Start the print with the printer's own timelapse on, as you always would (the option when you
+   start the print on the U1). The plan card then says the head parks at every layer.
+
+#### Turn it off for one print
+
+Nothing to reslice; the same file works either way.
+
+- **Parking off on the page** (or Take pictures off): the built-in frames are taken where the head
+  is, as with the stock profile, and nothing is added to the print time. Works mid-print too, from
+  the next layer.
+- **The printer's own timelapse off** for that print: no built-in frames and no parks for them.
+  Your camera's parked pictures go on as set on the page.
+
+#### Turn it off for good, or remove the park package
+
+Do it in this order:
+
+1. In the slicer, **put `TIMELAPSE_TAKE_FRAME` back** in "Before layer change G-code", and take
+   the two `LI_PARK_SHOT` lines out of "Timelapse G-code" and "Machine end G-code".
+2. Slice your files again.
+3. Then uninstall **layer-intervalometer-park**.
+
+Why the order matters: once the stock line is out, the park macro is what takes the built-in
+frames, so without the macro and without the stock line the built-in video gets no frames. And a
+file sliced with `LI_PARK_SHOT` needs the macro: without it Klipper does not know the command, and
+a print that reaches it can stop.
+
+#### Good to know
 
 - **Kept, the stock line costs no frame**, but on parked layers its frame comes first, so that
   frame is not parked. If the built-in video still jumps, look there first.
-- **Every layer is parked while the built-in timelapse records**, about 4.5 s a layer: 300 layers
-  add about 23 minutes. Part of it is a 1.5 s wait at the spot before each frame, because during
-  a print the U1's camera shows the head as it was up to about a second earlier. The plan card says so during the print.
 - **The End G-code line** (`LI_PARK_SHOT LAYER={total_layer_count}`) adds one more built-in frame:
   the finished print, parked.
 - **With no box and no camera on USB**, switch **Take pictures** and parking on all the same: the

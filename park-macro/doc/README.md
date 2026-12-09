@@ -66,6 +66,15 @@ While the print has the built-in timelapse switched on:
   is, with no move and no wait, exactly as the stock `TIMELAPSE_TAKE_FRAME` line does, so the
   built-in video is as it was.
 
+**It makes the print longer:** while the built-in timelapse records, every layer parks, about
+4.5 s a layer (300 layers, about 23 minutes). To skip it for one print, switch parking off on
+Layer Intervalometer's page, or start the print with the built-in timelapse off; no reslice.
+
+**Before you uninstall this package**, put `TIMELAPSE_TAKE_FRAME` back in the slicer's "Before
+layer change G-code", take the `LI_PARK_SHOT` lines out, and slice again: without the macro the
+built-in video would get no frames, and a file sliced with `LI_PARK_SHOT` can stop when it reaches
+that line. The guide's section 9 has the steps.
+
 The stock line can stay without losing a frame (the printer drops a second request within a
 second), but on parked layers its frame comes first and is not parked: take it out. On any other
 printer the macro never sends `TIMELAPSE_TAKE_FRAME` and works as in 0.2.0.
