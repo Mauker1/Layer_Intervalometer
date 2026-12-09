@@ -1,5 +1,14 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.3.3
+
+**Each call now notes its layer**, so that Layer Intervalometer 0.3.3 arms the park for the
+next call rather than by the printer's layer number. Snapmaker Orca and mainline OrcaSlicer call
+the macro at the same moment, between two layers, with numbers one apart, and the old way only
+matched Snapmaker Orca's: with mainline OrcaSlicer the parks were given up. Now one slicer line,
+`LI_PARK_SHOT LAYER={layer_num}`, works in both. The macro parks and moves exactly as before; it
+only sets one more variable at the end of every call. Installing it restarts Klipper once.
+
 ## 0.3.2
 
 **The U1's own timelapse frames are now taken with the head at the spot.** Neither 0.3.0 nor 0.3.1

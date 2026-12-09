@@ -9,7 +9,8 @@ taken by Layer Intervalometer, and puts it back.
    standalone installer of Layer Intervalometer places the same file when you answer yes to its
    park question.
 2. In your slicer's printer settings, put this line in "Timelapse G-code" (Snapmaker Orca and
-   Orca Slicer have the field; it is empty by default):
+   Orca Slicer have the field; it is empty by default). The same line for both, with 0.3.3 and
+   Layer Intervalometer 0.3.3 or newer:
 
    ```
    LI_PARK_SHOT LAYER={layer_num}
@@ -53,6 +54,13 @@ the macro stops arming itself after 3 parks with no picture, and the print goes 
 plugin disarms the macro when the print ends. With plugin 0.0.x, or for pictures by time, it parks
 once per request, as before. A park that was asked for and never reached is dropped at the next
 print.
+
+**Since 0.3.3, each call notes its layer.** Snapmaker Orca calls the macro inside the layer change
+with the layer about to start; mainline OrcaSlicer calls it at the end of the layer with the layer
+just printed, and has no call before the first layer. The moment is the same, the numbers one
+apart. Layer Intervalometer 0.3.3 arms the park for the call after the last one noted, so one
+line works in both. In a mainline OrcaSlicer file the first picture shows the first layer printed,
+not the empty bed: there is no call before it.
 
 **Since 0.3.0 (published as 0.3.2), on a Snapmaker U1, the macro takes the frames of the printer's own timelapse.**
 While the print has the built-in timelapse switched on:

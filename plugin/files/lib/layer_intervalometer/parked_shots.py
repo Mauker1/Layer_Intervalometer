@@ -36,6 +36,18 @@ flag left at 1 by a print the service did not see to its end, or a switch flippe
 right by the next reading. At 1 the macro parks at every call while the printer's own timelapse
 records, and takes that frame parked; those parks are not counted, so no picture is fired for
 them. Whether the built-in timelapse records is read here for the page only: the macro decides.
+
+**Armed by the macro's calls** (park 0.3.3, plugin 0.3.3; DESIGN.md 4.10): the slicers number the
+macro's call differently. Snapmaker Orca calls it inside the layer change with the layer about to
+start, so the call between the printer's layers k and k+1 says `LAYER=k`; mainline OrcaSlicer
+calls it at the end of the layer with the layer just printed, so the same call says `LAYER=k-1`,
+and it has no call before the first layer. Armed by the printer's layer number, every park in a
+mainline file was dropped (`LAYER={layer_num}`) or all but the first (`{layer_num + 1}`). A
+macro that notes each call's LAYER in `called_layer` is armed for the call after the latest one
+instead, which is the next layer change in both; a park is given up when a later call has gone by
+without it, or, with no calls at all (the slicer line missing), once the printer is two layers
+past. The end frame is still armed for `{total_layer_count}`, the End G-code line's number in
+both. An older macro is armed by the printer's layer number, as before.
 """
 
 from __future__ import annotations
@@ -54,6 +66,7 @@ from layer_intervalometer.park_arming import (
     builtin_parks_script,
     disarming_script,
     no_builtin_parks_script,
+    no_calls_yet_script,
 )
 from layer_intervalometer.park_macro import DISARMED, END_LINE, ParkMacroState
 from layer_intervalometer.printer_reach import PrinterReach, park_spot
@@ -150,6 +163,8 @@ class ParkedShots:
         self.final_frame_taken = False
         if macro is not None and macro.armed:
             self.run_script(disarming_script())
+        if macro is not None and macro.notes_its_calls:
+            self.run_script(no_calls_yet_script())
 
     def print_ended(self) -> None:
         """A park still armed will not come. The end frame's says which slicer line is missing.
@@ -216,7 +231,7 @@ class ParkedShots:
         spot = self.spot_for(settings)
         if isinstance(spot, str):
             return spot
-        layer = 0 if due.layer is None else due.layer
+        layer = macro_layer_for(due, macro)
         self_arming = self_arming_for(due, macro, settings)
         script = arming_script(
             layer, spot, settings.park_lift_mm, settings.park_dwell_s, self_arming
@@ -305,12 +320,14 @@ class ParkedShots:
         if macro is None or macro.shot_requests < seen:
             return self.dropped_park(armed, MACRO_RESET)
         if macro.shot_requests > seen:
-            return self.parked(armed, macro)
-        if current_layer is not None and current_layer > (armed.layer or 0):
+            return self.parked(armed, macro, current_layer)
+        if park_passed(armed.layer or 0, macro, current_layer):
             return self.dropped_park(armed, NOT_CALLED)
         return None
 
-    def parked(self, armed: DueShot, macro: ParkMacroState) -> DueShot:
+    def parked(
+        self, armed: DueShot, macro: ParkMacroState, current_layer: int | None
+    ) -> DueShot:
         new_parks = macro.shot_requests - (self.seen_requests or 0)
         self.seen_requests = macro.shot_requests
         self.parks += new_parks
@@ -323,7 +340,7 @@ class ParkedShots:
             self.final_frame_taken = True
             self.armed_due = None
             return DueShot(LAST_SHOT, layer=macro.parked_layer, ending=COMPLETE)
-        return dataclasses.replace(armed, layer=macro.parked_layer)
+        return dataclasses.replace(armed, layer=shot_layer(macro, current_layer))
 
     def still_armed(self, armed: DueShot, macro: ParkMacroState) -> DueShot | None:
         """After a park: armed for the macro's own next layer while it arms itself, else not."""
@@ -353,6 +370,39 @@ class ParkedShots:
             "macro_takes_its_frames": self.macro_takes_builtin_frames,
             "parks_for_it": self.macro_parks_for_builtin,
         }
+
+
+def macro_layer_for(due: DueShot, macro: ParkMacroState) -> int:
+    """The LAYER the macro is armed for: the next call (park 0.3.3), else the printer's layer.
+
+    The end frame is armed for the layer count, the End G-code line's own LAYER, in either case.
+    """
+    printer_layer = 0 if due.layer is None else due.layer
+    if due.occasion == LAST_SHOT or not macro.notes_its_calls:
+        return printer_layer
+    return macro.last_call_this_print(due.layer) + 1
+
+
+def park_passed(armed_layer: int, macro: ParkMacroState, current_layer: int | None) -> bool:
+    """Whether the armed park will not come: the print went on and the count never went up.
+
+    An older macro: the printer is past the armed layer. One that notes its calls: a later call
+    went by, or, with the slicer line missing, the printer is two layers past (in a mainline
+    OrcaSlicer file the armed call comes at the end of the printer's next layer).
+    """
+    if current_layer is not None and current_layer > armed_layer + 1:
+        return True
+    if not macro.notes_its_calls:
+        return current_layer is not None and current_layer > armed_layer
+    return macro.last_call_this_print(current_layer) > armed_layer
+
+
+def shot_layer(macro: ParkMacroState, current_layer: int | None) -> int:
+    """The layer a parked picture is recorded at: the printer's own, for a macro that notes its
+    calls (its LAYER may be one behind it), else the parked call's, as before."""
+    if macro.notes_its_calls and current_layer is not None:
+        return current_layer
+    return macro.parked_layer
 
 
 def self_arming_for(

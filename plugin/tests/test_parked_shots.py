@@ -532,3 +532,106 @@ def test_the_snapshot_says_whether_the_printers_own_timelapse_records() -> None:
     # A printer with no timelapse of its own: nothing for the page to say.
     follower.follow_once()
     assert follower.snapshot()["builtin_timelapse"]["recording"] is None
+
+
+# Since 0.3.3, a macro that notes each call's LAYER in `called_layer` (park 0.3.3, DESIGN.md
+# 4.10), armed for the call after the latest one. The two slicers' orders, from their 15-layer
+# cubes of 2026-12-09: Snapmaker Orca 2.4.2 calls `LAYER=k` between the printer's layers k and
+# k+1 (and `LAYER=0` before the first layer); mainline OrcaSlicer 2.5.3 calls `LAYER=k-1` there,
+# after the layer it just printed, and nothing before the first layer.
+def noting(
+    park_at: int, requests: int, parked_layer: int, called: int, every: int = 1, taken: int = 0
+) -> ParkMacroState:
+    return ParkMacroState(park_at, requests, parked_layer, every, taken, None, called)
+
+
+# Idle after an earlier print whose last call was LAYER=5.
+LEFT_FROM_AN_EARLIER_PRINT = noting(-1, 0, -1, called=5, every=0)
+NO_CALLS_YET = "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=called_layer VALUE=-1"
+
+
+def test_snapmaker_orcas_order_parks_each_layer_at_its_own_change() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [
+        STANDBY,
+        at(None, LEFT_FROM_AN_EARLIER_PRINT, total=3),
+        # The service's reset has not reached this reading yet: the 5 is left over.
+        at(0, LEFT_FROM_AN_EARLIER_PRINT, total=3),
+        at(0, noting(1, 1, 0, called=-1), total=3),
+        at(1, noting(1, 1, 0, called=0, taken=1), total=3),
+        at(1, noting(2, 2, 1, called=0, taken=1), total=3),
+        at(2, noting(2, 2, 1, called=1, taken=2), total=3),
+        at(2, noting(3, 3, 2, called=1, taken=2), total=3),
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert NO_CALLS_YET in moonraker.scripts
+    assert moonraker.armed_layers() == ["0"]
+    assert box.occasions == ["layer 0 shot", "layer 1 shot", "layer 2 shot"]
+    assert follower.parked.problem is None
+
+
+def test_mainline_orcaslicers_order_parks_each_layer_at_the_same_change() -> None:
+    # Armed by the printer's layer number this print lost every park ({layer_num}) or the first
+    # ({layer_num + 1}): a tester's prints, 2026-12-08 and 2026-12-09.
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [
+        STANDBY,
+        at(None, noting(-1, 0, -1, called=-1, every=0), total=3),
+        at(0, noting(-1, 0, -1, called=-1, every=0), total=3),
+        # Layer 1 prints with no call yet: the park armed for LAYER=0 is still to come.
+        at(1, noting(0, 0, -1, called=-1), total=3),
+        at(1, noting(1, 1, 0, called=-1), total=3),
+        at(2, noting(1, 1, 0, called=0, taken=1), total=3),
+        at(2, noting(2, 2, 1, called=0, taken=1), total=3),
+        at(3, noting(2, 2, 1, called=1, taken=2), total=3),
+        at(3, noting(3, 3, 2, called=1, taken=2), total=3),
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert moonraker.armed_layers() == ["0"]
+    # Each picture is recorded at the printer's layer, which the call's LAYER is one behind.
+    assert box.occasions == ["layer 1 shot", "layer 2 shot", "layer 3 shot"]
+    assert follower.parked.problem is None
+
+
+def test_with_no_calls_at_all_the_picture_comes_two_layers_on_and_says_why() -> None:
+    # The slicer line is missing: the macro never notes a call. A mainline file's park may come
+    # at the end of the printer's next layer, so it is given up one layer later than before.
+    box, moonraker = StandInBox(), StandInMoonraker()
+    never_called = noting(-1, 0, -1, called=-1, every=0)
+    readings = [
+        STANDBY,
+        at(None, never_called),
+        at(0, never_called),
+        at(1, noting(0, 0, -1, called=-1)),
+        at(2, noting(0, 0, -1, called=-1)),
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert box.occasions == ["layer 0 shot"]
+    assert follower.parked.problem == NOT_CALLED
+
+
+def test_a_later_call_gone_by_without_the_park_gives_it_up_at_once() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [
+        STANDBY,
+        at(None, noting(-1, 0, -1, called=-1, every=0)),
+        at(0, noting(-1, 0, -1, called=-1, every=0)),
+        # Calls 0 and 1 went by and the count never went up.
+        at(1, noting(0, 0, -1, called=1)),
+    ]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert box.occasions == ["layer 0 shot"]
+    assert follower.parked.problem == NOT_CALLED
+
+
+def test_an_older_macro_gets_no_reset_and_is_armed_by_the_printers_layer() -> None:
+    box, moonraker = StandInBox(), StandInMoonraker()
+    readings = [STANDBY, at(None, NEWER_DISARMED), at(0, NEWER_DISARMED), at(1, NEWER_DISARMED)]
+    follower = follower_for(readings, box, moonraker)
+    follow(follower, len(readings))
+    assert NO_CALLS_YET not in moonraker.scripts
+    assert follower.parked.problem == NOT_CALLED

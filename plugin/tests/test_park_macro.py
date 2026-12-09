@@ -20,6 +20,7 @@ from layer_intervalometer.park_arming import (
     arming_script,
     builtin_parks_script,
     no_builtin_parks_script,
+    no_calls_yet_script,
 )
 from layer_intervalometer.park_macro import (
     KEPT_BY_THE_MACRO,
@@ -229,7 +230,7 @@ def test_the_built_in_frame_with_no_park_is_taken_in_place_as_the_stock_line_tak
     # Plugin off, stopped or absent: the same frame, at the same moment, as the stock
     # "Before layer change G-code" line, with no wait for the moves (no M400) and no move.
     in_place = GCODE_LINES[GCODE_LINES.index("{% elif builtin_recording %}") + 1 :]
-    assert in_place == [STOCK_FRAME, "{% endif %}"]
+    assert in_place[:2] == [STOCK_FRAME, "{% endif %}"]
 
 
 def test_the_park_for_the_built_in_frame_needs_the_services_flag_and_a_spot() -> None:
@@ -302,3 +303,38 @@ def test_a_macro_from_0_3_0_reads_as_one_that_takes_the_built_in_frames() -> Non
     assert newer is not None and newer.takes_builtin_frames and newer.parks_for_builtin
     assert older is not None and not older.takes_builtin_frames
     assert not older.parks_for_builtin
+
+
+# Since park 0.3.3: every call notes its LAYER, and the service arms for the call after the latest
+# (DESIGN.md 4.10), so one slicer line serves Snapmaker Orca and mainline OrcaSlicer alike.
+CALL_NOTED = "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=called_layer VALUE={layer}"
+
+
+def test_every_call_notes_its_layer_last_parked_or_not() -> None:
+    # Last, after the count, at the macro's top level: a call that parked is seen as one first.
+    assert GCODE_LINES[-1] == CALL_NOTED
+    assert GCODE.splitlines()[-1] == "    " + CALL_NOTED
+    assert GCODE.index("VARIABLE=shot_requests") < GCODE.index("VARIABLE=called_layer")
+    assert "variable_called_layer: -1" in MACRO_TEXT
+
+
+def test_a_macro_from_0_3_3_reads_as_one_that_notes_its_calls() -> None:
+    newer = park_macro_in(answer_with({"park_at_layer": -1, "shot_requests": 0, "called_layer": 4}))
+    older = park_macro_in(answer_with({"park_at_layer": -1, "shot_requests": 0}))
+    assert newer is not None and newer.notes_its_calls and newer.called_layer == 4
+    assert older is not None and not older.notes_its_calls
+
+
+def test_a_call_counts_for_this_print_only_up_to_the_printers_layer() -> None:
+    called_at = ParkMacroState(-1, 0, -1, 1, 0, None, 4)
+    assert called_at.last_call_this_print(4) == 4
+    assert called_at.last_call_this_print(9) == 4
+    # Higher than the printer's layer, or with no layer to hold it to: left from an earlier print.
+    assert called_at.last_call_this_print(3) == -1
+    assert called_at.last_call_this_print(None) == -1
+
+
+def test_a_print_start_puts_the_noted_call_back_to_none() -> None:
+    assert no_calls_yet_script() == (
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=called_layer VALUE=-1"
+    )

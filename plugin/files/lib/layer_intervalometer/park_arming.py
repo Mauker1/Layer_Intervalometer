@@ -14,6 +14,9 @@ Since 0.1.0 an arming can also set `park_every` and `shots_taken`, for a macro t
 Since 0.3.0, for a macro that declares `park_for_builtin` (park 0.3.0), a print with parked
 pictures on also gets the spot, the lift and `park_for_builtin` at 1, the flag last, so that the
 macro parks at every call for the built-in timelapse's frame; the print's end puts it back to 0.
+
+Since 0.3.3, for a macro that notes its calls (park 0.3.3), a print's start puts `called_layer`
+back to -1, so a call left from the last print is never taken for one of this print.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from layer_intervalometer.park_macro import (
+    CALLED_LAYER,
     DISARMED,
     DWELL_MS,
     LIFT_MM,
@@ -80,6 +84,10 @@ def acknowledgement_script(shots_taken: int) -> str:
 
 def disarming_script() -> str:
     return variable_line(PARK_AT_LAYER, DISARMED)
+
+
+def no_calls_yet_script() -> str:
+    return variable_line(CALLED_LAYER, DISARMED)
 
 
 def builtin_parks_script(spot: tuple[float, float], lift_mm: float) -> str:

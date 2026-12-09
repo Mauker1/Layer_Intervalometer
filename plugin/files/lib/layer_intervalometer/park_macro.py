@@ -47,13 +47,19 @@ PARKS_AHEAD_AT_MOST = 3
 PARK_FOR_BUILTIN = "park_for_builtin"
 BUILTIN_DWELL_MS = "builtin_dwell_ms"
 BUILTIN_SETTLE_MS = "builtin_settle_ms"
+# Since park 0.3.3: the LAYER of the macro's latest call, noted at the end of every call. Slicers
+# number the call differently (Snapmaker Orca with the layer about to start, mainline OrcaSlicer
+# with the layer just printed), so the service arms for the call after this one rather than for
+# the printer's layer number, and one slicer line works in both (DESIGN.md 4.10). The service
+# puts it back to -1 when a print starts.
+CALLED_LAYER = "called_layer"
 
 # The variables the service sets; the macro declares these and the two it keeps itself.
 SET_BY_THE_SERVICE = (PARK_AT_LAYER, PARK_X, PARK_Y, LIFT_MM, DWELL_MS, PARK_EVERY, SHOTS_TAKEN)
 # Set by the service apart from any arming, and only on a macro that declares it (park 0.3.0):
 # Klipper refuses a script that sets a variable the macro does not have.
 SET_FOR_THE_BUILTIN_TIMELAPSE = (PARK_FOR_BUILTIN,)
-KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER)
+KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER, CALLED_LAYER)
 # Declared by the macro and no longer set by this service: since plugin 0.0.16 and park 0.0.2 the
 # park goes at the printer's own top speed, the macro's default. Kept declared so that 0.0.14
 # and 0.0.15, which set it to 150, still arm on a park 0.0.2 macro. And since park 0.3.0 the wait
@@ -63,7 +69,8 @@ LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS, BUILTIN_SETTLE_MS)
 
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
-    f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN}"
+    f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN},"
+    f"{CALLED_LAYER}"
 )
 
 DISARMED = -1
@@ -78,7 +85,8 @@ class ParkMacroState:
 
     `park_every` and `shots_taken` are None for a macro older than park 0.1.0, which has neither
     and parks once per arming. `park_for_builtin` is None for a macro older than park 0.3.0,
-    which neither declares it nor takes the built-in timelapse's frames.
+    which neither declares it nor takes the built-in timelapse's frames. `called_layer` is None
+    for a macro older than park 0.3.3, which is armed by the printer's layer number.
     """
 
     park_at_layer: int
@@ -87,6 +95,7 @@ class ParkMacroState:
     park_every: int | None = None
     shots_taken: int | None = None
     park_for_builtin: int | None = None
+    called_layer: int | None = None
 
     @property
     def armed(self) -> bool:
@@ -106,6 +115,22 @@ class ParkMacroState:
     def parks_for_builtin(self) -> bool:
         """Whether the macro is set to park at every call for the built-in timelapse now."""
         return bool(self.park_for_builtin)
+
+    @property
+    def notes_its_calls(self) -> bool:
+        """Whether this macro notes each call's LAYER, so it is armed by calls (park 0.3.3 on)."""
+        return self.called_layer is not None
+
+    def last_call_this_print(self, printer_layer: int | None) -> int:
+        """The LAYER of the latest call of this print, or DISARMED when none counts.
+
+        Both slicers call the macro with a LAYER no higher than the printer's layer number, so a
+        higher one, or one with no layer number to hold it to, is left from an earlier print.
+        """
+        called = DISARMED if self.called_layer is None else self.called_layer
+        if printer_layer is None or called > printer_layer:
+            return DISARMED
+        return called
 
 
 def park_macro_in(answer: object) -> ParkMacroState | None:
@@ -129,4 +154,5 @@ def park_macro_in(answer: object) -> ParkMacroState | None:
         whole_number(variables.get(PARK_EVERY)),
         whole_number(variables.get(SHOTS_TAKEN)),
         whole_number(variables.get(PARK_FOR_BUILTIN)),
+        whole_number(variables.get(CALLED_LAYER)),
     )

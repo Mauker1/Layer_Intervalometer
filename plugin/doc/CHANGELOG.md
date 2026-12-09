@@ -5,6 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.3.3
+
+**Parked pictures work with mainline OrcaSlicer too, with the same slicer line.** Slicers call
+the park macro at the same moment, between two layers, but number the call differently: Snapmaker
+Orca with the layer about to start, mainline OrcaSlicer with the layer just printed, and with no
+call before the first layer. The plugin armed the park by the printer's layer number, which
+matched Snapmaker Orca only, so in a mainline OrcaSlicer file every park was given up and the
+picture taken where the head was (with `LAYER={layer_num + 1}`, every park but the first). With
+layer-intervalometer-park 0.3.3, which notes each call, the plugin arms for the next call
+instead, so `LI_PARK_SHOT LAYER={layer_num}` parks at every due layer in both slicers. With an
+older park macro nothing changes. When the slicer line is missing, the picture is now taken one
+layer later than before, because a mainline file's park can come at the end of the next layer.
+
 ## 0.3.2
 
 **Parking for the U1's own timelapse, as 0.3.0 described, now with the head at the spot in its

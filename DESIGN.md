@@ -1129,8 +1129,30 @@ the request. *What followed (the same evening, read with care: the first reading
 *Fix (park 0.3.2 and plugin 0.3.2; 0.3.0 and 0.3.1 were not published):* `builtin_settle_ms` (1500) as a real
 wait, `G4` then `M400`, between the park's `M400` and `TIMELAPSE_TAKE_FRAME`, only while the
 built-in timelapse records, so a printer without it and a park with it off are unchanged. The cost
-of a built-in park goes to about 4.5 s a layer. Not yet measured: a print with it, defect detection
-on (the stock profile), to see that 1.5 s is enough and whether less would do.
+of a built-in park goes to about 4.5 s a layer. **Measured 2026-12-09:** the stock cube, defect
+detection on, every 2 layers: all 17 built-in frames show the head sharp at the spot. Whether
+less than 1.5 s would do is not measured.
+
+**Slicers number the call differently (read 2026-12-09; written as park 0.3.3 and plugin 0.3.3,
+not yet on a printer).** A tester's prints with mainline OrcaSlicer took every picture unparked
+("the print passed the layer without parking"), then all but the first with `LAYER={layer_num +
+1}`. Read in two 15-layer cubes sliced for the U1 with the same Before and After layer change
+G-code and `timelapse_type = 0`: Snapmaker Orca 2.4.2 (`b3_shared/timelapse/Cube_PLA_3m24s.gcode`)
+writes the Timelapse G-code inside the layer change, after `;BEFORE_LAYER_CHANGE`, with the layer
+about to start (`LAYER=0` before anything is printed, then before `CURRENT_LAYER` goes up), so the
+call between the printer's layers k and k+1 says `LAYER=k`; mainline OrcaSlicer 2.5.3
+(`b3_shared/timelapse/Cube_PLA_1.8g_3m11s.gcode`) writes it at the end of the layer, after
+`EXCLUDE_OBJECT_END` and before `;LAYER_CHANGE`, with the layer just printed, so the same call
+says `LAYER=k-1`, and there is no call before the first layer. Armed by the printer's layer
+number, the park waited for a number that came one call late, and the service gave it up when
+the printer's layer went past. *The fix:* the macro notes each call's LAYER in `called_layer`,
+last, after the count; the service resets it to -1 when a print starts, holds a noted call higher
+than the printer's layer as left from an earlier print, and arms for the call after the latest
+(`parked_shots.py` `macro_layer_for`), the end frame still for `{total_layer_count}`. A park is
+given up when a later call went by without it, or, with no calls (the line missing), once the
+printer is two layers past. A parked picture is recorded at the printer's layer. An older macro is
+armed as before. *To measure:* the same cube from each slicer, every 2 layers, on his U1: every
+due layer parked, no "passed the layer without parking".
 
 ## 5. The line protocol (proposal)
 
