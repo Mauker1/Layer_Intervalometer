@@ -194,11 +194,45 @@ class ParkedShots:
         """
         self.final_layer = total_layers
         if self.armed and not self.armed_past(total_layers):
+            self.lead_into_the_end(total_layers, macro, settings)
             return
         final = DueShot(LAST_SHOT, layer=total_layers, ending=COMPLETE)
         refusal = self.arm(final, macro, settings)
         if refusal is not None:
             self.unparked(final, refusal)
+
+    def lead_into_the_end(
+        self, total_layers: int, macro: ParkMacroState | None, settings: IntervalometerSettings
+    ) -> None:
+        """A park armed for a call before the End G-code's: let it arm the end frame after it.
+
+        Only in a file like mainline OrcaSlicer's (park 0.3.3, a macro that notes its calls): the
+        top layer is reached before its own call, which comes right before the End G-code's, a
+        few lines apart. Left to arm itself N layers on, the macro would step over the End
+        G-code's call; armed now with a step of 1, it parks the top layer's call and then the
+        End G-code's. Refused, the end frame is taken at the print's end, as without parking.
+        """
+        armed = self.armed_due
+        if armed is None or macro is None or not macro.notes_its_calls or not macro.arms_itself:
+            return
+        armed_layer = armed.layer or 0
+        if armed_layer >= total_layers or self_armed_into(armed_layer, macro, total_layers):
+            return
+        spot = self.spot_for(settings)
+        if isinstance(spot, str):
+            return
+        script = arming_script(
+            armed_layer,
+            spot,
+            settings.park_lift_mm,
+            settings.park_dwell_s,
+            SelfArming(1, macro.shot_requests),
+        )
+        outcome, detail = self.run_script(script)
+        if outcome == SCRIPT_REFUSED:
+            _log.warning("the printer refused to lead the last park into the end frame: %s", detail)
+            return
+        self.arming_itself = True
 
     def armed_past(self, layer: int) -> bool:
         """A self-arming macro set for a layer past this one: every N layers can step over the
@@ -320,14 +354,12 @@ class ParkedShots:
         if macro is None or macro.shot_requests < seen:
             return self.dropped_park(armed, MACRO_RESET)
         if macro.shot_requests > seen:
-            return self.parked(armed, macro, current_layer)
+            return self.parked(armed, macro)
         if park_passed(armed.layer or 0, macro, current_layer):
             return self.dropped_park(armed, NOT_CALLED)
         return None
 
-    def parked(
-        self, armed: DueShot, macro: ParkMacroState, current_layer: int | None
-    ) -> DueShot:
+    def parked(self, armed: DueShot, macro: ParkMacroState) -> DueShot:
         new_parks = macro.shot_requests - (self.seen_requests or 0)
         self.seen_requests = macro.shot_requests
         self.parks += new_parks
@@ -340,7 +372,7 @@ class ParkedShots:
             self.final_frame_taken = True
             self.armed_due = None
             return DueShot(LAST_SHOT, layer=macro.parked_layer, ending=COMPLETE)
-        return dataclasses.replace(armed, layer=shot_layer(macro, current_layer))
+        return dataclasses.replace(armed, layer=macro.parked_layer)
 
     def still_armed(self, armed: DueShot, macro: ParkMacroState) -> DueShot | None:
         """After a park: armed for the macro's own next layer while it arms itself, else not."""
@@ -372,6 +404,12 @@ class ParkedShots:
         }
 
 
+def self_armed_into(layer: int, macro: ParkMacroState, total_layers: int) -> bool:
+    """Whether the macro, once parked at this layer, arms itself for a call up to the end's."""
+    step = macro.park_every or 0
+    return step > 0 and (layer // step + 1) * step <= total_layers
+
+
 def macro_layer_for(due: DueShot, macro: ParkMacroState) -> int:
     """The LAYER the macro is armed for: the next call (park 0.3.3), else the printer's layer.
 
@@ -395,14 +433,6 @@ def park_passed(armed_layer: int, macro: ParkMacroState, current_layer: int | No
     if not macro.notes_its_calls:
         return current_layer is not None and current_layer > armed_layer
     return macro.last_call_this_print(current_layer) > armed_layer
-
-
-def shot_layer(macro: ParkMacroState, current_layer: int | None) -> int:
-    """The layer a parked picture is recorded at: the printer's own, for a macro that notes its
-    calls (its LAYER may be one behind it), else the parked call's, as before."""
-    if macro.notes_its_calls and current_layer is not None:
-        return current_layer
-    return macro.parked_layer
 
 
 def self_arming_for(

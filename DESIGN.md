@@ -1150,9 +1150,21 @@ last, after the count; the service resets it to -1 when a print starts, holds a 
 than the printer's layer as left from an earlier print, and arms for the call after the latest
 (`parked_shots.py` `macro_layer_for`), the end frame still for `{total_layer_count}`. A park is
 given up when a later call went by without it, or, with no calls (the line missing), once the
-printer is two layers past. A parked picture is recorded at the printer's layer. An older macro is
-armed as before. *To measure:* the same cube from each slicer, every 2 layers, on his U1: every
-due layer parked, no "passed the layer without parking".
+printer is two layers past. An older macro is armed as before. *A parked picture is recorded at
+the parked call's LAYER*, as before: a first build recorded the printer's layer instead, and his
+mainline print (2026-12-09, 09:24) showed why not: the macro's `G4` dwell does not hold back the
+next lines, so `CURRENT_LAYER` has already gone up when the count is read, and every picture was
+labelled one layer on (2, 4, ... 14, then 15). In a mainline file the label is the slicer's
+number for the layer just printed. That print also showed the parks themselves right (a park every
+2 layers, no "passed the layer without parking") and the end frame unparked, as read below. *The end frame in a mainline file* (read in its cube resliced with the End line,
+`Cube_PLA_1.8g_3m16sv2.gcode`): the top layer (`CURRENT_LAYER=15`) is reached before its own
+call, `LAYER=14`, which comes eight lines before the End G-code's `LAYER=15`. Every 2 layers the
+macro, parked at 14, arms itself for 16 and steps over the end; Snapmaker Orca's file has no call
+of its own on the top layer, so there the existing rule (re-arm the end frame when the macro is set
+past the top) already covered it. So on the top layer, with a park armed for a call before the end
+that would arm itself past it, the service re-arms that park with a step of 1
+(`lead_into_the_end`): it parks 14, then 15 as the end frame. *Measured (first build, mainline cube, 2026-12-09 09:24):* a park every 2 layers, none given up;
+the end frame unparked. *To measure:* both cubes with the build that leads into the end.
 
 ## 5. The line protocol (proposal)
 

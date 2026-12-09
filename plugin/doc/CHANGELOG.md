@@ -17,6 +17,9 @@ layer-intervalometer-park 0.3.3, which notes each call, the plugin arms for the 
 instead, so `LI_PARK_SHOT LAYER={layer_num}` parks at every due layer in both slicers. With an
 older park macro nothing changes. When the slicer line is missing, the picture is now taken one
 layer later than before, because a mainline file's park can come at the end of the next layer.
+In a mainline file the top layer's own call comes just before the End G-code's, so on the top
+layer the macro is set to park both: with pictures every 2 layers or more it would otherwise have
+armed itself past the end, and the end frame would have been taken where the head was.
 
 ## 0.3.2
 

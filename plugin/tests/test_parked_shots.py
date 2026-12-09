@@ -590,8 +590,9 @@ def test_mainline_orcaslicers_order_parks_each_layer_at_the_same_change() -> Non
     follower = follower_for(readings, box, moonraker)
     follow(follower, len(readings))
     assert moonraker.armed_layers() == ["0"]
-    # Each picture is recorded at the printer's layer, which the call's LAYER is one behind.
-    assert box.occasions == ["layer 1 shot", "layer 2 shot", "layer 3 shot"]
+    # Each picture is recorded at the parked call's LAYER, the slicer's number for the layer just
+    # printed: the printer's layer is no guide, it has already gone up when the count is read.
+    assert box.occasions == ["layer 0 shot", "layer 1 shot", "layer 2 shot"]
     assert follower.parked.problem is None
 
 
@@ -635,3 +636,30 @@ def test_an_older_macro_gets_no_reset_and_is_armed_by_the_printers_layer() -> No
     follow(follower, len(readings))
     assert NO_CALLS_YET not in moonraker.scripts
     assert follower.parked.problem == NOT_CALLED
+
+
+def test_in_mainline_orcaslicers_order_the_top_layers_park_leads_into_the_end_frame() -> None:
+    # OrcaSlicer 2.5.3's cube with the End G-code line (2026-12-09): the top layer is reached
+    # before its own call, LAYER=14, which comes a few lines before the End G-code's LAYER=15.
+    # Every 2 layers the macro would arm itself past the end after LAYER=14; armed on the top
+    # layer with a step of 1, it parks LAYER=14 and then the end frame.
+    box, moonraker = StandInBox(), StandInMoonraker()
+    every_two = IntervalometerSettings(take_pictures=True, park_for_shots=True, every_n_layers=2)
+    readings = [
+        STANDBY,
+        at(None, noting(-1, 0, -1, called=-1, every=0), total=3),
+        at(0, noting(-1, 0, -1, called=-1, every=0), total=3),
+        at(1, noting(0, 0, -1, called=-1, every=2), total=3),
+        at(1, noting(2, 1, 0, called=-1, every=2), total=3),
+        at(2, noting(2, 1, 0, called=0, every=2, taken=1), total=3),
+        at(3, noting(2, 1, 0, called=1, every=2, taken=1), total=3),
+        at(3, noting(3, 2, 2, called=1, every=1, taken=1), total=3),
+        at(3, noting(4, 3, 3, called=2, every=1, taken=2), total=3),
+        at(3, noting(4, 3, 3, called=3, every=1, taken=3), state="complete", total=3),
+    ]
+    follower = follower_for(readings, box, moonraker, settings=every_two)
+    follow(follower, len(readings))
+    led = [script for script in moonraker.scripts if "VARIABLE=park_every VALUE=1" in script]
+    assert len(led) == 1 and led[0].endswith("VARIABLE=park_at_layer VALUE=2")
+    assert box.occasions == ["layer 0 shot", "layer 2 shot", "last shot (complete)"]
+    assert follower.parked.problem is None
