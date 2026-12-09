@@ -400,8 +400,9 @@ picture and goes back, at each layer picture. It needs three things, once:
 1. **The park macro:** install **layer-intervalometer-park** (or answer yes in the standalone
    installer). It restarts Klipper once. Use 0.1.0 or newer: with an older one the shortest
    layers, a few seconds each, can pass without their picture, and the plan card says so.
-2. **One line in the slicer's printer settings**, in **Timelapse G-code** (Snapmaker Orca and
-   Orca Slicer have the field):
+2. **One line in the slicer's printer settings**, in **Timelapse G-code**. Snapmaker Orca and
+   mainline OrcaSlicer both have the field, and the same line works in both with
+   layer-intervalometer-park and Layer Intervalometer 0.3.3 or newer:
 
    ```
    LI_PARK_SHOT LAYER={layer_num}
@@ -431,6 +432,11 @@ Good to know:
 - **Each park adds a few seconds per layer** (on a U1 about 0.8 s out, the wait, and 0.8 s back).
   On a 450-layer print that is 15 to 30 minutes.
 - **The empty bed is taken where the head is.**
+- **Mainline OrcaSlicer calls the line at the end of each layer**, Snapmaker Orca at the start of
+  the next; the park comes at the same moment either way. With mainline OrcaSlicer there is no call
+  before the first layer, so the first parked picture shows the first layer printed. Before 0.3.3
+  its parks were skipped: update both packages, and if you had changed the line to
+  `{layer_num + 1}`, put it back to `{layer_num}` and slice again.
 - **A picture that cannot be parked is still taken**, where the head is, and the plan card says
   why: the macro missing, the slicer line missing, a spot out of reach, a Klipper restart.
 

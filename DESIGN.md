@@ -1134,7 +1134,7 @@ detection on, every 2 layers: all 17 built-in frames show the head sharp at the 
 less than 1.5 s would do is not measured.
 
 **Slicers number the call differently (read 2026-12-09; written as park 0.3.3 and plugin 0.3.3,
-not yet on a printer).** A tester's prints with mainline OrcaSlicer took every picture unparked
+measured on his U1 the same day).** A tester's prints with mainline OrcaSlicer took every picture unparked
 ("the print passed the layer without parking"), then all but the first with `LAYER={layer_num +
 1}`. Read in two 15-layer cubes sliced for the U1 with the same Before and After layer change
 G-code and `timelapse_type = 0`: Snapmaker Orca 2.4.2 (`b3_shared/timelapse/Cube_PLA_3m24s.gcode`)
@@ -1164,7 +1164,11 @@ of its own on the top layer, so there the existing rule (re-arm the end frame wh
 past the top) already covered it. So on the top layer, with a park armed for a call before the end
 that would arm itself past it, the service re-arms that park with a step of 1
 (`lead_into_the_end`): it parks 14, then 15 as the end frame. *Measured (first build, mainline cube, 2026-12-09 09:24):* a park every 2 layers, none given up;
-the end frame unparked. *To measure:* both cubes with the build that leads into the end.
+the end frame unparked. **Measured with the final 0.3.3 (his U1, 2026-12-09, servo box, every 2
+layers, built-in timelapse off):** the mainline cube (`Cube_PLA_1.8g_3m16sv2.gcode`, 10:05 to
+10:08) and the Snapmaker Orca cube (`Cube_PLA_3m24s.gcode`, 10:22 to 10:25) each gave parked
+pictures labelled layers 0, 2 ... 14 and a parked end frame (`last shot (complete)`), with no
+"without parking" in the log.
 
 ## 5. The line protocol (proposal)
 
