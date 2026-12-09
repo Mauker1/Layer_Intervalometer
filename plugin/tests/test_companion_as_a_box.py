@@ -5,14 +5,17 @@
 from __future__ import annotations
 
 import socket
+import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
-from box_on_a_pty import BoxOnAPty
-from companion_on_a_socket import CompanionOnASocket
+from box_on_a_pty import BOX_HELLO_ANSWER, BoxOnAPty, answer_as_a_box
+from companion_on_a_socket import CompanionOnASocket, answer_as_the_companion
 from layer_intervalometer import box_finder, box_protocol, box_shot, box_watch
 from layer_intervalometer.box_watch import BoxWatch
+from layer_intervalometer.output_choice import chosen_for
 from layer_intervalometer.socket_line import COMPANION_SOCKET_PATH
 
 
@@ -62,15 +65,24 @@ def test_a_shot_fires_the_companion(tmp_path: Path, companion: CompanionOnASocke
     assert companion.heard[-1] == "fire 1"
 
 
-def test_a_box_plugged_in_wins_over_the_companion(
+def test_a_box_and_the_companion_are_both_kept_and_both_fired(
     tmp_path: Path, companion: CompanionOnASocket
 ) -> None:
+    # 0.4.0 (his calls, 2026-12-09): before, a box plugged in took the companion's place.
     box = BoxOnAPty()
     try:
         watch = BoxWatch(tmp_path / "no-by-id-here", box.port_path, companion.socket_path)
         watch.look_once()
-        assert watch.snapshot()["box"]["board"] == "esp32-s3"
-        assert companion.heard == []
+        snapshot = watch.snapshot()
+        assert snapshot["box"]["board"] == "esp32-s3"
+        assert snapshot["usb_camera"]["board"] == "usb-camera"
+        assert watch.fire_test_shot() == {
+            "outcome": "fired",
+            "shot": 1,
+            "outputs": {"bluetooth": "ok", "usb": "ok"},
+        }
+        assert box.heard[-1] == "fire 1"
+        assert companion.heard[-1] == "fire 1"
     finally:
         box.close()
 
@@ -87,10 +99,9 @@ def by_id_directory_with(tmp_path: Path, port_path: str | None = None) -> Path:
     return directory
 
 
-def test_a_box_plugged_in_after_the_companion_takes_its_place(
+def test_a_box_plugged_in_after_the_companion_fires_beside_it(
     tmp_path: Path, companion: CompanionOnASocket
 ) -> None:
-    # Before 0.2.1 a found companion was kept, and a box plugged in later was never greeted.
     by_id_directory = by_id_directory_with(tmp_path)
     watch = BoxWatch(by_id_directory, None, companion.socket_path)
     watch.look_once()
@@ -100,11 +111,87 @@ def test_a_box_plugged_in_after_the_companion_takes_its_place(
         by_id_directory_with(tmp_path, box.port_path)
         watch.look_once()
         assert watch.snapshot()["box"]["board"] == "esp32-s3"
-        assert watch.fire_test_shot()["outputs"] == {"bluetooth": "ok"}
+        assert watch.fire_test_shot()["outputs"] == {"bluetooth": "ok", "usb": "ok"}
         assert box.heard[-1] == "fire 1"
-        assert companion.heard == ["hello"]
+        assert companion.heard[-1] == "fire 1"
     finally:
         box.close()
+
+
+def usb_switched_off(found: dict[str, Any]) -> list[str] | None:
+    """The settings' choice with `usb` in `outputs_off`: nothing for the companion."""
+    return chosen_for(found, ("usb",), ())
+
+
+def test_with_usb_switched_off_only_the_box_fires(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    box = BoxOnAPty()
+    try:
+        watch = BoxWatch(
+            tmp_path / "no-by-id-here", box.port_path, companion.socket_path, usb_switched_off
+        )
+        watch.look_once()
+        assert watch.fire_test_shot()["outputs"] == {"bluetooth": "ok"}
+        assert "fire 1" not in companion.heard
+    finally:
+        box.close()
+
+
+def test_with_usb_switched_off_and_no_box_nothing_is_fired(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    watch = BoxWatch(tmp_path / "no-by-id-here", None, companion.socket_path, usb_switched_off)
+    watch.look_once()
+    assert watch.fire_test_shot() == {"outcome": "nothing-chosen"}
+    assert companion.heard == ["hello"]
+
+
+def test_a_box_that_does_not_answer_is_a_miss_of_its_outputs_alone(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    silent_on_fire = BoxOnAPty(
+        lambda request_line: BOX_HELLO_ANSWER if request_line == "hello" else None
+    )
+    try:
+        watch = BoxWatch(
+            tmp_path / "no-by-id-here", silent_on_fire.port_path, companion.socket_path
+        )
+        watch.look_once()
+        assert watch.fire_test_shot() == {
+            "outcome": "fired",
+            "shot": 1,
+            "outputs": {"bluetooth": "no-answer", "usb": "ok"},
+        }
+        # The box is let go; the companion stays.
+        assert watch.line is None and watch.companion_line is not None
+    finally:
+        silent_on_fire.close()
+
+
+def test_the_box_and_the_camera_are_fired_at_once(tmp_path: Path) -> None:
+    # Each answers after 0.3 s: one after the other would take 0.6 s.
+    def slow_box(request_line: str) -> str | None:
+        if request_line != "hello":
+            time.sleep(0.3)
+        return answer_as_a_box(request_line)
+
+    def slow_companion(request_line: str) -> str:
+        if request_line != "hello":
+            time.sleep(0.3)
+        return answer_as_the_companion(request_line)
+
+    box = BoxOnAPty(slow_box)
+    slow = CompanionOnASocket(slow_companion)
+    try:
+        watch = BoxWatch(tmp_path / "no-by-id-here", box.port_path, slow.socket_path)
+        watch.look_once()
+        started = time.monotonic()
+        assert watch.fire_test_shot()["outputs"] == {"bluetooth": "ok", "usb": "ok"}
+        assert time.monotonic() - started < 0.55
+    finally:
+        box.close()
+        slow.close()
 
 
 def test_a_port_that_is_not_a_box_leaves_the_companion_in_place(
@@ -124,26 +211,16 @@ def test_a_port_that_is_not_a_box_leaves_the_companion_in_place(
         silent_device.close()
 
 
-def test_beside_the_companion_a_port_is_greeted_again_only_at_a_recheck(
-    tmp_path: Path, companion: CompanionOnASocket, monkeypatch: pytest.MonkeyPatch
+def test_a_box_search_holding_the_serial_line_never_holds_up_the_cameras_shot(
+    tmp_path: Path, companion: CompanionOnASocket
 ) -> None:
-    # A port that is not a box costs a few seconds of hello under the line lock; it must not
-    # cost them at every look, or a shot would wait behind it every five seconds.
-    silent_device = BoxOnAPty(lambda request_line: None)
-    try:
-        by_id_directory = by_id_directory_with(tmp_path, silent_device.port_path)
-        watch = BoxWatch(by_id_directory, None, companion.socket_path)
-        watch.look_once()
-        assert watch.snapshot()["box"]["board"] == "usb-camera"
-        hellos_when_found = silent_device.heard.count("hello")
-        watch.look_once()
-        assert silent_device.heard.count("hello") == hellos_when_found
-        monkeypatch.setattr(box_watch, "RECHECK_INTERVAL_S", 0.0)
-        watch.look_once()
-        assert silent_device.heard.count("hello") > hellos_when_found
-        assert watch.snapshot()["box"]["board"] == "usb-camera"
-    finally:
-        silent_device.close()
+    # Saying hello to a port that is not a box takes a few seconds under the box's lock (0.2.1
+    # greeted it only now and then for that reason). Since 0.4.0 the camera has a lock of its
+    # own, and a shot with no box found never takes the box's.
+    watch = BoxWatch(tmp_path / "no-by-id-here", None, companion.socket_path)
+    watch.look_once()
+    with watch.line_lock:
+        assert watch.fire_test_shot()["outputs"] == {"usb": "ok"}
 
 
 def test_no_socket_file_is_no_box_and_nothing_is_tried(tmp_path: Path) -> None:
@@ -174,4 +251,5 @@ def test_the_companion_is_dropped_once_its_socket_goes_away(tmp_path: Path) -> N
     pretend_companion.close()
     watch.look_once()
     assert watch.snapshot()["box"]["state"] == "no-box"
-    assert watch.line is None
+    assert watch.snapshot()["usb_camera"] is None
+    assert watch.companion_line is None

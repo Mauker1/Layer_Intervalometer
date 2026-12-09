@@ -459,7 +459,18 @@ camera, and the plugin's box watch found it and was answered `fired <n> usb=no-c
   30 s recheck, and a box that answers takes the companion's place (`box_watch.py`; written
   2026-12-08, tested against a pretend box on a pty and a pretend companion on a socket, not yet
   on a printer). Greeting a port that does not answer holds the line for up to about 6 s, which
-  is why it is not done at every 5 s look. The socket path is a constant on both sides, not an argument, so B3 and the
+  is why it is not done at every 5 s look.
+- **Since plugin 0.4.0 the box and the companion are held side by side and fired together** (his
+  calls, 2026-12-09; written, tested against a pretend box on a pty and a pretend companion on a
+  socket, not yet on a printer): each on its own line and lock; the companion looked for apart
+  (`look_after_companion`), its socket rechecked every 30 s; a box no longer takes its place. Each
+  shot goes to both at once on two threads with one number, so the box's answer never waits on
+  the companion's 9 s; the answers merge into one report (`merged_shot_report`), and a device that
+  did not answer gives each of its outputs that outcome. `usb` is an output kind in `outputs_off`,
+  on unless switched off. With no box found, the box's search holds only the box's lock, so a
+  port that does not answer no longer holds up the camera's shot (the reason 0.2.1 greeted it only
+  now and then). The shot record counts each output (`by_output`) and the shots one output missed
+  while another fired (`partly_missed`); a shot is still sent when any output fired. The socket path is a constant on both sides, not an argument, so B3 and the
   standalone install agree without a setting; `/tmp` because it is the one place both the U1's
   root and the Ender's user can write, and the socket is gone after a reboot anyway.
 - **What `usb=ok` means:** the camera accepted the trigger (`trigger_capture`), never that the

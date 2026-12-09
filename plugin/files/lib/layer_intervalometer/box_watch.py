@@ -18,11 +18,15 @@ is kept in the history (`box_faults.py`, `fault_history.py`). The page's "Ask th
 at once. The USB camera companion's socket
 is looked at after the serial ports and kept the same way (`box_finder.py`).
 
-Since 0.2.1 a box plugged in after the companion was found still wins. While the companion is
-held, the serial ports that may be a box are greeted whenever their list changes (a box plugged
-in is answered at the next look) and at each recheck (for a box that was still starting the first
-time); a box that answers takes the companion's place, which is let go. A port that answers
-otherwise changes nothing: the companion stays, and so does what the page shows.
+Since 0.4.0 the box and the USB camera companion are held side by side, each on its own line and
+under its own lock (his calls of 2026-12-09): a box no longer takes the companion's place, and
+unplugging either leaves the other. Each shot goes to both at once, on two threads, with the same
+number, so neither waits for the other (the companion can take 9 s for a camera through CHDK);
+the two answers become one report, each output with its own result (`box_reports.py`). The
+companion is fired unless `usb` is switched off on the outputs card (`output_choice.py`).
+Rechecks, the radio and the faults are the box's alone. What the page shows as "the box" is the
+box when one is found, else the companion; the companion is also reported on its own, as
+`usb_camera`. (0.2.1 to 0.3.4: a box plugged in took the companion's place.)
 
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
@@ -35,20 +39,25 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from layer_intervalometer.box_faults import FaultsWatch
 from layer_intervalometer.box_finder import (
     NO_BOX,
-    BoxSearch,
-    find_box,
     find_serial_box,
     greet_safely,
+    try_line,
 )
 from layer_intervalometer.box_protocol import FOUND, NOT_ANSWERING, Greeting
 from layer_intervalometer.box_radio import RadioWatch
-from layer_intervalometer.box_reports import report_of, shot_report_of
+from layer_intervalometer.box_reports import (
+    ShotPart,
+    merged_shot_report,
+    report_of,
+    shot_report_of,
+)
 from layer_intervalometer.box_shot import SHOT_NOT_ANSWERED, fire
 from layer_intervalometer.descriptor_line import DescriptorLine
 from layer_intervalometer.fault_history import FaultHistory
@@ -56,11 +65,10 @@ from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.serial_devices import (
     SerialDevice,
     pinned_port_refusal,
-    ports_to_try,
     serial_devices,
 )
 from layer_intervalometer.serial_line import SERIAL_SUPPORT_MISSING
-from layer_intervalometer.socket_line import COMPANION_SOCKET_PATH
+from layer_intervalometer.socket_line import COMPANION_SOCKET_PATH, SocketLine
 
 _log = logging.getLogger("bespok3d.layer_intervalometer")
 
@@ -74,13 +82,39 @@ ASKED = "asked"
 OutputChoice = Callable[[dict[str, Any]], list[str] | None]
 
 
+# The companion's one output.
+USB_OUTPUT = "usb"
+# One device's firing for a shot, run on a thread of its own when both are fired.
+Firing = Callable[[], ShotPart]
+
+
 def every_output(box: dict[str, Any]) -> list[str] | None:
     """No choice: `fire <number>`, so the box fires everything it has."""
     return None
 
 
+def fired_at_once(firings: list[Firing]) -> list[ShotPart]:
+    """Run each firing, all at once on threads of their own; their parts in the same order."""
+    if len(firings) == 1:
+        return [firings[0]()]
+    parts: list[ShotPart | None] = [None] * len(firings)
+    threads = [
+        threading.Thread(target=fill_part, args=(parts, place, firing), daemon=True)
+        for place, firing in enumerate(firings)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return [part or ({"outcome": NO_BOX}, []) for part in parts]
+
+
+def fill_part(parts: list[ShotPart | None], place: int, firing: Firing) -> None:
+    parts[place] = firing()
+
+
 class BoxWatch:
-    """The open box, if any, and what the last look found."""
+    """The open box and the open USB camera companion, if any, and what the last look found."""
 
     def __init__(
         self,
@@ -97,13 +131,16 @@ class BoxWatch:
         self.lock = threading.Lock()
         self.line_lock = threading.Lock()
         self.line: DescriptorLine | None = None
+        self.companion_lock = threading.Lock()
+        self.companion_line: DescriptorLine | None = None
         self.shots_asked = 0
         self.last_recheck = 0.0
+        self.last_companion_recheck = 0.0
         self.radio = RadioWatch()
         self.faults = FaultsWatch(fault_history or FaultHistory(None))
         self.box: dict[str, Any] = {"state": NO_BOX}
+        self.usb_camera: dict[str, Any] | None = None
         self.devices: list[SerialDevice] = []
-        self.ports_beside_companion: list[str] = []
         self.stopping = threading.Event()
 
     def snapshot(self) -> dict[str, Any]:
@@ -116,8 +153,10 @@ class BoxWatch:
             faults = self.faults.report()
             if faults is not None:
                 box["faults"] = faults
+            usb_camera = None if self.usb_camera is None else dict(self.usb_camera)
             return {
-                "box": box,
+                "box": shown_device(box, usb_camera),
+                "usb_camera": usb_camera,
                 "serial_devices": [
                     {"name": device.name, "kind": device.kind} for device in self.devices
                 ],
@@ -128,10 +167,12 @@ class BoxWatch:
             }
 
     def look_once(self) -> None:
-        """One round: keep an eye on the open box, or look for one."""
+        """One round: keep an eye on the companion and the open box, or look for them."""
         devices = serial_devices(self.by_id_directory)
         with self.lock:
             self.devices = devices
+        with self.companion_lock:
+            self.look_after_companion()
         if SERIAL_SUPPORT_MISSING is not None:
             self.report({"state": SERIAL_UNSUPPORTED, "detail": SERIAL_SUPPORT_MISSING})
             return
@@ -142,69 +183,65 @@ class BoxWatch:
         if self.line is None:
             self.look_for_box(devices)
             return
-        if self.box_took_over_from_companion(devices):
-            return
         self.check_open_box()
-
-    def box_took_over_from_companion(self, devices: list[SerialDevice]) -> bool:
-        """While the companion is held, a box answering on a serial port takes its place."""
-        if not self.holds_the_companion():
-            return False
-        ports = ports_to_try(devices, self.pinned_port)
-        ports_changed = ports != self.ports_beside_companion
-        self.ports_beside_companion = ports
-        if not ports or not (ports_changed or self.recheck_due()):
-            return False
-        search = find_serial_box(devices, self.pinned_port)
-        if search.line is None:
-            return False
-        self.take_over_from_companion(search)
-        return True
-
-    def holds_the_companion(self) -> bool:
-        return self.line is not None and self.line.port_path == self.companion_socket
 
     def recheck_due(self) -> bool:
         return time.monotonic() - self.last_recheck >= RECHECK_INTERVAL_S
-
-    def take_over_from_companion(self, search: BoxSearch) -> None:
-        _log.info("a box answered beside the USB camera companion: %s", search.report)
-        self.let_go_of_line()
-        self.line = search.line
-        self.last_recheck = time.monotonic()
-        self.report(search.report)
 
     def fire_test_shot(self) -> dict[str, Any]:
         """The page's button: fire once, now."""
         return self.fire_shot("test shot")
 
     def fire_shot(self, occasion: str) -> dict[str, Any]:
-        """Ask the found box to fire once, now. A box that does not answer is dropped.
+        """Fire the box and the USB camera once, now, at once. One that does not answer is dropped.
 
-        Shots are numbered from 1 per service run, whatever their occasion, so the box's answer
-        to one shot is never taken for another's. The occasion is for the log alone.
+        Shots are numbered from 1 per service run, whatever their occasion, so an answer to one
+        shot is never taken for another's; both devices get the same number. The occasion is for
+        the log alone.
         """
-        if self.line is None:
+        if self.line is None and self.companion_line is None:
             return {"outcome": NO_BOX}
-        with self.line_lock:
-            report = self.fire_with_the_line_held()
+        chosen = self.output_choice(self.found_box())
+        box_fires = self.line is not None and chosen != []
+        camera_fires = (
+            self.companion_line is not None and self.output_choice(self.found_camera()) != []
+        )
+        if not (box_fires or camera_fires):
+            return {"outcome": NOTHING_CHOSEN}
+        with self.lock:
+            self.shots_asked += 1
+            shot_number = self.shots_asked
+        firings: list[Firing] = []
+        if box_fires:
+            firings.append(partial(self.fire_box, shot_number, chosen))
+        if camera_fires:
+            firings.append(partial(self.fire_companion, shot_number))
+        report = merged_shot_report(shot_number, fired_at_once(firings))
         _log.info("%s: %s", occasion, report)
         return report
 
-    def fire_with_the_line_held(self) -> dict[str, Any]:
-        line = self.line
-        if line is None:
-            return {"outcome": NO_BOX}
-        found_box = self.found_box()
-        chosen = self.output_choice(found_box)
-        if chosen == []:
-            return {"outcome": NOTHING_CHOSEN}
-        self.shots_asked += 1
-        shot = fire(line, self.shots_asked, chosen)
-        if shot.outcome == SHOT_NOT_ANSWERED:
-            silence = Greeting(NOT_ANSWERING, unexpected_lines=shot.unexpected_lines)
-            self.drop_box(report_of(silence, line.port_path))
-        return shot_report_of(shot)
+    def fire_box(self, shot_number: int, chosen: list[str] | None) -> ShotPart:
+        asked = list(self.found_box().get("outputs", [])) if chosen is None else chosen
+        with self.line_lock:
+            line = self.line
+            if line is None:
+                return {"outcome": NO_BOX}, asked
+            shot = fire(line, shot_number, chosen)
+            if shot.outcome == SHOT_NOT_ANSWERED:
+                silence = Greeting(NOT_ANSWERING, unexpected_lines=shot.unexpected_lines)
+                self.drop_box(report_of(silence, line.port_path))
+        return shot_report_of(shot), asked
+
+    def fire_companion(self, shot_number: int) -> ShotPart:
+        with self.companion_lock:
+            line = self.companion_line
+            if line is None:
+                return {"outcome": NO_BOX}, [USB_OUTPUT]
+            shot = fire(line, shot_number)
+            if shot.outcome == SHOT_NOT_ANSWERED:
+                silence = Greeting(NOT_ANSWERING, unexpected_lines=shot.unexpected_lines)
+                self.drop_companion(report_of(silence, line.port_path))
+        return shot_report_of(shot), [USB_OUTPUT]
 
     def forget_phones(self) -> dict[str, Any]:
         """The page's "Forget paired phones": the box drops every pairing, then says its state."""
@@ -228,12 +265,15 @@ class BoxWatch:
         with self.lock:
             return dict(self.box)
 
+    def found_camera(self) -> dict[str, Any]:
+        with self.lock:
+            return dict(self.usb_camera or {})
+
     def look_for_box(self, devices: list[SerialDevice]) -> None:
-        search = find_box(devices, self.pinned_port, self.companion_socket)
+        search = find_serial_box(devices, self.pinned_port)
         if search.line is not None:
             self.line = search.line
             self.last_recheck = time.monotonic()
-            self.ports_beside_companion = ports_to_try(devices, self.pinned_port)
         self.report(search.report)
 
     def check_open_box(self) -> None:
@@ -251,10 +291,47 @@ class BoxWatch:
         if greeting.outcome != FOUND:
             self.drop_box(report_of(greeting, line.port_path))
 
+    def look_after_companion(self) -> None:
+        """The companion: looked for while its socket is there, rechecked now and then."""
+        if self.companion_line is None:
+            self.look_for_companion()
+            return
+        self.check_companion()
+
+    def look_for_companion(self) -> None:
+        if not Path(self.companion_socket).exists():
+            self.report_usb_camera(None)
+            return
+        search = try_line(self.companion_socket, SocketLine)
+        self.companion_line = search.line
+        self.last_companion_recheck = time.monotonic()
+        self.report_usb_camera(search.report)
+
+    def check_companion(self) -> None:
+        line = self.companion_line
+        assert line is not None  # look_after_companion only calls this with the companion open
+        if not Path(line.port_path).exists():
+            self.drop_companion(None)
+            return
+        if time.monotonic() - self.last_companion_recheck < RECHECK_INTERVAL_S:
+            return
+        self.last_companion_recheck = time.monotonic()
+        greeting = greet_safely(line)
+        if greeting.outcome != FOUND:
+            self.drop_companion(report_of(greeting, line.port_path))
+
     def drop_box(self, report: dict[str, Any]) -> None:
         self.let_go_of_line()
         _log.info("box dropped: %s", report)
         self.report(report)
+
+    def drop_companion(self, report: dict[str, Any] | None) -> None:
+        """Let the companion go; None for the report when its socket is gone (it stopped)."""
+        if self.companion_line is not None:
+            self.companion_line.close()
+            self.companion_line = None
+        _log.info("USB camera companion dropped: %s", report or "its socket is gone")
+        self.report_usb_camera(report)
 
     def let_go_of_line(self) -> None:
         """Close the open line, if any, and forget what was asked of the box on it."""
@@ -268,14 +345,28 @@ class BoxWatch:
         with self.lock:
             self.box = box_report
 
+    def report_usb_camera(self, companion_report: dict[str, Any] | None) -> None:
+        with self.lock:
+            self.usb_camera = companion_report
+
     def run(self) -> None:
         """Look, then wait, until stopped. The thread's target."""
         while not self.stopping.is_set():
             self.look_once()
             self.stopping.wait(LOOK_INTERVAL_S)
-        if self.line is not None:
-            self.line.close()
+        for line in (self.line, self.companion_line):
+            if line is not None:
+                line.close()
 
     def stop(self) -> None:
         self.stopping.set()
 
+
+def shown_device(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:
+    """What the page shows as "the box": the box when one is found; else the companion, when it is
+    found or no box is there at all (a socket left by a stopped companion is then reported)."""
+    if box.get("state") == FOUND or usb_camera is None:
+        return box
+    if usb_camera.get("state") == FOUND or box.get("state") == NO_BOX:
+        return usb_camera
+    return box

@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The page's card of the last few prints: one line each, with its shots counted and how it ended.
+Since 0.4.0 also each output's own count under the line, "servo 15 of 15", box outputs first and
+the camera on USB last, and the shots one output missed while another fired (his calls and the
+mockup of 2026-12-09).
 
 Function declarations only, placed inside the page script's own scope after the print view, whose
 `showPrint` calls `listPrints`. Written as text, never markup.
@@ -36,9 +39,47 @@ PRINTS_VIEW_SCRIPT = """  function offSummary(picturesOff) {
       : " Still being followed.";
     return followed.filename + ", started " + started + ". "
       + followed.asked + " shots asked, " + followed.confirmed + " sent."
-      + missedSummary(followed.missed) + offSummary(followed.pictures_off) + ended;
+      + missedSummary(followed.missed) + partlyMissedSummary(followed.partly_missed)
+      + offSummary(followed.pictures_off) + ended;
+  }
+  function partlyMissedSummary(partlyMissed) {
+    var reasons = Object.keys(partlyMissed || {});
+    if (reasons.length === 0) { return ""; }
+    return " Missed by one output: " + reasons.map(function (reason) {
+      return reasonText(reason) + " (" + partlyMissed[reason] + ")";
+    }).join("; ") + ".";
+  }
+  function outputsInOrder(byOutput) {
+    var outputs = Object.keys(byOutput || {});
+    return outputs.filter(function (output) { return output !== "usb"; })
+      .concat(outputs.filter(function (output) { return output === "usb"; }));
+  }
+  function tallyOf(output, counts) {
+    var tally = document.createElement("span");
+    tally.className = "tally " + (counts.sent === counts.asked ? "ok" : "warn");
+    tally.textContent = outputLabel(output) + " " + counts.sent + " of " + counts.asked;
+    return tally;
+  }
+  function printItem(followed) {
+    var item = document.createElement("li");
+    item.textContent = printLine(followed);
+    var tallies = outputsInOrder(followed.by_output).map(function (output) {
+      return tallyOf(output, followed.by_output[output]);
+    });
+    if (tallies.length) {
+      var row = document.createElement("div");
+      row.className = "tallies";
+      row.append.apply(row, tallies);
+      item.appendChild(row);
+    }
+    return item;
   }
   function listPrints(prints) {
-    listItems("prints", prints.length ? prints.map(printLine) : ["No print followed yet."]);
+    if (!prints.length) {
+      listItems("prints", ["No print followed yet."]);
+      return;
+    }
+    var list = document.getElementById("prints");
+    list.replaceChildren.apply(list, prints.map(printItem));
   }
 """

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from layer_intervalometer.json_file import read_json_object, write_json_object
-from layer_intervalometer.shot_record import PrintShots, ShotRecord
+from layer_intervalometer.shot_record import ASKED, SENT, PrintShots, ShotRecord
 
 SERVICE_RESTARTED = "service-restarted"
 
@@ -36,9 +36,21 @@ def print_from_saved(saved: object) -> PrintShots | None:
             missed={str(reason): int(count) for reason, count in saved.get("missed", {}).items()},
             pictures_off=int(saved.get("pictures_off", 0)),
             last_shot=saved.get("last_shot") if isinstance(saved.get("last_shot"), dict) else None,
+            by_output=saved_tallies(saved.get("by_output", {})),
+            partly_missed={
+                str(pair): int(count) for pair, count in saved.get("partly_missed", {}).items()
+            },
         )
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
+
+
+def saved_tallies(saved: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """The per-output counts (0.4.0); a record from before them has none."""
+    return {
+        str(output): {ASKED: int(tally[ASKED]), SENT: int(tally[SENT])}
+        for output, tally in saved.items()
+    }
 
 
 def prints_from_saved(saved: dict[str, Any]) -> list[PrintShots]:

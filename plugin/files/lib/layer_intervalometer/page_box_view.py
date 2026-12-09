@@ -5,7 +5,9 @@ guide (`page_guide_links.py`), which of them fire and the infrared codes sent
 (`page_outputs_view.py`, since 0.0.20), the faults a box on firmware 0.6.1 or later got past
 since it started (since 0.0.27, `box_faults.py`; nothing for an older box or the USB camera
 companion), and the serial devices the service looked at (listed in
-the help card). Since box firmware 0.5.0 each infrared code is an output of its own
+the help card). Since 0.4.0 a camera on USB found beside a box gets a line of its own, and `usb`
+among the ways it fires: both fire on every shot (`box_watch.py`). Since box firmware 0.5.0 each
+infrared code is an output of its own
 (`infrared:nikon`); the guide links are one per kind of output.
 
 What the box's states and answers read as is `page_box_texts.py`. The script part is function
@@ -24,6 +26,7 @@ BOX_CARD = """<details class="card fold box">
   <p id="box-state">Asking the service...</p>
   <p id="box-facts" class="hint"></p>
   <p id="box-faults" class="hint"></p>
+  <p id="usb-camera-beside" class="hint"></p>
   <p class="hint">Fires through, each with its guide:</p>
   <p id="box-outputs" class="links"></p>
 """ + RADIO_LINES + OUTPUT_ROWS + """</details>
@@ -58,6 +61,16 @@ BOX_VIEW_SCRIPT = """  function lastFaultText(faults) {
   function isUsbCamera(box) {
     return box.state === "found" && box.board === COMPANION_BOARD;
   }
+  function cameraBesideTheBox(status) {
+    var camera = status.usb_camera;
+    return Boolean(camera) && isUsbCamera(camera) && !isUsbCamera(status.box)
+      && status.box.state === "found";
+  }
+  function cameraBesideText(status) {
+    if (!cameraBesideTheBox(status)) { return ""; }
+    return "A camera on USB is found too. It fires with the box on every shot, unless Camera on "
+      + "USB is switched off under What fires on each shot.";
+  }
   function outputKinds(outputs) {
     var kinds = [];
     outputs.forEach(function (output) {
@@ -83,13 +96,15 @@ BOX_VIEW_SCRIPT = """  function lastFaultText(faults) {
     }
     setText("box-facts", facts);
     setText("box-faults", faultsText(box));
+    setText("usb-camera-beside", cameraBesideText(status));
     followFaultCount(box);
     showBoxPill(box);
     showRadio(box);
     var outputsList = document.getElementById("box-outputs");
     var kinds = outputKinds(box.outputs || []);
+    if (cameraBesideTheBox(status)) { kinds.push("usb"); }
     outputsList.replaceChildren.apply(outputsList, kinds.map(function (kind) {
-      return OUTPUT_GUIDES[kind] ? guideLink(OUTPUT_GUIDES[kind]) : kind;
+      return OUTPUT_GUIDES[kind] ? guideLink(OUTPUT_GUIDES[kind]) : outputLabel(kind);
     }));
     var devices = status.serial_devices.map(deviceText);
     listItems("serial-devices", devices.length ? devices : ["None listed by name here."]);

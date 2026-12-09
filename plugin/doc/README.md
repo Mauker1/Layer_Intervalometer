@@ -136,8 +136,9 @@ nothing changes.
 the companion package **layer-intervalometer-usb** and plug the camera into the printer by its own
 USB cable. The companion speaks to the camera through gphoto2 and answers this plugin as a box
 does, with the output "usb", so everything on this page works the same. "Sent" for usb means the
-camera took the trigger; the picture stays on the camera's card. A box plugged in still comes
-first. Cameras gphoto2 can release are listed on the gphoto project's site; tried so far on a
+camera took the trigger; the picture stays on the camera's card. Since 0.4.0 a box and the
+camera on USB fire together on every shot, unless "Camera on USB" is switched off on the outputs
+card. Cameras gphoto2 can release are listed on the gphoto project's site; tried so far on a
 computer: Canon EOS 1000D, Nikon D3100 and D7000. On a stock Snapmaker U1, the Canon PowerShot
 ELPH 170 IS saved photos over USB with CHDK. The [USB companion README](../../usb-camera/doc/README.md)
 gives the tested firmware and card setup.

@@ -111,6 +111,10 @@ code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); 
 .sentence { font-size: 16px; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .rows li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.tallies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tally { padding: 2px 9px; border-radius: 8px; font-size: 12px; }
+.tally.ok { color: var(--ok); background: var(--ok-bg); }
+.tally.warn { color: var(--warn); background: var(--warn-bg); }
 .trace { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0;
   font: 12px ui-monospace, Menlo, monospace; }
 .outputs-part { display: flex; flex-direction: column; gap: 16px; margin-top: 6px;

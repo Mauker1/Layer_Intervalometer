@@ -413,3 +413,23 @@ def test_the_built_in_timelapse_line_says_what_parking_costs_and_which_line_to_t
     assert "300 layers add about 23 minutes" in BUILTIN_PARK_COST
     assert json.dumps(STOCK_FRAME_LINE) + ' + " out of the slicer' in page
     assert "update layer-intervalometer-park " in page
+
+
+def test_a_camera_on_usb_beside_a_box_has_its_own_switch_and_line() -> None:
+    # 0.4.0, his calls of 2026-12-09: both fire on every shot unless "Camera on USB" is off.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '["usb", "Camera on USB"]' in page
+    assert '<p id="usb-camera-beside" class="hint"></p>' in page
+    assert 'setText("usb-camera-beside", cameraBesideText(status));' in page
+    assert "A camera on USB is found too." in page
+    assert 'if (cameraBesideTheBox(status)) { kinds.push("usb"); }' in page
+
+
+def test_each_print_shows_each_outputs_count_and_the_misses_of_one_output() -> None:
+    # 0.4.0, the mockup of 2026-12-09: "servo 15 of 15", box outputs first, the camera last.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert 'tally.className = "tally " + (counts.sent === counts.asked ? "ok" : "warn");' in page
+    assert 'outputLabel(output) + " " + counts.sent + " of " + counts.asked;' in page
+    assert '" Missed by one output: "' in page
+    assert "partlyMissedSummary(followed.partly_missed)" in page
+    assert ".tally.warn { color: var(--warn); background: var(--warn-bg); }" in page

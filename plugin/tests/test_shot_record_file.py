@@ -96,3 +96,27 @@ def test_a_record_that_cannot_be_written_says_why(tmp_path: Path) -> None:
     problem = write_record(in_the_way / "shots.json", ShotRecord())
     assert problem is not None
     assert "could not be written" in problem
+
+
+def test_the_per_output_counts_read_back_and_an_older_record_has_none(tmp_path: Path) -> None:
+    record_file = tmp_path / "shots.json"
+    record = ShotRecord()
+    record.event_seen(PrintStarted("example-cube.gcode"), 1000.0)
+    record.shot_taken(
+        DueShot(LAYER_SHOT, layer=0),
+        {"outcome": "fired", "shot": 1, "outputs": {"servo": "ok", "usb": "slow"}},
+    )
+    assert write_record(record_file, record) is None
+    restored, _ = record_from_file(record_file)
+    printed = restored.as_report()[0]
+    assert printed["by_output"] == {
+        "servo": {"asked": 1, "sent": 1},
+        "usb": {"asked": 1, "sent": 0},
+    }
+    assert printed["partly_missed"] == {"usb=slow": 1}
+    saved = json.loads(record_file.read_text(encoding="utf-8"))
+    for entry in saved["prints"]:
+        del entry["by_output"], entry["partly_missed"]
+    record_file.write_text(json.dumps(saved), encoding="utf-8")
+    older, _ = record_from_file(record_file)
+    assert older.as_report()[0]["by_output"] == {}

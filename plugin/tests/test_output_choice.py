@@ -118,3 +118,10 @@ def test_a_box_on_0_6_0_gets_the_servo_only_when_it_is_on() -> None:
     box["outputs"] = BOX_WITH_A_SERVO
     assert chosen_for(box, (), ("nikon",)) == ["bluetooth", "cable", "infrared:nikon"]
     assert chosen_for(box, (), ("nikon",), ("servo",)) == BOX_WITH_A_SERVO
+
+
+def test_the_camera_on_usb_fires_unless_usb_is_switched_off() -> None:
+    # 0.4.0: the companion fires beside a box; `usb` in `outputs_off` leaves it out.
+    companion = {"state": "found", "board": "usb-camera", "outputs": ["usb"]}
+    assert chosen_for(companion, (), ()) is None
+    assert chosen_for(companion, ("usb",), ()) == []

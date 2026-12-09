@@ -7,10 +7,9 @@ then every box candidate, never a name that says Klipper and never a numbered de
 opened and sent `hello` and nothing else. The first that answers as a box is kept open; every
 other is closed again, and the last one's answer is what the page shows.
 
-After them, the USB camera companion's socket, when its file is there (DESIGN.md section 4.8):
-the companion answers as a box does, so a box plugged in wins and the companion is the fallback.
-Since 0.2.1 the serial ports alone can be searched too (`find_serial_box`), so a box plugged in
-after the companion was found still wins: the box watch asks while it holds the companion.
+The USB camera companion's socket (DESIGN.md section 4.8) answers as a box does, and is opened
+the same way (`try_line`), but since 0.4.0 it is looked for apart and held beside the box, not
+after the serial ports in one search: the box watch fires both (`box_watch.py`).
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from layer_intervalometer.box_protocol import FOUND, NOT_ANSWERING, Greeting, greet
@@ -26,7 +24,6 @@ from layer_intervalometer.box_reports import report_of
 from layer_intervalometer.descriptor_line import DescriptorLine
 from layer_intervalometer.serial_devices import SerialDevice, ports_to_try
 from layer_intervalometer.serial_line import SerialLine
-from layer_intervalometer.socket_line import SocketLine
 
 _log = logging.getLogger("bespok3d.layer_intervalometer")
 
@@ -40,13 +37,6 @@ class BoxSearch:
 
     line: DescriptorLine | None
     report: dict[str, Any]
-
-
-def find_box(
-    devices: list[SerialDevice], pinned_port: str | None, companion_socket: str
-) -> BoxSearch:
-    """Say hello on each port that may be spoken to, then the companion, until one answers."""
-    return first_answering(lines_to_try(devices, pinned_port, companion_socket))
 
 
 def find_serial_box(devices: list[SerialDevice], pinned_port: str | None) -> BoxSearch:
@@ -73,16 +63,6 @@ def serial_lines(
 ) -> list[tuple[str, LineOpener]]:
     """The serial ports that may be spoken to, in their order, each opened as a serial line."""
     return [(port_path, SerialLine) for port_path in ports_to_try(devices, pinned_port)]
-
-
-def lines_to_try(
-    devices: list[SerialDevice], pinned_port: str | None, companion_socket: str
-) -> list[tuple[str, LineOpener]]:
-    """The serial ports in their order, then the companion's socket if its file is there."""
-    serial_ports = serial_lines(devices, pinned_port)
-    if not Path(companion_socket).exists():
-        return serial_ports
-    return [*serial_ports, (companion_socket, SocketLine)]
 
 
 def try_line(port_path: str, opener: LineOpener) -> BoxSearch:

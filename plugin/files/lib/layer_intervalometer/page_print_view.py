@@ -118,7 +118,9 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     setText("now-asked", followed ? followed.asked : 0);
     setText("now-sent", followed ? followed.confirmed : 0);
     setText("now-missed", followed ? missedCount(followed.missed) : 0);
-    var why = followed ? missedSummary(followed.missed).trim() : "";
+    var why = followed
+      ? (missedSummary(followed.missed) + partlyMissedSummary(followed.partly_missed)).trim()
+      : "";
     var notice = document.getElementById("now-missed-why");
     notice.hidden = why === "";
     notice.textContent = why;

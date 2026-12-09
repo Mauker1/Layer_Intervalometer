@@ -12,9 +12,11 @@ The codes are a list of rows, each with its place (`page_code_order_view.py`): a
 whether its code is sent, and the order is the rows' order. Since 0.0.21 they fold away under
 "Infrared firing order", whose line shows the order while folded (his asks, 2026-12-02). The
 outputs' own switches are a fold too, "What fires on each shot", beside it, not around it (0.0.23,
-his call): open when a box is found, folded when the USB camera is, which fires on every shot
-whatever is chosen, but still there to open, so the choices for a box stay reachable (0.0.21 hid
-them, and with them every way to change them; his report). That fold is set only when the found
+his call): open when a box is found, folded when the USB camera is, but still there to open, so the
+choices for a box stay reachable (0.0.21 hid them, and with them every way to change them; his
+report). Since 0.4.0 the camera on USB is a switch of its own, "Camera on USB" (`usb` in
+`outputs_off`), on unless switched off: it fires beside the box on every shot. That fold is set
+only when the found
 device changes kind, so a fold opened by hand stays open between refreshes. One Save button under
 both folds saves both. A box on firmware older than 0.5.0 fires everything it has whatever is chosen
 here, and the note says so.
@@ -43,7 +45,7 @@ OUTPUT_ROWS = """  <div id="outputs-part" class="outputs-part">
 OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "infrared_codes"];
   var OUTPUT_KINDS = [
     ["bluetooth", "Phone over Bluetooth"], ["cable", "Shutter cable"],
-    ["infrared", "Infrared light"]
+    ["infrared", "Infrared light"], ["usb", "Camera on USB"]
   ];
   var OPT_IN_KINDS = [["servo", "Servo"]];
   function isOptIn(kind) {
@@ -117,7 +119,7 @@ OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "
   function outputsNoteText(box) {
     if (box.state !== "found") { return "Saved for the next box found."; }
     if (isUsbCamera(box)) {
-      return "The USB camera fires on every shot; these choices are for a box.";
+      return "Only the camera on USB is found: its switch is the one that counts until a box is.";
     }
     if (!takesOutputLists(box)) {
       return "This box's firmware " + box.firmware + " fires everything it has, and Nikon's code " +
@@ -136,6 +138,7 @@ OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "
     var box = status.box;
     settleOutputsFold(box);
     var kinds = (box.outputs || []).map(function (output) { return output.split(":")[0]; });
+    if (cameraBesideTheBox(status)) { kinds.push("usb"); }
     document.querySelectorAll("#outputs-fold label[data-kind]").forEach(function (label) {
       var lacking = box.state === "found" && kinds.indexOf(label.dataset.kind) < 0;
       label.classList.toggle("lacking", lacking);

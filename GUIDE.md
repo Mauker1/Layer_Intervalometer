@@ -355,8 +355,11 @@ board.
   `gphoto2-6` as it comes, but fires over USB with CHDK: boot from the prepared card before
   connecting USB. See the [USB companion instructions](usb-camera/doc/README.md) for the tested
   setup.
-- **A box comes first.** With this package installed, a box plugged in takes over from the camera
-  on USB within a few seconds (since plugin 0.2.1), and the box card then shows the box.
+- **A box and the camera on USB fire together** (since plugin 0.4.0): with both plugged in, every
+  shot fires both at once, and the box card says the camera on USB is found too. To fire only the
+  box, switch off **Camera on USB** under "What fires on each shot". Unplugging either leaves the
+  other firing. The page's park wait must cover the slower of the two (a CHDK camera needs about
+  6 s). Before 0.4.0, a box plugged in took over from the camera on USB.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.
 
 ## 8. Use it
@@ -382,12 +385,23 @@ Also on the plan card:
 **The slicer must write layer numbers** for pictures by layer. Snapmaker Orca and Orca Slicer
 do (`SET_PRINT_STATS_INFO`). If yours does not, the page says so: use pictures by time instead.
 
-**What "sent" means:** the box passed the press on. The cable closed, the light sent the code,
-the phone was sent the key. No camera answers back, so whether it took the picture only the
-camera can show. A camera switched off still counts as sent.
+**What "sent" means:** the output did its part. Most cameras never answer back, so whether one
+took the picture only the camera can show, and a camera switched off still counts as sent:
+
+| Output | Sent means | What it cannot know |
+| --- | --- | --- |
+| Cable | the box closed the shutter circuit | whether the camera was on, awake or focused |
+| Infrared | the code was sent | whether the camera saw it |
+| Servo | the arm pressed and came back | whether the button gave |
+| Phone over Bluetooth | the phone was sent the key | whether its camera app took the picture |
+| Camera on USB | the camera took the trigger | that the file is on the card (the companion's log names it) |
+| Camera on USB with CHDK | the camera saved the picture | (this one is a real confirmation) |
 
 **The recent prints card** keeps, for each print, the shots asked for, sent and missed, each
-miss with its reason, and how the print ended. It survives a restart.
+miss with its reason, and how the print ended. It survives a restart. Since 0.4.0 it also counts
+each output on its own, "servo 15 of 15, USB camera 13 of 15", and a shot one output missed
+while another fired ("Missed by one output"): a shot counts as sent when any output fired, so a
+second camera that keeps missing shows there.
 
 **Box faults**: a box keeps firing through a fault rather than stopping. With box firmware 0.6.1
 or later, the box card says how many faults it got past since it started, and the **Box faults**

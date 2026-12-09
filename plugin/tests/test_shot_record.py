@@ -115,3 +115,41 @@ def test_no_unseen_frames_add_nothing() -> None:
     record.event_seen(PrintStarted(CUBE), 1.0)
     record.frames_unseen(0)
     assert record.as_report()[0]["missed"] == {}
+
+
+# Since 0.4.0, each output's own count (his calls of 2026-12-09): a box and a camera on USB fired
+# for the same shot are two cameras, and a miss of one must show though the shot was sent.
+BOX_AND_CAMERA_SENT: dict[str, Any] = {
+    "outcome": "fired", "shot": 5, "outputs": {"servo": "ok", "usb": "ok"}
+}
+CAMERA_SLOW: dict[str, Any] = {
+    "outcome": "fired", "shot": 6, "outputs": {"servo": "ok", "usb": "slow"}
+}
+BOTH_MISSED: dict[str, Any] = {
+    "outcome": "fired", "shot": 7, "outputs": {"servo": "no-answer", "usb": "slow"}
+}
+
+
+def test_each_output_is_counted_and_a_miss_of_one_output_is_kept_with_its_reason() -> None:
+    record = ShotRecord()
+    record.event_seen(PrintStarted(CUBE), 1000.0)
+    for report in (BOX_AND_CAMERA_SENT, CAMERA_SLOW, BOTH_MISSED):
+        record.shot_taken(layer_shot(0), report)
+    printed = record.as_report()[0]
+    assert (printed["asked"], printed["confirmed"]) == (3, 2)
+    assert printed["missed"] == {"servo=no-answer usb=slow": 1}
+    assert printed["by_output"] == {
+        "servo": {"asked": 3, "sent": 2},
+        "usb": {"asked": 3, "sent": 1},
+    }
+    # Only the shot that was sent all the same counts as a miss of one output.
+    assert printed["partly_missed"] == {"usb=slow": 1}
+
+
+def test_a_shot_with_no_outputs_counts_no_output() -> None:
+    record = ShotRecord()
+    record.event_seen(PrintStarted(CUBE), 1000.0)
+    record.shot_taken(layer_shot(0), {"outcome": "no-box"})
+    printed = record.as_report()[0]
+    assert printed["by_output"] == {}
+    assert printed["partly_missed"] == {}

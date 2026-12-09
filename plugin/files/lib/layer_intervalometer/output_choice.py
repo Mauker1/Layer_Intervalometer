@@ -13,7 +13,9 @@ code stands and in the order chosen: the cable before the light, because on the 
 focus line brings the camera's remote mode back for the light to be heard (check 13).
 
 A box on an older firmware, and the USB camera companion, take `fire <number>` alone and fire
-everything they have: `None` here, and the page says the choice does not reach them.
+everything they have: `None` here, and the page says the choice does not reach them. Since 0.4.0
+the companion is fired beside a box, unless `usb` is switched off: then `[]` for it, nothing to
+fire, as for a box with every output off.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ INFRARED = "infrared"
 NAME_SEPARATOR = ":"
 FIRMWARE_WITH_OUTPUT_LISTS = (0, 5, 0)
 COMPANION_BOARD = "usb-camera"
+USB_KIND = "usb"
 
 
 def kind_of(output: str) -> str:
@@ -94,7 +97,10 @@ def chosen_for(
     infrared_codes: tuple[str, ...],
     outputs_on: tuple[str, ...] = (),
 ) -> list[str] | None:
-    """The list a `fire` to this box carries, or None when the box takes `fire <number>` alone."""
+    """The list a `fire` to this box carries, or None when the box takes `fire <number>` alone.
+    For the USB camera companion, `[]` when `usb` is switched off."""
+    if box.get("board") == COMPANION_BOARD:
+        return [] if USB_KIND in outputs_off else None
     if not takes_output_lists(box):
         return None
     box_outputs = list(box.get("outputs", []))

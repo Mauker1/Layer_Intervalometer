@@ -44,7 +44,8 @@ PAUSE_TIMER = "pause-timer"
 TIMER_DURING_A_PRINT = (BOTH_FIRE, PAUSE_TIMER)
 # The kinds of output that can be switched off, and the infrared codes that can be chosen, in the
 # order a box lists them (0.0.20, his calls of 2026-12-02; box firmware 0.5.0 follows them).
-OUTPUT_KINDS = ("bluetooth", "cable", "infrared")
+# Since 0.4.0 `usb` too: the camera on the printer's USB, fired beside a box, unless switched off.
+OUTPUT_KINDS = ("bluetooth", "cable", "infrared", "usb")
 # The kinds that fire only once switched on (0.0.26, his call 2026-12-03): the servo, because a box
 # cannot tell whether one is plugged in, and with no mount it only adds a second to every shot. A
 # setting of its own, not a default in `outputs_off`: a saved `outputs_off` from before 0.0.26

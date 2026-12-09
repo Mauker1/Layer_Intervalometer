@@ -18,6 +18,13 @@ What the words mean, as the page shows them:
   a park the head made and came back from between two polls (`park-unseen`). How
   many frames that is depends on "every N layers", so the shot policy counts them, not this.
 - **pictures off**: shots that were due while "Take pictures" was off, and so never asked.
+
+**Per output** (0.4.0, his calls of 2026-12-09): a shot can go to a box and to the USB camera at
+once, so it is counted for each output it went to as well: asked, and sent when that output
+answered `ok` (`by_output`). A shot stays sent when any output fired; an output that did not, in a
+shot that was sent, is counted as a miss of that output alone, with its reason (`partly_missed`,
+`usb=slow`), so a second camera that keeps missing shows on the page. "Sent" means the output did
+its part: only a camera on USB through CHDK confirms a saved picture (GUIDE section 8).
 """
 
 from __future__ import annotations
@@ -39,6 +46,9 @@ LAYER_UNSEEN = "layer-unseen"
 PARK_UNSEEN = "park-unseen"
 # A box that answered for the shot and listed no output at all.
 NO_OUTPUT = "no-output"
+# The two counts kept per output (0.4.0).
+ASKED = "asked"
+SENT = "sent"
 
 
 def missed_reason(shot_report: dict[str, Any]) -> str | None:
@@ -64,9 +74,27 @@ class PrintShots:
     missed: dict[str, int] = field(default_factory=dict)
     pictures_off: int = 0
     last_shot: dict[str, Any] | None = None
+    by_output: dict[str, dict[str, int]] = field(default_factory=dict)
+    partly_missed: dict[str, int] = field(default_factory=dict)
 
     def miss(self, reason: str, count: int = 1) -> None:
         self.missed[reason] = self.missed.get(reason, 0) + count
+
+    def count_outputs(self, outputs: dict[str, str], shot_sent: bool) -> None:
+        """Each output a shot went to: asked, sent when `ok`, a partial miss when the shot was
+        sent all the same."""
+        for output, result in outputs.items():
+            self.count_output(output, result, shot_sent)
+
+    def count_output(self, output: str, result: str, shot_sent: bool) -> None:
+        tally = self.by_output.setdefault(output, {ASKED: 0, SENT: 0})
+        tally[ASKED] += 1
+        if result == CONFIRMED_RESULT:
+            tally[SENT] += 1
+            return
+        if shot_sent:
+            pair = f"{output}={result}"
+            self.partly_missed[pair] = self.partly_missed.get(pair, 0) + 1
 
     def as_report(self) -> dict[str, Any]:
         return {
@@ -78,6 +106,8 @@ class PrintShots:
             "missed": dict(self.missed),
             "pictures_off": self.pictures_off,
             "last_shot": None if self.last_shot is None else dict(self.last_shot),
+            "by_output": {output: dict(tally) for output, tally in self.by_output.items()},
+            "partly_missed": dict(self.partly_missed),
         }
 
 
@@ -123,6 +153,7 @@ class ShotRecord:
             followed.confirmed += 1
         else:
             followed.miss(reason)
+        followed.count_outputs(dict(shot_report.get("outputs") or {}), shot_sent=reason is None)
         followed.last_shot = {
             "occasion": due.occasion,
             "layer": due.layer,

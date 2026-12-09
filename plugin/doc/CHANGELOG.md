@@ -5,6 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.4.0
+
+**A box and a camera on USB fire together.** With the USB camera companion installed and a box
+plugged in, every shot now fires both, at the same moment, so one print can make two timelapses:
+say a DSLR on the box's cable and a compact on USB. Before, a box plugged in took the camera on
+USB's place. Neither waits for the other, and unplugging either leaves the other firing. To fire
+only the box, switch off the new **Camera on USB** under "What fires on each shot"; it is on by
+default. The box card says when a camera on USB is found beside the box. With parked pictures,
+set the page's wait for the slower of the two.
+
+**Each output is counted on its own in the recent prints card**, "servo 15 of 15, USB camera 13
+of 15", under each print's line. A shot still counts as sent when any output fired, but a shot
+one output missed while another fired is now shown ("Missed by one output", with the reason), so
+a second camera that keeps missing no longer hides behind the first. The guide's section 8 now
+says what "sent" means for each kind of output: only a camera on USB through CHDK confirms a
+saved picture.
+
 ## 0.3.4
 
 **A camera on USB running CHDK counts its pictures as sent.** With layer-intervalometer-usb 0.2.1

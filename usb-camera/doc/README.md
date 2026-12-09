@@ -31,7 +31,9 @@ the page says `gphoto2-6`, the camera was started without CHDK: start it from it
 If the camera is switched off and on, or unplugged and plugged in again, the companion notices
 before the next shot and opens it again.
 
-A box plugged in comes first: with both, the box is the one fired.
+With a box plugged in too, both fire on every shot, with Layer Intervalometer 0.4.0 or newer;
+switch off "Camera on USB" on its page to fire only the box. (With an older Layer
+Intervalometer, the box is the one fired.)
 
 ## What it does
 

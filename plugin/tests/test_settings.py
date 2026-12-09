@@ -91,8 +91,11 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
         ({"park_y": 2001}, "park_y must be from -1 to 2000 millimetres"),
         ({"park_lift_mm": 21}, "park_lift_mm must be from 0 to 20 millimetres"),
         ({"park_dwell_s": 0.2}, "park_dwell_s must be from 0.5 to 10 seconds"),
-        ({"outputs_off": "cable"}, "outputs_off must be a list of bluetooth, cable, infrared"),
-        ({"outputs_off": ["servo"]}, "outputs_off must be a list of bluetooth, cable, infrared"),
+        ({"outputs_off": "cable"}, "outputs_off must be a list of bluetooth, cable, infrared, usb"),
+        (
+            {"outputs_off": ["servo"]},
+            "outputs_off must be a list of bluetooth, cable, infrared, usb",
+        ),
         ({"outputs_off": ["cable", "cable"]}, "outputs_off must name each of"),
         ({"infrared_codes": ["fuji"]}, "infrared_codes must be a list of nikon, canon, pentax"),
         ({"infrared_codes": ["canon", "canon"]}, "infrared_codes must name each of"),
