@@ -341,18 +341,20 @@ board.
 - Install **layer-intervalometer-usb** and plug the camera into the printer by its own USB cable.
   The box card then shows the board `usb-camera` and the output `usb`.
 - It drives the camera through `gphoto2`, which knows a long list of cameras. Pictures stay on the camera's card.
-- **Set the lens to manual focus**, and check the card's write lock is off.
+- **Set the lens to manual focus** if the camera supports it.
+- For a camera using an ordinary SD card, check that the write lock is off.
 - **Not every camera can be fired over USB.** Many compacts show up but refuse to take a picture
-  when asked; the page then says the camera does not take a picture when asked over USB. Such a
-  camera needs a box (cable, infrared or a servo on its shutter button). To check a camera on a
-  computer with gphoto2 installed, run `gphoto2 --summary` and read its "Device Capabilities":
-  "No Image Capture" means it cannot be fired over USB. (`gphoto2 --abilities` is not enough: it
+  when asked (`gphoto2-6` on the page). Such a camera needs a box (cable, infrared or a servo on
+  its shutter button), or, on many Canon compacts, CHDK (below). To check a camera on a computer
+  with gphoto2 installed, run `gphoto2 --summary` and read its "Device Capabilities": "No Image
+  Capture" means it cannot be fired over USB as it is. (`gphoto2 --abilities` is not enough: it
   lists "Image" under capture choices for any camera gphoto2 does not know by name.) On a Mac,
   quit the system's camera service first, or gphoto2 cannot claim the camera:
   `killall -9 ptpcamerad PTPCamera`.
-- **Known not to fire over USB:** Canon PowerShot ELPH 170 IS (IXUS 170). It shows up, and
-  pictures can be downloaded from it, but it reports "No Image Capture" and refuses with
-  `gphoto2-6`. Use a box with the servo on its shutter button.
+- **Canon PowerShot ELPH 170 IS (IXUS 170):** reports "No Image Capture" and refuses with
+  `gphoto2-6` as it comes, but fires over USB with CHDK: boot from the prepared card before
+  connecting USB. See the [USB companion instructions](usb-camera/doc/README.md) for the tested
+  setup.
 - **A box comes first.** With this package installed, a box plugged in takes over from the camera
   on USB within a few seconds (since plugin 0.2.1), and the box card then shows the box.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.

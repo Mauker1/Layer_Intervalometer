@@ -8,9 +8,9 @@ the camera's events, logging each new file against that shot; outside that windo
 camera alone. Reading events all the time is where libgphoto2 crashed on the 1000D (DESIGN.md
 section 4.8). A shot comes in as a job from another thread; the asker waits a bounded time for it:
 
-- `ok`: the camera took the trigger. Never that the picture is on the card.
+- `ok`: the camera accepted the trigger, or CHDK returned the saved path.
 - `no-camera`: none was found, even when looked for at once.
-- `slow`: the camera had not taken it when the time ran out; the trigger is left to finish.
+- `slow`: the camera had not confirmed the shot by the deadline; the worker lets it finish.
 - `busy`: the shot before is still running.
 - `error-<reason>`: the camera failed; it is let go and looked for again.
 """
@@ -72,7 +72,7 @@ class CameraWorker:
         self.jobs.put(job)
         if not job.done.wait(deadline_s):
             _log.info(
-                "shot %d: the camera had not taken the trigger after %s s", shot_number, deadline_s
+                "shot %d: the camera had not confirmed the shot after %s s", shot_number, deadline_s
             )
         return job.result
 

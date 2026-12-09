@@ -132,13 +132,15 @@ off or this plugin is stopped or absent, exactly as the stock line did. Each lay
 more while it records (300 layers, about 23 minutes); the plan card says so. On any other printer
 nothing changes.
 
-**A camera on the printer's USB, with no box** (since 0.0.19, not yet tried on a printer): install
+**A camera on the printer's USB, with no box** (since 0.0.19): install
 the companion package **layer-intervalometer-usb** and plug the camera into the printer by its own
 USB cable. The companion speaks to the camera through gphoto2 and answers this plugin as a box
 does, with the output "usb", so everything on this page works the same. "Sent" for usb means the
 camera took the trigger; the picture stays on the camera's card. A box plugged in still comes
 first. Cameras gphoto2 can release are listed on the gphoto project's site; tried so far on a
-computer: Canon EOS 1000D, Nikon D3100 and D7000.
+computer: Canon EOS 1000D, Nikon D3100 and D7000. On a stock Snapmaker U1, the Canon PowerShot
+ELPH 170 IS saved photos over USB with CHDK. The [USB companion README](../../usb-camera/doc/README.md)
+gives the tested firmware and card setup.
 
 How it finds the box, and what it will never do:
 

@@ -41,7 +41,11 @@ it asks for park 0.3.1 or newer.
 
 ## 0.3.0
 
-A slow USB shot now says that confirmation is pending. The camera can still save the picture.
+- Report gphoto2 error `-6` as an unsupported shutter command. The USB setup guide now points
+  ELPH 170 IS users to the tested CHDK configuration.
+- For a slow shot, advise checking the card before retrying. A filename returned after the
+  deadline can confirm a saved JPEG while the page still counts the request as missed.
+  Page tests cover both messages.
 
 **The U1's own timelapse can be parked too.** With layer-intervalometer-park 0.3.0 and "Move the
 head out of the way for each picture" on, a print with the U1's built-in timelapse on now parks
