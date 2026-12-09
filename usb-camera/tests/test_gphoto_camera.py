@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from layer_intervalometer_usb import gphoto_camera
+from layer_intervalometer_usb import cli, gphoto_camera
 from layer_intervalometer_usb.camera import CameraError
 from pretend_gphoto import Config, GPhoto2Error, Widget, pretend_module
 
@@ -102,3 +103,49 @@ def test_a_failed_trigger_is_a_camera_error(monkeypatch: pytest.MonkeyPatch) -> 
     with pytest.raises(CameraError) as raised:
         camera.trigger()
     assert raised.value.reason == "gphoto2-110"
+
+
+def test_chdk_returns_one_captured_file_without_async_trigger(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    captures: list[int] = []
+
+    def capture(camera: Any, capture_type: int) -> SimpleNamespace:
+        captures.append(capture_type)
+        return SimpleNamespace(folder="/DCIM", name="capture.jpg")
+
+    monkeypatch.setattr(gphoto.Camera, "get_about", lambda camera: "PTP2 / CHDK driver\n")
+    monkeypatch.setattr(gphoto.Camera, "capture", capture, raising=False)
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None
+    assert camera.trigger() == "/DCIM/capture.jpg"
+    assert captures == [gphoto.GP_CAPTURE_IMAGE]
+    assert gphoto.opened[0].triggered == 0
+
+    def failed_capture(camera: Any, capture_type: int) -> None:
+        raise GPhoto2Error(-6)
+
+    monkeypatch.setattr(gphoto.Camera, "capture", failed_capture)
+    with pytest.raises(CameraError, match="gphoto2-6"):
+        camera.trigger()
+    assert gphoto.opened[0].triggered == 0
+
+
+def test_service_gives_the_camera_child_a_private_chdk_profile(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    profiles: list[Path] = []
+
+    def inspect_profile(socket_path: str, camera: Any) -> int:
+        assert camera.child_target.func is cli.serve_camera
+        profile = Path(camera.child_target.keywords["profile"])
+        profiles.append(profile)
+        assert (profile / "gphoto/settings").read_bytes() == b"ptp2=chdk=on\n"
+        return 0
+
+    monkeypatch.setattr(cli, "serve", inspect_profile)
+    monkeypatch.setattr(cli, "start_logging", lambda: None)
+    assert cli.main([]) == 0
+    assert len(profiles) == 1
+    assert not profiles[0].exists()

@@ -41,6 +41,8 @@ it asks for park 0.3.1 or newer.
 
 ## 0.3.0
 
+A slow USB shot now says that confirmation is pending. The camera can still save the picture.
+
 **The U1's own timelapse can be parked too.** With layer-intervalometer-park 0.3.0 and "Move the
 head out of the way for each picture" on, a print with the U1's built-in timelapse on now parks
 the head at every layer for the built-in camera's frame, not only on the layers your camera takes,

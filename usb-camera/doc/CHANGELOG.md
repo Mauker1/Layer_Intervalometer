@@ -5,6 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.2.1
+
+Adds USB shutter support for Canon cameras running CHDK. When a capture finishes, the
+companion logs the saved filename even if the shot took longer than the reply deadline.
+
 ## 0.2.0
 
 **In the Bespok3d store now**, beside the plugin, on the Testing channel, as a public beta: install

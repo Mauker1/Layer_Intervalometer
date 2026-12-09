@@ -9,9 +9,12 @@ import logging
 import signal
 import threading
 from collections.abc import Sequence
+from functools import partial
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import FrameType
 
-from layer_intervalometer_usb.camera_process import CameraProcess
+from layer_intervalometer_usb.camera_process import CameraProcess, serve_camera
 from layer_intervalometer_usb.line_server import (
     SOCKET_PATH,
     CompanionAlreadyRunningError,
@@ -37,9 +40,18 @@ def main(argv: Sequence[str]) -> int:
     """Serve until a signal asks us to stop."""
     arguments = build_argument_parser().parse_args(argv)
     start_logging()
-    camera = CameraProcess()
+    with TemporaryDirectory(prefix="intervalometer-gphoto-") as profile:
+        settings_dir = Path(profile) / "gphoto"
+        settings_dir.mkdir()
+        # libgphoto2 2.5.34 reads this preference when it initializes a CHDK-capable body.
+        (settings_dir / "settings").write_text("ptp2=chdk=on\n", encoding="ascii")
+        camera = CameraProcess(child_target=partial(serve_camera, profile=profile))
+        return serve(arguments.socket, camera)
+
+
+def serve(socket_path: str, camera: CameraProcess) -> int:
     try:
-        server = LineServer(arguments.socket, camera.fire)
+        server = LineServer(socket_path, camera.fire)
     except CompanionAlreadyRunningError as refusal:
         _log.info("not starting: %s", refusal)
         return 1
@@ -52,7 +64,7 @@ def main(argv: Sequence[str]) -> int:
 
     signal.signal(signal.SIGTERM, request_shutdown)
     signal.signal(signal.SIGINT, request_shutdown)
-    _log.info("%s %s listening on %s", SERVICE_NAME, SERVICE_VERSION, arguments.socket)
+    _log.info("%s %s listening on %s", SERVICE_NAME, SERVICE_VERSION, socket_path)
     try:
         server.serve_forever()
     finally:

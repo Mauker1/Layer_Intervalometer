@@ -97,6 +97,9 @@ class PretendGphotoCamera:
     def init(self) -> None:
         return None
 
+    def get_about(self) -> str:
+        return "PTP2 driver"
+
     def get_config(self) -> Config:
         return self.config
 
@@ -125,6 +128,8 @@ def pretend_module(detected: list[tuple[str, str]], config: Config | None = None
     )
     return SimpleNamespace(
         Camera=camera_class,
+        GP_CAPTURE_IMAGE=0,
+        GP_ERROR_NOT_SUPPORTED=-6,
         PortInfoList=lambda: Lookup(port for _, port in detected),
         CameraAbilitiesList=lambda: Lookup(model for model, _ in detected),
         GPhoto2Error=GPhoto2Error,

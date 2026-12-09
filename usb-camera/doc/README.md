@@ -21,6 +21,12 @@ the gphoto2 tool alone, before this package existed: Nikon D3100 and Nikon D7000
 3. Open Layer Intervalometer's page: the box card says "Box found." with the board `usb-camera`
    and the output `usb`. Press **Test shot**: the camera takes a picture.
 
+For a Canon running CHDK, boot the camera from its prepared card before connecting USB.
+The companion selects gPhoto's CHDK driver automatically. A long exposure can show as slow
+before its JPEG is saved, and that request stays in the missed count. Check the card or the companion log before trying another shot.
+
+The companion uses a private gPhoto settings profile for its camera process.
+
 A box plugged in comes first: with both, the box is the one fired.
 
 ## What it does
