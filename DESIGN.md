@@ -399,6 +399,21 @@ capture and returned its path. The companion opts into that driver using its own
 profile. Only that driver uses synchronous capture. The camera worker keeps ownership of a
 slow capture after the reply deadline and logs the returned file without polling for events.
 
+**From his logs (read 2026-12-09; written as usb 0.2.1 and plugin 0.3.4, not yet on a printer):**
+his request-to-file times were 4.5 to 6 s through CHDK, against 1.5 s in the companion and 5 s in
+the plugin, so every saved picture was counted `slow`, then missed. The companion now waits 8 s and
+the plugin 9 s for it (a box still 5 s). Every `double free or corruption (out)`, exit code -6, came
+on the first shot after the camera had left USB and come back: its battery flat (the Benchy), or
+switched off and on (twice); `dmesg` gave the same camera a new device number each time (5 to 19),
+and gphoto2's port carries it (`usb:<bus>,<device>`). The worker kept the handle opened on the old
+port, and the CHDK driver crashed on it. Now, before each shot, the worker compares the camera's
+port with gphoto2's detection (which lists USB devices and never talks to the camera) and, when it
+has changed or gone, opens the camera again and keeps the old handle untouched, never closed: a
+call through it is what crashed. Also read: the ELPH answers `gphoto2-6` when started without
+CHDK (05:18 in his log: the "kept on the card" line of the ordinary driver, then two `gphoto2-6`).
+*To measure:* a test shot, the camera switched off and on, another test shot: no crash, both
+saved and both `ok`; a print with the park wait at 6 s: every picture counted as sent.
+
 Measured on the Mac on 2026-11-29 (check 9): three bodies, Canon EOS 1000D, Nikon D3100 and
 Nikon D7000, release over USB through gphoto2 with the picture kept on the card, and the D7000
 reports the new file and the shots left on the card as events. So this output can say "taken",

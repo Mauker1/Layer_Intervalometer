@@ -644,7 +644,7 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
 | Camera | Nikon D7000 | cable, infrared to 3.8 m, USB (computer) |
 | Camera | Nikon D3100 | cable, USB (computer) |
 | Camera | Canon EOS 1000D (Rebel XS) | cable, USB (computer and U1) |
-| Camera | Canon PowerShot ELPH 170 IS (IXUS 170) | **not over USB**: no remote capture (a tester's, on a computer and a U1); use the servo |
+| Camera | Canon PowerShot ELPH 170 IS (IXUS 170) | over USB **with CHDK** (CHDK 1.7.0, firmware 1.00A; a tester's, on a U1, USB companion 0.2.1); without CHDK it reports no remote capture, so a box with the servo |
 | Phone | Samsung Galaxy S23 Ultra, iPhone | Bluetooth shutter |
 
 Tried a camera or a printer not listed here? Results, good or bad, are always welcome as an issue on the project's GitHub page.

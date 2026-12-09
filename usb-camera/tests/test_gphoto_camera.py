@@ -181,3 +181,31 @@ def test_driver_probe_failure_survives_close_failure(monkeypatch: pytest.MonkeyP
         gphoto_camera.open_first_usb_camera()
     assert raised.value.reason == "gphoto2-110"
     assert closed == gphoto.opened
+
+
+def test_a_camera_is_still_there_only_on_the_port_it_was_opened_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Switched off and on, a camera comes back with a new device number in its port (`dmesg` on a
+    # tester's U1, 2026-12-09: 5, 6, 7 ... 19 for the same camera).
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None and camera.still_there()
+    gphoto.Camera.detected = [("Canon EOS 40D", "usb:001,006")]
+    assert not camera.still_there()
+    gphoto.Camera.detected = []
+    assert not camera.still_there()
+
+
+def test_a_detection_that_fails_does_not_call_the_camera_gone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None
+
+    def failing_detection(cls: Any) -> Any:
+        raise GPhoto2Error(-7)
+
+    monkeypatch.setattr(gphoto.Camera, "autodetect", classmethod(failing_detection))
+    assert camera.still_there()

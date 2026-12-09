@@ -5,6 +5,21 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.3.4
+
+**A camera on USB running CHDK counts its pictures as sent.** With layer-intervalometer-usb 0.2.1
+(contributed by Cameron Condry), a Canon compact running CHDK fires over USB, and the companion
+answers once the camera has saved the picture: 4.5 to 6 s on a tester's PowerShot ELPH 170 IS. The
+plugin waited 5 s for any answer and the companion 1.5 s, so every saved picture was counted as
+missed ("0 sent" on a print with 29 pictures on the card). The plugin now gives the companion 9 s;
+a box is still given 5 s. While the plugin waits, it does not read the print, but such a camera
+can take no other picture meanwhile, and the park macro keeps parking on its own.
+
+- `gphoto2-6` now says the camera needs a box, or CHDK on a Canon compact. The same message from a
+  camera that has CHDK means it was started without it: start it from its CHDK card.
+- A slow shot says to check the camera's card before trying again: a picture saved after the
+  wait still counts as missed, though it is on the card.
+
 ## 0.3.3
 
 **Parked pictures work with mainline OrcaSlicer too, with the same slicer line.** Slicers call
@@ -40,12 +55,6 @@ together. The plan card's cost is now about 3.5 s a layer, so about 18 minutes o
 it asks for park 0.3.1 or newer.
 
 ## 0.3.0
-
-- Report gphoto2 error `-6` as an unsupported shutter command. The USB setup guide now points
-  ELPH 170 IS users to the tested CHDK configuration.
-- For a slow shot, advise checking the card before retrying. A filename returned after the
-  deadline can confirm a saved JPEG while the page still counts the request as missed.
-  Page tests cover both messages.
 
 **The U1's own timelapse can be parked too.** With layer-intervalometer-park 0.3.0 and "Move the
 head out of the way for each picture" on, a print with the U1's built-in timelapse on now parks

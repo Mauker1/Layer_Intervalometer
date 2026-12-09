@@ -8,6 +8,10 @@ the camera's events, logging each new file against that shot; outside that windo
 camera alone. Reading events all the time is where libgphoto2 crashed on the 1000D (DESIGN.md
 section 4.8). A shot comes in as a job from another thread; the asker waits a bounded time for it:
 
+Before each shot the worker checks that the camera is still on the USB port it was opened on. A
+camera that left and came back is opened again, and the old handle is kept, never closed nor used
+again: with the CHDK driver a call through it crashed the process (`gphoto_camera.py`).
+
 - `ok`: the camera accepted the trigger, or CHDK returned the saved path.
 - `no-camera`: none was found, even when looked for at once.
 - `slow`: the camera had not confirmed the shot by the deadline; the worker lets it finish.
@@ -32,8 +36,11 @@ LOOK_INTERVAL_S = 5.0
 EVENT_WINDOW_S = 5.0
 EVENT_WAIT_MS = 200
 JOB_WAIT_S = 0.1
-# The plugin waits 2 s for a `fired` line; this leaves it the margin.
-FIRE_ANSWER_DEADLINE_S = 1.5
+# A CHDK capture answers once the picture is saved: 4.5 to 6 s on a tester's ELPH 170 IS
+# (2026-12-09), so a shorter wait answered `slow` for every saved picture. A camera that takes the
+# trigger answers at once; only a slow one waits this long. The plugin waits 9 s for the companion
+# (plugin 0.3.4, `box_shot.py`), which leaves it the margin.
+FIRE_ANSWER_DEADLINE_S = 8.0
 
 SHOT_OK = "ok"
 NO_CAMERA = "no-camera"
@@ -54,6 +61,8 @@ class CameraWorker:
     def __init__(self, open_camera: OpenCamera) -> None:
         self.open_camera = open_camera
         self.camera: Camera | None = None
+        # Handles of cameras that left USB: kept so that nothing ever closes or frees them.
+        self.cameras_gone: list[Camera] = []
         self.last_look = -LOOK_INTERVAL_S
         self.last_shot: int | None = None
         self.events_until = 0.0
@@ -107,6 +116,8 @@ class CameraWorker:
                 self.shot_running = False
 
     def fire_now(self, shot_number: int) -> str:
+        if self.camera is not None and not self.camera.still_there():
+            self.leave_camera_gone()
         if self.camera is None:
             self.look_now()
         camera = self.camera
@@ -152,6 +163,14 @@ class CameraWorker:
             return
         if new_file is not None:
             _log.info("shot %s: %s is on the camera", self.last_shot, new_file)
+
+    def leave_camera_gone(self) -> None:
+        """Forget a camera that left USB since it was opened, without touching its handle."""
+        if self.camera is None:
+            return
+        self.cameras_gone.append(self.camera)
+        self.camera = None
+        _log.info("camera let go: it left USB since it was opened (handle left untouched)")
 
     def drop_camera(self, why: str) -> None:
         if self.camera is None:

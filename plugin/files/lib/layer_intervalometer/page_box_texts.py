@@ -10,8 +10,9 @@ Since box firmware 0.5.0 an output may be one infrared code (`infrared:canon`), 
 `outputLabel`, and an output the box lacks answers `not-on-this-board`.
 
 Since 0.2.1 an error is worded by what hit it: on the `usb` output that is the camera, through
-gphoto2, not a box. `gphoto2-6`, gphoto2's "unsupported operation", describes the shutter command
-the current driver rejected. A CHDK-capable camera may accept another capture method.
+gphoto2, not a box. `gphoto2-6`, gphoto2's "unsupported operation", is a camera that will not take
+a picture when asked over USB as it is: it needs a box, or, on many Canon compacts, CHDK (since
+0.3.4; a tester's ELPH 170 IS gives it when started without CHDK).
 """
 
 from __future__ import annotations
@@ -56,7 +57,8 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     return whoFailed + " hit an error firing it (" + error + ")";
   }
   var errorText = {
-    "gphoto2-6": "this USB shutter command is unsupported (gphoto2-6)"
+    "gphoto2-6": "this camera does not take a picture when asked over USB (gphoto2-6): "
+      + "it needs a box, or CHDK on a Canon compact"
   };
   var outputResultText = {
     "ok": "sent",

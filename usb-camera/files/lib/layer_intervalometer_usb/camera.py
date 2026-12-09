@@ -26,6 +26,9 @@ class Camera(Protocol):
     def trigger(self) -> str | None:
         """Return the saved path for synchronous capture, or None for an accepted trigger."""
 
+    def still_there(self) -> bool:
+        """Whether the camera is still on the USB port it was opened on. Never talks to it."""
+
     def next_file_added(self, timeout_ms: int) -> str | None:
         """Wait up to `timeout_ms` for an event; the new file's path if it was one, else None."""
 

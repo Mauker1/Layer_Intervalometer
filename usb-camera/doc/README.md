@@ -22,9 +22,14 @@ the gphoto2 tool alone, before this package existed: Nikon D3100 and Nikon D7000
    and the output `usb`. Press **Test shot**: the camera takes a picture.
 
 For the ELPH 170 IS setup above, boot the camera from its prepared CHDK card before connecting USB.
-The companion enables the CHDK driver through its own gPhoto settings profile. If the driver
-returns the filename after the reply deadline, the shot stays in the missed count even though
-the JPEG was saved. Check the card or companion log before trying another shot.
+The companion enables the CHDK driver through its own gPhoto settings profile. Through CHDK the
+camera answers once the picture is saved, about 4.5 to 6 s, and the companion waits up to 8 s for
+it (Layer Intervalometer 0.3.4 or newer waits 9 s), so the picture counts as sent. A picture saved
+later still counts as missed, though it is on the card: the companion's log names each file. If
+the page says `gphoto2-6`, the camera was started without CHDK: start it from its CHDK card.
+
+If the camera is switched off and on, or unplugged and plugged in again, the companion notices
+before the next shot and opens it again.
 
 A box plugged in comes first: with both, the box is the one fired.
 

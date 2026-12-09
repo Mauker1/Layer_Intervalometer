@@ -16,8 +16,15 @@ class PretendCamera:
         self.triggers = 0
         self.files_to_add: list[str] = []
         self.closed = False
+        self.on_its_port = True
+        self.used_after_it_left = False
+
+    def still_there(self) -> bool:
+        return self.on_its_port
 
     def trigger(self) -> str | None:
+        if not self.on_its_port:
+            self.used_after_it_left = True
         time.sleep(self.trigger_takes_s)
         if self.trigger_fails_with is not None:
             raise CameraError(self.trigger_fails_with)
@@ -31,4 +38,6 @@ class PretendCamera:
         return None
 
     def close(self) -> None:
+        if not self.on_its_port:
+            self.used_after_it_left = True
         self.closed = True

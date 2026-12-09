@@ -9,6 +9,13 @@ cameras, the first listed.
 On opening, `capturetarget` is set to the memory card where the camera has it (the Canons), so the
 pictures stay on the card as they did on the Mac (check 9). Nothing else on the camera is changed.
 
+A camera that leaves USB and comes back (switched off and on, its battery flat, unplugged) gets a
+new port, `usb:<bus>,<device>` with a new device number. A handle opened on the old port is dead,
+and with the CHDK driver the next call through it crashed the process (`double free or
+corruption`, a tester's ELPH 170 IS, 2026-12-09). So before each shot the worker asks whether the
+camera is still on its port: gphoto2's own detection, which lists the USB devices and never talks
+to the camera (`still_there`).
+
 gphoto2 is imported when a camera is first looked for, not when this module is, so the rest of the
 companion loads and is tested on a machine without it. Its errors carry a negative number, which
 becomes the reason word `gphoto2-<number>`.
@@ -46,7 +53,7 @@ def open_first_usb_camera() -> Camera | None:
             chdk = uses_chdk_driver(gphoto, camera)
             if not chdk:
                 keep_pictures_on_card(gphoto, camera)
-            return GphotoCamera(gphoto, camera, model, chdk)
+            return GphotoCamera(gphoto, camera, model, chdk, port)
         except gphoto.GPhoto2Error:
             close_camera(gphoto, camera)
             raise
@@ -114,11 +121,20 @@ def close_camera(gphoto: Any, camera: Any) -> None:
 class GphotoCamera:
     """One camera opened through gphoto2."""
 
-    def __init__(self, gphoto: Any, camera: Any, model: str, chdk: bool) -> None:
+    def __init__(self, gphoto: Any, camera: Any, model: str, chdk: bool, port: str) -> None:
         self.gphoto = gphoto
         self.camera = camera
         self.model = model
         self.chdk = chdk
+        self.port = port
+
+    def still_there(self) -> bool:
+        """Still listed on the port it was opened on. A detection that fails proves nothing."""
+        try:
+            detected = listed_cameras(self.gphoto.Camera.autodetect())
+        except self.gphoto.GPhoto2Error:
+            return True
+        return any(port == self.port for _, port in detected)
 
     def trigger(self) -> str | None:
         try:

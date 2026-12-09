@@ -180,3 +180,25 @@ def test_synchronous_capture_ends_the_event_window(monkeypatch: pytest.MonkeyPat
     assert worker.fire_now(2) == "ok"
     worker.read_events()
     assert camera.event_reads == 0
+
+
+def test_a_camera_that_left_usb_and_came_back_is_opened_again_and_its_old_handle_left_alone() -> (
+    None
+):
+    # A tester's ELPH 170 IS (2026-12-09): each first shot after the camera was switched off and on
+    # crashed the process through the old handle. Now the shot goes to the camera opened again.
+    before = PretendCamera()
+    after = PretendCamera()
+    cameras = iter([before, after])
+    camera_worker = CameraWorker(lambda: next(cameras))
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(1, deadline_s=1.0) == "ok"
+        before.on_its_port = False
+        assert camera_worker.fire(2, deadline_s=1.0) == "ok"
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+    assert (before.triggers, after.triggers) == (1, 1)
+    assert not before.used_after_it_left
+    assert not before.closed

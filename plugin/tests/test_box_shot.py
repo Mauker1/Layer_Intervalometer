@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 import pytest
 from box_on_a_pty import BoxOnAPty
+from layer_intervalometer import box_shot
 from layer_intervalometer.box_shot import (
     SHOT_FIRED,
     SHOT_NOT_ANSWERED,
@@ -17,6 +18,7 @@ from layer_intervalometer.box_shot import (
     output_results_in,
 )
 from layer_intervalometer.serial_line import SerialLine
+from layer_intervalometer.socket_line import SocketLine
 
 QUICK_REPLY_TIMEOUT_S = 0.3
 
@@ -133,3 +135,12 @@ def test_a_choice_goes_on_the_fire_line_in_its_order() -> None:
 def test_no_choice_is_fire_and_the_number_alone() -> None:
     assert fire_line(5, None) == "fire 5"
     assert fire_line(5, ["bluetooth"]) == "fire 5 bluetooth"
+
+
+def test_the_usb_camera_companion_is_given_longer_to_answer_than_a_box() -> None:
+    # Through CHDK the companion answers once the picture is saved: up to about 6 s (0.3.4).
+    companion_line = SocketLine.__new__(SocketLine)
+    serial_line = SerialLine.__new__(SerialLine)
+    assert box_shot.reply_timeout_for(companion_line) == box_shot.COMPANION_FIRE_REPLY_TIMEOUT_S
+    assert box_shot.reply_timeout_for(serial_line) == box_shot.FIRE_REPLY_TIMEOUT_S
+    assert box_shot.COMPANION_FIRE_REPLY_TIMEOUT_S > 8.0

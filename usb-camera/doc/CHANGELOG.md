@@ -15,6 +15,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Preserve the driver setup error if closing the camera also fails. Regression tests cover
   that failure, native trigger fallback, private settings, and late file confirmation.
 
+The changes above are Cameron Condry's (PR #1). Added before the release, from his logs:
+
+- **A camera that left USB and came back is opened again before the next shot.** Switched off and
+  on, its battery flat or unplugged, a camera comes back on a new USB port, and the next shot went
+  through the old, dead connection: with CHDK that crashed the camera process (`double free or
+  corruption`), so the first picture after each reconnect was lost. The companion now checks,
+  before each shot, that the camera is still on the port it was opened on (gphoto2's detection,
+  which never talks to the camera), and opens it again if not, leaving the old connection alone.
+- **The companion waits up to 8 s for the camera to confirm a shot** (was 1.5 s), so a CHDK
+  picture, confirmed once saved, counts as sent. Layer Intervalometer 0.3.4 waits 9 s for it. A
+  camera that takes the trigger at once answers at once, as before.
+
 ## 0.2.0
 
 **In the Bespok3d store now**, beside the plugin, on the Testing channel, as a public beta: install

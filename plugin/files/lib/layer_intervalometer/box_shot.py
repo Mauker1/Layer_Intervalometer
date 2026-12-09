@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 
 from layer_intervalometer.descriptor_line import DescriptorLine
+from layer_intervalometer.socket_line import SocketLine
 
 FIRE_REQUEST = "fire"
 FIRED_ANSWER = "fired"
@@ -37,6 +38,12 @@ SHOT_NOT_ANSWERED = "no-answer"
 # four infrared codes with their pauses (about 0.8 s), some 2.3 s; 2.0 s was set for the S3's
 # 60 ms key press and would let such a box go (0.0.26). A box that does not answer is let go later.
 FIRE_REPLY_TIMEOUT_S = 5.0
+# The USB camera companion answers once its camera has confirmed the shot. Through CHDK that is
+# once the picture is saved, 4.5 to 6 s on a tester's ELPH 170 IS (2026-12-09), and the companion
+# waits up to 8 s (usb 0.2.1); this leaves it the margin (0.3.4). The shot waits on the thread
+# that follows the print, but such a camera can take no other picture meanwhile, and a macro that
+# arms itself keeps parking (`parked_shots.py`).
+COMPANION_FIRE_REPLY_TIMEOUT_S = 9.0
 
 
 @dataclass(frozen=True)
@@ -73,19 +80,27 @@ def fire_line(shot_number: int, chosen: list[str] | None) -> str:
     return f"{FIRE_REQUEST} {shot_number} {OUTPUT_SEPARATOR.join(chosen)}"
 
 
+def reply_timeout_for(line: DescriptorLine) -> float:
+    """How long to wait for the answer: longer for the USB camera companion than for a box."""
+    if isinstance(line, SocketLine):
+        return COMPANION_FIRE_REPLY_TIMEOUT_S
+    return FIRE_REPLY_TIMEOUT_S
+
+
 def fire(
     line: DescriptorLine,
     shot_number: int,
     chosen: list[str] | None = None,
-    reply_timeout_s: float = FIRE_REPLY_TIMEOUT_S,
+    reply_timeout_s: float | None = None,
 ) -> ShotResult:
     """Ask the box to fire once, and wait a bounded time for its answer to this shot.
 
     Never raises for a port that fails: a port that will not take the line or closes under it is
     a shot nobody answered, with the error as the detail.
     """
+    timeout_s = reply_timeout_for(line) if reply_timeout_s is None else reply_timeout_s
     try:
-        return exchange(line, fire_line(shot_number, chosen), shot_number, reply_timeout_s)
+        return exchange(line, fire_line(shot_number, chosen), shot_number, timeout_s)
     except OSError as line_error:
         return ShotResult(SHOT_NOT_ANSWERED, shot_number, unexpected_lines=(str(line_error),))
 
