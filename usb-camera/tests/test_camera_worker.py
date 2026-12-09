@@ -166,7 +166,17 @@ def test_late_capture_logs_its_file_once_without_event_polling(
         finish_capture.set()
         worker.stop()
         thread.join(timeout=2)
-    worker.read_events()
     assert camera.triggers == 1
     assert camera.event_reads == 0
-    assert "shot 5: /DCIM/capture.jpg is on the camera" in caplog.messages
+    assert caplog.messages.count("shot 5: /DCIM/capture.jpg is on the camera") == 1
+    assert "shot 5: the camera had not confirmed the shot after 0.05 s" in caplog.messages
+
+
+def test_synchronous_capture_ends_the_event_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    camera = CountingCamera()
+    worker = CameraWorker(lambda: camera)
+    assert worker.fire_now(1) == "ok"
+    monkeypatch.setattr(camera, "trigger", lambda: "/DCIM/capture.jpg")
+    assert worker.fire_now(2) == "ok"
+    worker.read_events()
+    assert camera.event_reads == 0

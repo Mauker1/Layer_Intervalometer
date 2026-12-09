@@ -341,12 +341,13 @@ board.
 - Install **layer-intervalometer-usb** and plug the camera into the printer by its own USB cable.
   The box card then shows the board `usb-camera` and the output `usb`.
 - It drives the camera through `gphoto2`, which knows a long list of cameras. Pictures stay on the camera's card.
-- **Set the lens to manual focus**, and check the card's write lock is off.
-- **Not every camera can be fired over USB.** Many compacts show up but refuse to take a picture
-  when asked; the page then says the camera does not take a picture when asked over USB. Such a
-  camera needs a box (cable, infrared or a servo on its shutter button). To check a camera on a
-  computer with gphoto2 installed: `gphoto2 --auto-detect`, then `gphoto2 --abilities`, and read
-  its "Capture choices".
+- **Set the lens to manual focus** if the camera supports it.
+- For a camera using an ordinary SD card, check that the write lock is off.
+- **Canon PowerShot ELPH 170 IS with CHDK:** boot from the prepared card before connecting USB.
+  See the [USB companion instructions](usb-camera/doc/README.md) for the tested setup.
+- **Not every camera can be fired over USB.** A camera can be detected yet reject the shutter
+  command. To check a camera on a computer with gphoto2 installed, run `gphoto2 --auto-detect`,
+  then `gphoto2 --abilities`, and look under "Capture choices".
 - **A box comes first.** With this package installed, a box plugged in takes over from the camera
   on USB within a few seconds (since plugin 0.2.1), and the box card then shows the box.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.

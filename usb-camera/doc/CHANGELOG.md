@@ -7,8 +7,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 ## 0.2.1
 
-Adds USB shutter support for Canon cameras running CHDK. When a capture finishes, the
-companion logs the saved filename even if the shot took longer than the reply deadline.
+- Enable the CHDK driver in a private gPhoto profile and use synchronous capture when that
+  driver is active. Verified on a Canon PowerShot ELPH 170 IS. Other drivers keep the existing
+  shutter trigger, including when the driver-information query returns "unsupported".
+- Log the returned filename once, including after a slow reply, without polling for a file event
+  or firing again. The timeout log now says the camera has yet to confirm the shot.
+- Preserve the driver setup error if closing the camera also fails. Regression tests cover
+  that failure, native trigger fallback, private settings, and late file confirmation.
 
 ## 0.2.0
 

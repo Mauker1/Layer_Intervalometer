@@ -149,3 +149,35 @@ def test_service_gives_the_camera_child_a_private_chdk_profile(
     assert cli.main([]) == 0
     assert len(profiles) == 1
     assert not profiles[0].exists()
+
+
+def test_unsupported_driver_info_keeps_the_native_trigger(monkeypatch: pytest.MonkeyPatch) -> None:
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+
+    def unsupported(camera: Any) -> None:
+        raise GPhoto2Error(gphoto.GP_ERROR_NOT_SUPPORTED)
+
+    monkeypatch.setattr(gphoto.Camera, "get_about", unsupported)
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None
+    assert camera.trigger() is None
+    assert gphoto.opened[0].triggered == 1
+
+
+def test_driver_probe_failure_survives_close_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    closed = []
+
+    def failed_probe(camera: Any) -> None:
+        raise GPhoto2Error(-110)
+
+    def failed_close(camera: Any) -> None:
+        closed.append(camera)
+        raise GPhoto2Error(-53)
+
+    monkeypatch.setattr(gphoto.Camera, "get_about", failed_probe)
+    monkeypatch.setattr(gphoto.Camera, "exit", failed_close)
+    with pytest.raises(CameraError) as raised:
+        gphoto_camera.open_first_usb_camera()
+    assert raised.value.reason == "gphoto2-110"
+    assert closed == gphoto.opened

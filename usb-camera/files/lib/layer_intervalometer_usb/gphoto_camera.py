@@ -48,7 +48,7 @@ def open_first_usb_camera() -> Camera | None:
                 keep_pictures_on_card(gphoto, camera)
             return GphotoCamera(gphoto, camera, model, chdk)
         except gphoto.GPhoto2Error:
-            camera.exit()
+            close_camera(gphoto, camera)
             raise
     except gphoto.GPhoto2Error as open_error:
         raise CameraError(reason_of(open_error)) from open_error
@@ -104,6 +104,13 @@ def reason_of(gphoto_error: Any) -> str:
     return f"gphoto2{gphoto_error.code}"
 
 
+def close_camera(gphoto: Any, camera: Any) -> None:
+    try:
+        camera.exit()
+    except gphoto.GPhoto2Error as exit_error:
+        _log.info("letting the camera go failed: %s", reason_of(exit_error))
+
+
 class GphotoCamera:
     """One camera opened through gphoto2."""
 
@@ -133,7 +140,4 @@ class GphotoCamera:
         return f"{event_detail.folder}/{event_detail.name}"
 
     def close(self) -> None:
-        try:
-            self.camera.exit()
-        except self.gphoto.GPhoto2Error as exit_error:
-            _log.info("letting the camera go failed: %s", reason_of(exit_error))
+        close_camera(self.gphoto, self.camera)
