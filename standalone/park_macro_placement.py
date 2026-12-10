@@ -22,6 +22,9 @@ from install_layout import PRINTER_CFG_NAME, InstallLayout, followed, on_disk
 MACRO_FILE_NAME = "layer-intervalometer-park.cfg"
 MACRO_SOURCE = PurePosixPath("park") / MACRO_FILE_NAME
 INCLUDE_LINE = f"[include {MACRO_FILE_NAME}]"
+# Bespok3d's own copy of the park package. Where it is, the macro is Bespok3d's: the installer
+# neither places a second one nor, on uninstall, takes Bespok3d's away (his call, 2026-12-10).
+BESPOK3D_PARK = PurePosixPath("/userdata/bespok3d/usr/local/plugins/layer-intervalometer-park")
 SAVE_CONFIG_MARK = "#*# <---------------------- SAVE_CONFIG"
 
 
@@ -93,6 +96,10 @@ def remove_park_macro(root: Path, layout: InstallLayout) -> bool:
         return any(includes_changed)
     target.unlink()
     return True
+
+
+def bespok3d_has_park(root: Path) -> bool:
+    return on_disk(root, BESPOK3D_PARK).exists()
 
 
 def park_macro_is_placed(root: Path, layout: InstallLayout) -> bool:

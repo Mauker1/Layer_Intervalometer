@@ -17,7 +17,8 @@ changed (`park_macro_placement.py`, `klipper_restart.py`).
 
 Since 0.4.2 the USB camera companion comes along too when the person says yes, on a U1 (his calls
 of 2026-12-09 and 2026-12-10; `companion_placement.py`): whether it can go on this printer is
-settled before anything changes, and it is placed and started after the plugin.
+settled before anything changes, and it is placed and started after the plugin. The park macro
+is left out the same way where Bespok3d has its own copy of it (his call, 2026-12-10).
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ from klipper_restart import refuse_while_printing, restart_klipper
 from moonraker_services import add_service_name
 from nginx_include import add_include
 from nginx_site import moonraker_site, require_apiserver_upstream
-from park_macro_placement import MACRO_SOURCE, place_park_macro
+from park_macro_placement import MACRO_SOURCE, bespok3d_has_park, place_park_macro
 from refusal import InstallRefusedError
 from service_command import plugin_version, read_manifest, service_command
 from service_control import install_boot_file, start_service, stop_service
@@ -139,6 +140,9 @@ def announce_to_moonraker(request: InstallRequest, layout: InstallLayout) -> Non
 def park_chosen(request: InstallRequest, layout: InstallLayout) -> bool:
     """Whether to place the park macro. Every refusal comes before anything has changed."""
     if not (request.source_root / MACRO_SOURCE).is_file():
+        return False
+    if bespok3d_has_park(request.root):
+        request.report("The park macro was not installed: Bespok3d has it installed already.")
         return False
     if not request.approve_park():
         request.report(

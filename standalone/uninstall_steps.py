@@ -21,7 +21,7 @@ from install_layout import SERVICE_NAME, SNAPMAKER_U1, InstallLayout, detect_lay
 from klipper_restart import refuse_while_printing, restart_klipper
 from moonraker_services import remove_service_name
 from nginx_include import remove_include
-from park_macro_placement import park_macro_is_placed, remove_park_macro
+from park_macro_placement import bespok3d_has_park, park_macro_is_placed, remove_park_macro
 from service_control import remove_boot_file, stop_service
 from system_commands import CommandRunner
 
@@ -40,7 +40,7 @@ def uninstall(request: UninstallRequest) -> None:
     if not is_installed(root, layout):
         request.report("Layer Intervalometer is not installed here; nothing was changed.")
         return
-    with_park = park_macro_is_placed(root, layout)
+    with_park = park_macro_is_placed(root, layout) and not bespok3d_has_park(root)
     if with_park:
         refuse_while_printing(runner, "removing the park macro")
     stop_service(root, layout, runner)
@@ -56,6 +56,8 @@ def uninstall(request: UninstallRequest) -> None:
     if with_park and remove_park_macro(root, layout):
         request.report("The park macro is removed from printer.cfg.")
         request.report(restart_klipper(runner))
+    if bespok3d_has_park(root):
+        request.report("The park macro is Bespok3d's, so it is left in place.")
     request.report("Layer Intervalometer is uninstalled.")
     if layout.printer_kind == SNAPMAKER_U1:
         request.report("The U1's write layer and its kept Wi-Fi are left as they are.")

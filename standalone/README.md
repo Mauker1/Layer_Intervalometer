@@ -58,7 +58,8 @@ root (on a Pi, your own user with `sudo`). In the commands below, replace `<vers
    mode is off), and restarts Klipper once to load it. It refuses, before changing anything,
    while a print is running. `--park` or `--no-park` answer the question unasked. Parking also
    needs one line in your slicer's Timelapse G-code, `LI_PARK_SHOT LAYER={layer_num}`; the
-   plugin's page says so.
+   plugin's page says so. Where Bespok3d has the park macro installed (since 0.4.2), the question
+   is not asked: that copy is used, and the uninstaller leaves it in place too.
 
 5. **The USB camera companion** (since 0.4.2, on a U1). The installer then asks whether to add
    the companion, which fires a camera plugged into the printer's USB, with no box or beside one.

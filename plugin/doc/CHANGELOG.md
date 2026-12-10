@@ -33,7 +33,9 @@ internet), and starts it at boot beside the plugin; the uninstaller removes it. 
 go, it is left out with the reason and the rest installs: a Python other than 3.11 on 64-bit ARM,
 or, for now, a printer other than a U1, where the service would need a udev rule to open a USB
 camera. Every package of the repo is now checked against the tarball by a test, so none can be
-left out of the standalone install again without anyone noticing.
+left out of the standalone install again without anyone noticing. Where Bespok3d has the park
+macro installed, the standalone install now leaves its own out and uses Bespok3d's, and its
+uninstall leaves Bespok3d's in place.
 
 ## 0.4.1
 

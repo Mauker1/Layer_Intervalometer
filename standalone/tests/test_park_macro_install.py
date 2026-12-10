@@ -162,6 +162,39 @@ def test_the_uninstall_waits_for_a_print_to_end_before_it_changes_anything(
     assert u1_run.runner.commands == [STATE_COMMAND]
 
 
+def bespok3d_installs_its_park(root: Path) -> None:
+    on_printer(root, "/userdata/bespok3d/usr/local/plugins/layer-intervalometer-park").mkdir(
+        parents=True
+    )
+
+
+def test_bespok3ds_park_leaves_the_macro_out_unasked(u1_run: PrinterRun) -> None:
+    # His call, 2026-12-10: a second copy beside Bespok3d's is never placed.
+    bespok3d_installs_its_park(u1_run.root)
+    u1_run.approve_park = True
+
+    u1_run.install()
+
+    assert on_printer(u1_run.root, U1_PRINTER_CFG).read_text() == PRINTER_CFG
+    assert RESTART_COMMAND not in u1_run.runner.commands
+    assert "The park macro was not installed: Bespok3d has it installed already." in (
+        u1_run.reports
+    )
+
+
+def test_the_uninstall_leaves_bespok3ds_park_alone(u1_run: PrinterRun) -> None:
+    u1_run.install()
+    bespok3d_installs_its_park(u1_run.root)
+    u1_run.runner.commands.clear()
+
+    u1_run.uninstall()
+
+    assert INCLUDE_LINE in on_printer(u1_run.root, U1_PRINTER_CFG).read_text()
+    assert STATE_COMMAND not in u1_run.runner.commands
+    assert RESTART_COMMAND not in u1_run.runner.commands
+    assert "The park macro is Bespok3d's, so it is left in place." in u1_run.reports
+
+
 def test_on_a_klipper_host_the_macro_goes_beside_its_printer_cfg(tmp_path: Path) -> None:
     root = tmp_path / "printer"
     runner = pretend_klipper_host(root)
