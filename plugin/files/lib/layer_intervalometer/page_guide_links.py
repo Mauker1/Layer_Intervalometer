@@ -16,7 +16,8 @@ GUIDE_LINKS_SCRIPT = """  var GUIDE_TITLES = {
     "first-setup": "First setup", "cable": "Shutter cable", "infrared": "Infrared",
     "servo": "Servo", "phone": "Phone over Bluetooth", "layer-numbers": "Layer numbers",
     "before-each-print": "Before each print", "missed-shots": "When shots are missed",
-    "usb": "Camera on USB"
+    "usb": "Camera on USB", "parking": "Parked pictures",
+    "builtin-timelapse": "The U1's own timelapse"
   };
   var OUTPUT_GUIDES = {
     "bluetooth": "phone", "cable": "cable", "infrared": "infrared", "servo": "servo",

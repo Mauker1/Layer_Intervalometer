@@ -647,21 +647,12 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
 
 ## 12. Tested hardware
 
-| Kind | What | Result |
-| --- | --- | --- |
-| Printer | Snapmaker U1 with Bespok3d | prints by layer, by time, parked, the timer, all outputs |
-| Printer | Snapmaker U1, stock firmware | standalone install, at boot, uninstall |
-| Printer | Ender 2 Pro, Klipper and Mainsail on a Raspberry Pi 4 | standalone install, parked prints, uninstall |
-| Box | XIAO ESP32-C3 on the carrier board (perfboard) | cable, infrared, button, servo, status light, Bluetooth |
-| Box | XIAO ESP32-C3 on a commercial trigger shield | cable |
-| Box | ESP32-S3 dev board, ESP32-C5 dev board | Bluetooth |
-| Camera | Nikon D7000 | cable, infrared to 3.8 m, USB (computer) |
-| Camera | Nikon D3100 | cable, USB (computer) |
-| Camera | Canon EOS 1000D (Rebel XS) | cable, USB (computer and U1) |
-| Camera | Canon PowerShot ELPH 170 IS (IXUS 170) | over USB **with CHDK** (CHDK 1.7.0, firmware 1.00A; a tester's, on a U1, USB companion 0.2.1); without CHDK it reports no remote capture, so a box with the servo |
-| Phone | Samsung Galaxy S23 Ultra, iPhone | Bluetooth shutter |
+Every camera, phone, printer, slicer and box tried so far, and how each one fired, is in
+**[TESTED_HARDWARE.md](TESTED_HARDWARE.md)**: cameras with a column for each way of firing, then
+phones, printers, slicers and boxes.
 
-Tried a camera or a printer not listed here? Results, good or bad, are always welcome as an issue on the project's GitHub page.
+Tried a camera or a printer not listed there? Results, good or bad, are always welcome as an issue
+on the project's GitHub page, or as a pull request that adds a row.
 
 ## 13. Support the project
 

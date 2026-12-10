@@ -1,0 +1,61 @@
+# Tested hardware
+
+Every camera, phone, printer, slicer and box Layer Intervalometer has been tried with so far, and
+how each one fired. **Yes** means it was tried and worked, **no** that it was tried and did not,
+and **not tried** that nobody has tried it yet. Each result was seen once, on the hardware named,
+so a "yes" is a good sign for a similar body, not a promise.
+
+"Sent" means something different for each way of firing: only a camera on USB through CHDK
+confirms that the picture was saved ([GUIDE section 8](GUIDE.md#8-use-it)).
+
+Tried something not listed here, or got a different result? Tell us, good or bad, as an
+[issue](https://github.com/Mauker1/Layer_Intervalometer/issues) or a pull request that adds a row.
+
+## Cameras
+
+| Camera | Shutter cable | Infrared | Servo | Camera on USB | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Nikon D7000 | yes | yes, Nikon's code, up to 3.8 m, front or rear receiver | not tried | yes, on a computer and on a U1 | On autofocus it can hold a shot for up to a minute: use manual focus. Its remote mode times out (setting c5). |
+| Nikon D3100 | yes (the Christmas tree timelapse) | no receiver on this body | not tried | yes on a computer; on a U1 not confirmed (one try did not fire, card not checked) | |
+| Canon EOS 1000D (Rebel XS) | yes | not tried | not tried | yes, on a computer and on a U1 | |
+| Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. |
+
+Infrared codes for Canon, Pentax and Sony are sent the same way as Nikon's, but none has been tried
+on one of their cameras yet.
+
+## Phones
+
+All over Bluetooth, the box pressing volume up in the phone's camera app.
+
+| Phone | Result |
+| --- | --- |
+| Samsung Galaxy S23 Ultra | yes |
+| iPhone 17 Pro | yes |
+
+## Printers
+
+| Printer | Install | What was run |
+| --- | --- | --- |
+| Snapmaker U1 with Bespok3d | the Bespok3d store | prints by layer and by time, parked pictures, the U1's own timelapse parked, the timer, every output, a camera on USB |
+| Snapmaker U1, stock firmware | the standalone install | install, start at boot, uninstall |
+| Ender 2 Pro, Klipper and Mainsail on a Raspberry Pi 4 | the standalone install | install, parked prints, uninstall |
+
+## Slicers
+
+For parked pictures, with `LI_PARK_SHOT LAYER={layer_num}` in the Timelapse G-code.
+
+| Slicer | Result |
+| --- | --- |
+| Snapmaker Orca 2.4.2 | yes, every due layer parked, the empty bed first |
+| OrcaSlicer 2.5.3 (mainline) | yes with park macro and plugin 0.3.3 or newer; it calls the macro after each layer, so the first parked picture shows the first layer printed |
+
+## Boxes
+
+| Board | What fired |
+| --- | --- |
+| XIAO ESP32-C3 on the carrier board (perfboard) | cable, infrared, servo (an MG90S), Bluetooth, the button, the status light |
+| XIAO ESP32-C3 on a commercial trigger shield | cable |
+| ESP32-S3 and ESP32-C5 development boards | Bluetooth |
+
+A servo runs from the printer's USB: on a U1 with no powered hub, an MG90S made the box restart on
+a shot. Use a powered hub for the servo.

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import layer_intervalometer
 from layer_intervalometer.page_park_view import BUILTIN_PARK_COST, STOCK_FRAME_LINE
@@ -278,7 +279,9 @@ def test_every_guide_a_link_can_ask_for_is_on_the_page() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     titles_block = page.split("var GUIDE_TITLES = {")[1].split("};")[0]
     names = GUIDE_TITLES_PATTERN.findall(titles_block)
-    assert len(names) == 9  # the servo's since 0.0.26, the camera on USB's since 0.4.0
+    # The servo's since 0.0.26, the camera on USB's since 0.4.0, parking and the U1's own
+    # timelapse since 0.4.2.
+    assert len(names) == 11
     for name in names:
         assert f'<details id="guide-{name}" class="guide-section">' in page, name
 
@@ -443,3 +446,35 @@ def test_the_camera_on_usb_has_its_own_guide_and_link() -> None:
     assert '"usb": "usb"' in page
     assert '<a href="https://github.com/Mauker1/Layer_Intervalometer/blob/main/GUIDE.md' in page
     assert "#75-a-camera-on-the-printers-usb-with-no-box" in page
+
+
+def test_every_way_of_firing_has_the_same_four_parts_and_its_links() -> None:
+    # 0.4.2 (his calls, 2026-12-09): what you need, set it up, check it, if it does not fire.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    for name in ("cable", "infrared", "servo", "phone", "usb"):
+        section = page.split(f'<details id="guide-{name}" class="guide-section">')[1]
+        section = section.split("</details>")[0]
+        parts = ["What you need", "Set it up", "Check it", "If it does not fire"]
+        assert [section.index(f"<h3>{part}</h3>") for part in parts] == sorted(
+            section.index(f"<h3>{part}</h3>") for part in parts
+        ), name
+        assert "GUIDE.md#7" in section, name
+        assert "TESTED_HARDWARE.md#" in section, name
+
+
+def test_parked_pictures_and_the_u1s_own_timelapse_have_their_guides() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<details id="guide-parking" class="guide-section">' in page
+    assert "<code>LI_PARK_SHOT LAYER={layer_num}</code>: the same line for Snapmaker Orca" in page
+    assert '<details id="guide-builtin-timelapse" class="guide-section">' in page
+    assert "TIMELAPSE_TAKE_FRAME</code> out of" in page
+    assert "TESTED_HARDWARE.md\" target=\"_blank\" rel=\"noopener\">tested hardware</a>" in page
+
+
+def test_the_tested_hardware_document_has_the_sections_the_page_links_to() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    document = (Path(__file__).resolve().parents[2] / "TESTED_HARDWARE.md").read_text()
+    anchors = set(re.findall(r"TESTED_HARDWARE\.md#([a-z-]+)", page))
+    lines = document.splitlines()
+    headings = {line[3:].strip().lower() for line in lines if line.startswith("## ")}
+    assert anchors and anchors <= headings

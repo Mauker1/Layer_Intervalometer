@@ -28,7 +28,7 @@ useful to you:
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.4.1 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.4.2 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture, and on a U1 for each frame of the printer's own timelapse | 0.3.3 |
 | The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.2.1 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
@@ -52,7 +52,7 @@ Released: each package has a version of its own and is released when it changes 
 - **Tested without Bespok3d:** the standalone install on a stock Snapmaker U1 and on an Ender 2 Pro
   with Klipper and Mainsail (parked prints included), its start at boot, and its uninstall.
 - **Cameras:** Nikon D7000 (cable, infrared, USB), Nikon D3100 (cable, USB), Canon EOS 1000D
-  (cable, USB); phones over Bluetooth. [GUIDE.md](GUIDE.md) section 12 has the whole list.
+  (cable, USB); phones over Bluetooth. [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole list.
 - **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
   is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.
 - **The video tool** works in Chrome and Safari on a Mac. It needs an `https` page or this
@@ -89,6 +89,7 @@ scripts/check.sh        the gate
 lib_bespok3d/           submodule: shared gate helpers and workspace detectors
 DESIGN.md               the plan, written before the code
 GUIDE.md                the user guide: build the box, install, use, make the video
+TESTED_HARDWARE.md      every camera, phone, printer, slicer and box tried, and how each fired
 ```
 
 ## Build

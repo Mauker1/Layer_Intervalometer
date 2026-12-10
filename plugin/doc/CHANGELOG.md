@@ -5,6 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.4.2
+
+**The page's guides, reviewed and brought up to date.** Every way of firing (shutter cable,
+infrared, servo, phone over Bluetooth, camera on USB) now has the same four parts, in the order you
+do them: what you need, set it up, check it, and if it does not fire, each problem led by the
+page's own words for it. Each ends with links to the full guide's section and to the hardware
+tried so far, now in a document of its own, `TESTED_HARDWARE.md`, with a table of cameras and the
+ways each fired, then phones, printers, slicers and boxes.
+
+Two new sections: **Parked pictures** (the slicer lines, the same for Snapmaker Orca and mainline
+OrcaSlicer, and what each parking message means) and **The U1's own timelapse** (turning it on and
+off, and what it costs). First setup now covers a camera on USB and parking, Before each print
+asks for the camera's auto power off at its longest, and When shots are missed explains the counts
+per output of 0.4.0. Phone over Bluetooth says to untick it when no phone is used: since 0.4.0 an
+unused phone counts as a miss of that output on every shot.
+
 ## 0.4.1
 
 **The page says the USB camera companion is installed, not that a camera is found.** 0.4.0 said a

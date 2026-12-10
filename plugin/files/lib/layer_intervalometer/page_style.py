@@ -96,6 +96,7 @@ details.card > * + * { margin-top: 10px; }
 .guide-section > ul, .guide-section > ol, .guide-section > p, .guide-section > div {
   margin-top: 8px; }
 .guide-section ul { display: flex; flex-direction: column; gap: 6px; padding-left: 20px; }
+.guide-section > h3 { margin: 12px 0 4px; font-size: 13px; color: var(--ink-3); }
 code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); padding: 1px 4px;
   border-radius: 4px; }
 .fold > summary::after, .guide > summary::after { content: "\\203A"; color: var(--ink-3);
