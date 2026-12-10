@@ -94,8 +94,9 @@ GUIDES_CARD = (
   </details>
   <details id="guide-usb" class="guide-section"><summary>Camera on USB</summary>
     <ul>
-      <li>No box needed: install "Layer Intervalometer: camera on USB" from the store, plug the
-        camera into the printer's USB and switch it on (in its PTP or PC mode, if it asks).</li>
+      <li>No box needed: install the USB camera companion, layer-intervalometer-usb, plug the
+        camera into the printer's USB and switch it on (in its PTP or PC mode, if it asks). The
+        companion comes from the Bespok3d store; the standalone install does not carry it yet.</li>
       <li>It fires on every shot, beside a box too, unless "Camera on USB" is unticked under
         "What fires on each shot". The page cannot tell whether a camera is plugged in until a
         shot: "no camera is connected" means none was found then.</li>
