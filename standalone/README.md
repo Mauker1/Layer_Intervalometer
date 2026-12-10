@@ -56,9 +56,20 @@ root (on a Pi, your own user with `sudo`). In the commands below, replace `<vers
    (the default) places `layer-intervalometer-park.cfg` beside `printer.cfg`, includes it there
    (and in the firmware's own copy of `printer.cfg`, which a U1 restores at boot while Advanced
    mode is off), and restarts Klipper once to load it. It refuses, before changing anything,
-   while a print is running. `--park` or `--no-park` answer the question unasked; `--yes`
-   answers yes to both questions. Parking also needs one line in your slicer's Timelapse G-code,
-   `LI_PARK_SHOT LAYER={layer_num}`; the plugin's page says so.
+   while a print is running. `--park` or `--no-park` answer the question unasked. Parking also
+   needs one line in your slicer's Timelapse G-code, `LI_PARK_SHOT LAYER={layer_num}`; the
+   plugin's page says so.
+
+5. **The USB camera companion** (since 0.4.2, on a U1). The installer then asks whether to add
+   the companion, which fires a camera plugged into the printer's USB, with no box or beside one.
+   Yes (the default) places it in `/userdata/layer-intervalometer-usb/`, with gphoto2 unpacked
+   from the wheel in the tarball into an environment of its own (no pip, no internet), and starts
+   it at boot like the plugin. `--usb` or `--no-usb` answer the question unasked. It is left out,
+   with the reason, where it cannot go: a Python other than 3.11 on 64-bit ARM, Bespok3d's own
+   copy of it, or a printer other than a U1 (for now: there the service would run as the Klipper
+   user, who cannot open a USB camera without a udev rule).
+
+`--yes` answers yes to every question.
 
 The page is then at `http://<printer>/layer-intervalometer/`.
 
@@ -95,8 +106,9 @@ python3 /userdata/layer-intervalometer/standalone/uninstall.py
 ```
 
 On a Pi, `sudo python3 ~/layer-intervalometer/standalone/uninstall.py`. It stops the service and
-removes the boot script or unit, the nginx line and the code, and the park macro with its include
-lines (restarting Klipper; not while a print runs). The settings and the shot record stay unless
+removes the boot script or unit, the nginx line and the code, the park macro with its include
+lines (restarting Klipper; not while a print runs), and the USB camera companion with its
+environment and its log. The settings and the shot record stay unless
 you add `--remove-data`. On a U1 it leaves the write layer on and the Wi-Fi kept as it is.
 `S99input-event-daemon` is put back to its stock text, but its copy stays in the write layer,
 so a comparison of the write layer with stock lists it as changed; a firmware update removes it.
@@ -111,6 +123,7 @@ so a comparison of the write layer with stock lists it as changed; a firmware up
 | Start at boot | `/etc/init.d/S95layer-intervalometer`, started by one marked line at the top of the stock `/etc/init.d/S99input-event-daemon` | `/etc/systemd/system/layer-intervalometer.service` |
 | Web page | one `include` line in the `fluidd` nginx site | one `include` line in the Mainsail or Fluidd nginx site |
 | Park macro, after your yes | `layer-intervalometer-park.cfg` and its include in `printer.cfg` and the firmware's copy | `layer-intervalometer-park.cfg` and its include in `printer.cfg` |
+| USB camera companion, after your yes | `/userdata/layer-intervalometer-usb/` (code, environment, log), `/etc/init.d/S95layer-intervalometer-usb`, and a second marked line in `S99input-event-daemon` | not yet |
 | Other | the write layer and the kept Wi-Fi, after your yes | the name in `moonraker.asvc` |
 
 The nginx line ends with `# layer-intervalometer, standalone install`, so it is easy to find. The

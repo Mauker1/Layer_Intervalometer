@@ -20,6 +20,7 @@ class PrinterRun:
     runner: RecordingRunner
     approve_write_layer: bool = True
     approve_park: bool = False
+    approve_usb: bool = False
     reports: list[str] = field(default_factory=list)
 
     def install(self) -> None:
@@ -31,6 +32,7 @@ class PrinterRun:
                 approve_write_layer=lambda: self.approve_write_layer,
                 report=self.reports.append,
                 approve_park=lambda: self.approve_park,
+                approve_usb=lambda: self.approve_usb,
             )
         )
 

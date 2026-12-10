@@ -25,14 +25,7 @@ TEMPLATE_MARK = "@@"
 def boot_file_text(layout: InstallLayout, service_words: list[str]) -> str:
     command_line = shlex.join(service_words)
     if layout.printer_kind == SNAPMAKER_U1:
-        return filled_template(
-            U1_BOOT_TEMPLATE,
-            {
-                "PID_FILE": U1_PID_FILE,
-                "LOG_FILE": str(layout.log_file),
-                "SERVICE_WORDS": command_line,
-            },
-        )
+        return u1_boot_script_text(U1_PID_FILE, str(layout.log_file), service_words)
     return filled_template(
         KLIPPER_HOST_UNIT_TEMPLATE,
         {
@@ -40,6 +33,14 @@ def boot_file_text(layout: InstallLayout, service_words: list[str]) -> str:
             "SERVICE_COMMAND": command_line,
             "LOG_FILE": str(layout.log_file),
         },
+    )
+
+
+def u1_boot_script_text(pid_file: str, log_file: str, service_words: list[str]) -> str:
+    """The U1's boot script for one service: the plugin's, or the USB camera companion's."""
+    return filled_template(
+        U1_BOOT_TEMPLATE,
+        {"PID_FILE": pid_file, "LOG_FILE": log_file, "SERVICE_WORDS": shlex.join(service_words)},
     )
 
 

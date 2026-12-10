@@ -37,8 +37,12 @@ def hook_line(boot_file: PurePosixPath) -> str:
 
 
 def with_hook(script_text: str, boot_file: PurePosixPath) -> str:
-    """The script with our line after its first line; unchanged when the line is there already."""
-    if HOOK_MARK in script_text:
+    """The script with our line after its first line; unchanged when the line is there already.
+
+    One line per boot file (since 0.4.2 the USB camera companion's too), all with the same mark,
+    so the uninstall takes them out together.
+    """
+    if hook_line(boot_file) in script_text:
         return script_text
     first_line, separator, rest = script_text.partition("\n")
     if not first_line.startswith(SHEBANG) or CASE_ON_THE_ACTION not in rest:
@@ -75,7 +79,11 @@ def check_boot_hook(root: Path, layout: InstallLayout) -> None:
 
 
 def add_boot_hook(root: Path, layout: InstallLayout) -> None:
-    change_script(root, layout, lambda text: with_hook(text, layout.boot_file))
+    add_boot_hook_for(root, layout, layout.boot_file)
+
+
+def add_boot_hook_for(root: Path, layout: InstallLayout, boot_file: PurePosixPath) -> None:
+    change_script(root, layout, lambda text: with_hook(text, boot_file))
 
 
 def remove_boot_hook(root: Path, layout: InstallLayout) -> None:

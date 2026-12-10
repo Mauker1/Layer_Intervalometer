@@ -21,6 +21,15 @@ asks for the camera's auto power off at its longest, and When shots are missed e
 per output of 0.4.0. Phone over Bluetooth says to untick it when no phone is used: since 0.4.0 an
 unused phone counts as a miss of that output on every shot.
 
+**The standalone install carries the USB camera companion,** so it has what the Bespok3d store
+has. On a U1 the installer asks for it like the park macro (yes by default; `--usb`, `--no-usb`),
+unpacks gphoto2 from the wheel in the tarball into an environment of its own (no pip, no
+internet), and starts it at boot beside the plugin; the uninstaller removes it. Where it cannot
+go, it is left out with the reason and the rest installs: a Python other than 3.11 on 64-bit ARM,
+or, for now, a printer other than a U1, where the service would need a udev rule to open a USB
+camera. Every package of the repo is now checked against the tarball by a test, so none can be
+left out of the standalone install again without anyone noticing.
+
 ## 0.4.1
 
 **The page says the USB camera companion is installed, not that a camera is found.** 0.4.0 said a

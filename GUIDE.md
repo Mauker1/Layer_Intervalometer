@@ -245,7 +245,9 @@ so not during a print). For a camera on USB, also install **layer-intervalometer
 A small installer, run on the printer over SSH, places the same service and page. It works on a
 stock Snapmaker U1 and on a Klipper printer with systemd, and asks before anything it changes
 (on a U1, turning on the write layer that keeps the change after a reboot). The steps are in
-[standalone/README.md](standalone/README.md). The installer also offers the park macro.
+[standalone/README.md](standalone/README.md). The installer also offers the park macro, and on a
+U1 the USB camera companion (since 0.4.2), so the standalone install has what the Bespok3d store
+has.
 
 ### 5.3 The page
 

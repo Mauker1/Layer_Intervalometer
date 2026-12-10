@@ -817,6 +817,26 @@ plugin. **The standalone install with parking has passed on the Ender.**
 **Tests on hardware (decided 2026-11-27):** the second U1 (Snapmaker's, due 2026-11-30 or
 2026-12-01), stock and without Bespok3d, before anything else goes on it; and the Ender 2 Pro.
 
+**The USB camera companion in the standalone install (his rule of 2026-12-09, "the standalone
+walks together with Bespok3d"; written 2026-12-10 for plugin 0.4.2, not yet run on a printer).**
+The companion had been added to Bespok3d alone, so a standalone install could not fire a camera on
+USB. Now the tarball carries `usb/` (its manifest and `files/`, and its gphoto2 wheel, which the
+release build downloads pinned from its `requirements.txt` as the builder bakes it for the `.b3`;
+the wheel is not in the repo). The installer asks for it like the park macro, yes by default, and
+settles before changing anything whether it can go: a U1 only for now (his call: elsewhere the
+service runs as the Klipper user, who cannot open a USB camera without a udev rule; a rule is the
+later option b), no copy of it from Bespok3d, a wheel in the download, and the printer's Python
+fitting the wheel's tags (asked of `python3`: Katana answered 3.11.8 on `aarch64` and had `venv`,
+2026-12-10, read-only). It places the code in `/userdata/layer-intervalometer-usb/`, makes a venv
+with `--without-pip` and unpacks the wheel into its `site-packages` (no pip on the printer, as
+under Bespok3d), writes `S95layer-intervalometer-usb` from the same U1 boot template and adds a
+second marked line to `S99input-event-daemon` (one line per boot file; the uninstall removes every
+marked line). The uninstall stops it and removes its folder, environment and log with it. A test
+holds every package of the repo to the tarball (`CARRIED_PACKAGES`, `LEFT_OUT_PACKAGES`). *To
+measure:* on a U1 with neither Bespok3d's plugin nor its companion, the install, a test shot with
+a camera on USB, a reboot, the uninstall; and whether gphoto2 unpacked from the wheel imports.
+Later: other hosts with a udev rule; a pip fallback where the wheel does not fit.
+
 ### 4.10 Parked shots and the video length (parked shots written as 0.0.14, the video length as 0.0.15, on 2026-11-29; neither yet on a printer)
 
 **User story:** as someone filming a print, I want the head moved out of the frame for each

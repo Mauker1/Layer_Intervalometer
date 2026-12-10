@@ -188,8 +188,8 @@ PHONE = FiringGuide(
 CAMERA_ON_USB = FiringGuide(
     "usb",
     "Camera on USB",
-    "No box: the USB camera companion, layer-intervalometer-usb (from the Bespok3d store; the"
-    " standalone install does not carry it yet), and a camera that can be fired over USB.",
+    "No box: the USB camera companion, layer-intervalometer-usb (from the Bespok3d store, or the"
+    " standalone install on a U1), and a camera that can be fired over USB.",
     [
         "Install the companion, plug the camera into the printer's USB, and switch it on (in its"
         " PTP or PC mode, if it asks).",

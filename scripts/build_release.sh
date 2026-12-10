@@ -106,9 +106,20 @@ build_box_zip() {
     echo "Box firmware $firmware_version: $box_zip"
 }
 
+# The USB camera companion's gphoto2 wheel, for the U1 (aarch64, CPython 3.11), as the builder
+# bakes it for the companion's own .b3: pinned in its requirements.txt (0.4.1).
+download_companion_wheel() {
+    local wheels="$1"
+    python3 -m pip download --quiet --only-binary=:all: --no-deps \
+        --platform manylinux_2_28_aarch64 --python-version 3.11 --implementation cp --abi cp311 \
+        -r usb-camera/requirements.txt -d "$wheels"
+}
+
 build_standalone_tarball() {
-    local tarball
-    tarball="$(python3 standalone/build_tarball.py | tail -n 1)"
+    local tarball wheels
+    wheels="$(mktemp -d)"
+    download_companion_wheel "$wheels"
+    tarball="$(python3 standalone/build_tarball.py --wheels "$wheels" | tail -n 1)"
     cp "$tarball" "$OUT_DIR/"
     echo "Standalone install: $OUT_DIR/$(basename "$tarball")"
 }
@@ -149,7 +160,8 @@ if [ "$package_name" = "$PLUGIN_NAME" ]; then
 - \`layer-intervalometer-box-firmware-*.zip\`: the box's program, to copy onto the board
   ([how](https://github.com/$ATOM_REPO/blob/main/GUIDE.md#4-put-the-firmware-on-the-box)).
 
-The park macro and the USB camera companion have releases of their own. The whole way from parts
+The park macro and the USB camera companion have releases of their own; the standalone install
+carries both, and asks before adding each. The whole way from parts
 to a finished video is the [user guide](https://github.com/$ATOM_REPO/blob/main/GUIDE.md).
 NOTES
 fi

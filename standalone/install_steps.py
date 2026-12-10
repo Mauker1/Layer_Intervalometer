@@ -14,6 +14,10 @@ Since plugin 0.0.15 the park macro comes along when the person says yes (his cal
 2026-11-29): asked before anything changes, refused while a print runs (placing it restarts
 Klipper), placed after the service has started, and Klipper restarted only when something
 changed (`park_macro_placement.py`, `klipper_restart.py`).
+
+Since 0.4.2 the USB camera companion comes along too when the person says yes, on a U1 (his calls
+of 2026-12-09 and 2026-12-10; `companion_placement.py`): whether it can go on this printer is
+settled before anything changes, and it is placed and started after the plugin.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from pathlib import Path, PurePosixPath
 from boot_files import boot_file_text
 from boot_hook import add_boot_hook, check_boot_hook
 from code_placement import place_code
+from companion_placement import COMPANION_SOURCE, install_companion, why_not_here
 from install_layout import (
     PRINTER_CFG_NAME,
     SERVICE_NAME,
@@ -56,6 +61,7 @@ class InstallRequest:
     approve_write_layer: Callable[[], bool]
     report: Callable[[str], None]
     approve_park: Callable[[], bool] = lambda: False
+    approve_usb: Callable[[], bool] = lambda: False
 
 
 def install(request: InstallRequest) -> None:
@@ -68,6 +74,7 @@ def install(request: InstallRequest) -> None:
     require_apiserver_upstream(root)
     check_boot_hook(root, layout)
     with_park = park_chosen(request, layout)
+    with_usb = companion_chosen(request, layout)
     open_write_layer(request, layout)
     stop_service(root, layout, runner)
     place(request, layout)
@@ -79,6 +86,12 @@ def install(request: InstallRequest) -> None:
     start_service(layout, runner)
     if with_park:
         settle_park(request, layout)
+    if with_usb:
+        request.report(
+            install_companion(
+                request.root, request.source_root / COMPANION_SOURCE, layout, request.runner
+            )
+        )
     request.report(
         f"Layer Intervalometer {plugin_version(manifest)} is installed and running. Its page is "
         f"/layer-intervalometer/ on this printer's web address."
@@ -140,6 +153,24 @@ def park_chosen(request: InstallRequest, layout: InstallLayout) -> bool:
             "to. Nothing was changed. Run this again with --no-park."
         )
     refuse_while_printing(request.runner, "installing the park macro")
+    return True
+
+
+def companion_chosen(request: InstallRequest, layout: InstallLayout) -> bool:
+    """Whether to install the USB camera companion; where it cannot go, said and left out."""
+    source = request.source_root / COMPANION_SOURCE
+    if not (source / "manifest.json").is_file():
+        return False
+    reason = why_not_here(request.root, source, layout, request.runner)
+    if reason is not None:
+        request.report(f"The USB camera companion was not installed: {reason}.")
+        return False
+    if not request.approve_usb():
+        request.report(
+            "The USB camera companion was not installed, so a camera on the printer's USB is not "
+            "fired. Run this again with --usb to add it."
+        )
+        return False
     return True
 
 

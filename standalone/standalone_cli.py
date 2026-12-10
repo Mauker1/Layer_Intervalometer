@@ -31,6 +31,11 @@ PARK_QUESTION = (
     "(not while a print runs). It also needs one line in your slicer; the page says which.\n"
     "Install the park macro? [Y/n] "
 )
+USB_QUESTION = (
+    "The USB camera companion fires a camera plugged into the printer's USB, with no box or\n"
+    "beside one. It runs as a service of its own, with gphoto2 in its own environment.\n"
+    "Install the USB camera companion? [Y/n] "
+)
 YES_ANSWERS = ("y", "yes")
 NO_ANSWERS = ("n", "no")
 
@@ -38,11 +43,16 @@ NO_ANSWERS = ("n", "no")
 def run_install(arguments: list[str], runner: CommandRunner | None = None) -> int:
     parser = argparse.ArgumentParser(description="Install Layer Intervalometer without Bespok3d.")
     parser.add_argument(
-        "--yes", action="store_true", help="Turn a U1's write layer on, and add the park macro."
+        "--yes",
+        action="store_true",
+        help="Turn a U1's write layer on, and add the park macro and the USB camera companion.",
     )
     park = parser.add_mutually_exclusive_group()
     park.add_argument("--park", action="store_true", help="Add the park macro unasked.")
     park.add_argument("--no-park", action="store_true", help="Leave the park macro out.")
+    usb = parser.add_mutually_exclusive_group()
+    usb.add_argument("--usb", action="store_true", help="Add the USB camera companion unasked.")
+    usb.add_argument("--no-usb", action="store_true", help="Leave the USB camera companion out.")
     parser.add_argument("--root", type=Path, default=PRINTER_ROOT, help=argparse.SUPPRESS)
     options = parser.parse_args(arguments)
     request = InstallRequest(
@@ -51,7 +61,8 @@ def run_install(arguments: list[str], runner: CommandRunner | None = None) -> in
         runner=runner or PrinterCommands(),
         approve_write_layer=write_layer_approval(options.yes),
         report=print,
-        approve_park=park_approval(options.yes or options.park, options.no_park),
+        approve_park=asked_approval(PARK_QUESTION, options.yes or options.park, options.no_park),
+        approve_usb=asked_approval(USB_QUESTION, options.yes or options.usb, options.no_usb),
     )
     return outcome_of(options.root, lambda: install(request))
 
@@ -95,16 +106,17 @@ def write_layer_approval(assume_yes: bool) -> Callable[[], bool]:
     return approve_write_layer
 
 
-def park_approval(assume_yes: bool, assume_no: bool) -> Callable[[], bool]:
-    """Yes by default when a person is asked; left out when nobody is there to answer."""
+def asked_approval(question: str, assume_yes: bool, assume_no: bool) -> Callable[[], bool]:
+    """Yes by default when a person is asked; left out when nobody is there to answer. The park
+    macro's question, and since 0.4.2 the USB camera companion's."""
 
-    def approve_park() -> bool:
+    def approve() -> bool:
         if assume_no:
             return False
         if assume_yes:
             return True
         if not sys.stdin.isatty():
             return False
-        return input(PARK_QUESTION).strip().lower() not in NO_ANSWERS
+        return input(question).strip().lower() not in NO_ANSWERS
 
-    return approve_park
+    return approve

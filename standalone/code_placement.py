@@ -13,13 +13,16 @@ import shutil
 from pathlib import Path
 
 # `park` holds the park macro (DESIGN.md 4.10), so a repair from the installed copy can place it.
-SHIPPED_ITEMS = ("manifest.json", "files", "standalone", "park")
+# Since 0.4.2 also `usb`, the USB camera companion (`companion_placement.py`).
+SHIPPED_ITEMS = ("manifest.json", "files", "standalone", "park", "usb")
 LEFT_BEHIND = shutil.ignore_patterns("__pycache__", "*.pyc", "tests", ".DS_Store")
 INCOMING = ".incoming"
 OUTGOING = ".outgoing"
 
 
-def place_code(source_root: Path, code_dir: Path) -> bool:
+def place_code(
+    source_root: Path, code_dir: Path, items: tuple[str, ...] = SHIPPED_ITEMS
+) -> bool:
     """Places the code. False when the source already is the installed copy (a repair)."""
     if source_root.resolve() == code_dir.resolve():
         return False
@@ -29,9 +32,9 @@ def place_code(source_root: Path, code_dir: Path) -> bool:
     remove_path(incoming)
     remove_path(outgoing)
     outgoing.mkdir()
-    for item_name in SHIPPED_ITEMS:
+    for item_name in items:
         copy_item(source_root / item_name, incoming / item_name)
-    for item_name in SHIPPED_ITEMS:
+    for item_name in items:
         swap_in(incoming / item_name, code_dir / item_name, outgoing / item_name)
     remove_path(incoming)
     remove_path(outgoing)
@@ -39,6 +42,8 @@ def place_code(source_root: Path, code_dir: Path) -> bool:
 
 
 def copy_item(source: Path, destination: Path) -> None:
+    if not source.exists():
+        return
     destination.parent.mkdir(parents=True, exist_ok=True)
     if source.is_dir():
         shutil.copytree(source, destination, ignore=LEFT_BEHIND)
@@ -47,6 +52,8 @@ def copy_item(source: Path, destination: Path) -> None:
 
 
 def swap_in(new_item: Path, current_item: Path, set_aside: Path) -> None:
+    if not new_item.exists():
+        return
     if current_item.exists() or current_item.is_symlink():
         current_item.rename(set_aside)
     new_item.rename(current_item)

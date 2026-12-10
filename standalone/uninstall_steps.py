@@ -4,7 +4,8 @@
 
 On a U1 it leaves the write layer on and the Wi-Fi link in place: other things may rely on them
 by then (DESIGN.md section 4.9). The park macro, when it is there, is taken out too, and Klipper
-restarted; that is refused while a print runs, before anything has changed.
+restarted; that is refused while a print runs, before anything has changed. Since 0.4.2 so is the
+USB camera companion, with its environment and its log: it keeps no settings.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 
 from boot_hook import remove_boot_hook
 from code_placement import remove_code, remove_path
+from companion_placement import uninstall_companion
 from install_layout import SERVICE_NAME, SNAPMAKER_U1, InstallLayout, detect_layout, on_disk
 from klipper_restart import refuse_while_printing, restart_klipper
 from moonraker_services import remove_service_name
@@ -42,6 +44,8 @@ def uninstall(request: UninstallRequest) -> None:
     if with_park:
         refuse_while_printing(runner, "removing the park macro")
     stop_service(root, layout, runner)
+    if uninstall_companion(root, layout, runner):
+        request.report("The USB camera companion is removed.")
     remove_boot_file(root, layout, runner)
     remove_boot_hook(root, layout)
     remove_include(root, runner)
