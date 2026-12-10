@@ -439,6 +439,16 @@ def test_each_print_shows_each_outputs_count_and_the_misses_of_one_output() -> N
     assert ".tally.warn { color: var(--warn); background: var(--warn-bg); }" in page
 
 
+def test_the_print_card_shows_the_newest_prints_count_per_output() -> None:
+    # 0.4.2 (his call, 2026-12-10): the badges sat only in Recent prints, a scroll away.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    now_card = page.split('<section class="card now">')[1].split("</section>")[0]
+    assert '<div id="now-tallies" class="tallies" hidden></div>' in now_card
+    assert "showNowTallies(followed);" in page
+    assert "var tallies = followed ? outputTallies(followed.by_output) : [];" in page
+    assert "var tallies = outputTallies(followed.by_output);" in page
+
+
 def test_the_camera_on_usb_has_its_own_guide_and_link() -> None:
     # His test of 0.4.0 (2026-12-09): "USB camera" was the one way of firing with no guide.
     page = layer_intervalometer.render_status_page("0.0.0")

@@ -3,7 +3,8 @@
 """The page's card of the last few prints: one line each, with its shots counted and how it ended.
 Since 0.4.0 also each output's own count under the line, "servo 15 of 15", box outputs first and
 the camera on USB last, and the shots one output missed while another fired (his calls and the
-mockup of 2026-12-09).
+mockup of 2026-12-09). Since 0.4.2 the print card shows the newest print's counts per output too,
+through the same `outputTallies`.
 
 Function declarations only, placed inside the page script's own scope after the print view, whose
 `showPrint` calls `listPrints`. Written as text, never markup.
@@ -60,12 +61,15 @@ PRINTS_VIEW_SCRIPT = """  function offSummary(picturesOff) {
     tally.textContent = outputLabel(output) + " " + counts.sent + " of " + counts.asked;
     return tally;
   }
+  function outputTallies(byOutput) {
+    return outputsInOrder(byOutput).map(function (output) {
+      return tallyOf(output, byOutput[output]);
+    });
+  }
   function printItem(followed) {
     var item = document.createElement("li");
     item.textContent = printLine(followed);
-    var tallies = outputsInOrder(followed.by_output).map(function (output) {
-      return tallyOf(output, followed.by_output[output]);
-    });
+    var tallies = outputTallies(followed.by_output);
     if (tallies.length) {
       var row = document.createElement("div");
       row.className = "tallies";

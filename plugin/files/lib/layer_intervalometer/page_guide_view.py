@@ -312,9 +312,9 @@ MISSED_SHOTS = (
     """  <details id="guide-missed-shots" class="guide-section">
     <summary>When shots are missed</summary>
     <ul>
-      <li>Each print in "Recent prints" counts every way of firing on its own. A shot counts as
-        sent when any of them fired it; one that missed while another fired shows in its own
-        count, and under "Missed by one output" with its reason.</li>
+      <li>The print card and each print in "Recent prints" count every way of firing on its
+        own. A shot counts as sent when any of them fired it; one that missed while another
+        fired shows in its own count, and under "Missed by one output" with its reason.</li>
       <li><q>no box was found</q> or <q>the box did not answer</q>: check its USB cable; unplug it
         and plug it in again.</li>
       <li>An output's own reason, such as <q>no phone is connected to the box</q> or <q>no camera

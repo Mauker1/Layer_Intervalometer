@@ -403,7 +403,8 @@ took the picture only the camera can show, and a camera switched off still count
 miss with its reason, and how the print ended. It survives a restart. Since 0.4.0 it also counts
 each output on its own, "servo 15 of 15, USB camera 13 of 15", and a shot one output missed
 while another fired ("Missed by one output"): a shot counts as sent when any output fired, so a
-second camera that keeps missing shows there.
+second camera that keeps missing shows there. Since 0.4.2 the print card at the top shows the
+same counts per output for the print being followed, so you need not scroll to see them.
 
 **Box faults**: a box keeps firing through a fault rather than stopping. With box firmware 0.6.1
 or later, the box card says how many faults it got past since it started, and the **Box faults**

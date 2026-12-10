@@ -7,6 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 ## 0.4.2
 
+**The print card shows each output's count.** The badges of 0.4.0, "infrared 7 of 7, USB camera
+5 of 7", now sit under the shots counted at the top of the page too, for the print being
+followed or the one that just ended, so you can see a camera falling behind without scrolling
+down to Recent prints.
+
 **The page's guides, reviewed and brought up to date.** Every way of firing (shutter cable,
 infrared, servo, phone over Bluetooth, camera on USB) now has the same four parts, in the order you
 do them: what you need, set it up, check it, and if it does not fire, each problem led by the

@@ -5,7 +5,8 @@ newest print, counted (his call for 0.0.10: counts and a layer bar; a strip of e
 for the timeline screen). Once that print is over its counts stay, under "Last print" and how it
 ended, until the next print starts: the picture at the end is counted after the printer already
 says complete, so a card that emptied then would never show it. The last few prints are
-`page_prints_view.py`.
+`page_prints_view.py`. Since 0.4.2 the card shows that print's count per output too, the badges
+of the recent prints card, so they can be seen without scrolling (his call, 2026-12-10).
 
 Function declarations only, placed inside the page script's own scope (`page_script.py`), which
 calls `showPrint` with every `/status` it reads. Like the rest of the page it writes text, never
@@ -23,6 +24,7 @@ NOW_CARD = """<section class="card now">
     <div class="stat"><b id="now-sent">0</b><span>sent</span></div>
     <div class="stat"><b id="now-missed">0</b><span>missed</span></div>
   </div>
+  <div id="now-tallies" class="tallies" hidden></div>
   <p id="now-missed-why" class="notice" hidden></p>
   <p id="now-hint" class="hint">Counts of the print being followed. Sent means the box passed it
     on.</p>
@@ -121,9 +123,16 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     var why = followed
       ? (missedSummary(followed.missed) + partlyMissedSummary(followed.partly_missed)).trim()
       : "";
+    showNowTallies(followed);
     var notice = document.getElementById("now-missed-why");
     notice.hidden = why === "";
     notice.textContent = why;
+  }
+  function showNowTallies(followed) {
+    var tallies = followed ? outputTallies(followed.by_output) : [];
+    var row = document.getElementById("now-tallies");
+    row.hidden = tallies.length === 0;
+    row.replaceChildren.apply(row, tallies);
   }
   function showPrint(status) {
     setText("print-state", printStateText(status));
