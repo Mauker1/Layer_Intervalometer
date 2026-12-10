@@ -68,8 +68,10 @@ BOX_VIEW_SCRIPT = """  function lastFaultText(faults) {
   }
   function cameraBesideText(status) {
     if (!cameraBesideTheBox(status)) { return ""; }
-    return "A camera on USB is found too. It fires with the box on every shot, unless Camera on "
-      + "USB is switched off under What fires on each shot.";
+    return "The USB camera companion is installed too: a camera plugged into the printer's USB "
+      + "fires with the box on every shot, unless Camera on USB is unticked under What fires on "
+      + "each shot. The companion cannot tell whether a camera is plugged in until a shot: "
+      + "take a test shot to see.";
   }
   function outputKinds(outputs) {
     var kinds = [];

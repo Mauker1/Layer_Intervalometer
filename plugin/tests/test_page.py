@@ -278,7 +278,7 @@ def test_every_guide_a_link_can_ask_for_is_on_the_page() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     titles_block = page.split("var GUIDE_TITLES = {")[1].split("};")[0]
     names = GUIDE_TITLES_PATTERN.findall(titles_block)
-    assert len(names) == 8  # the servo's since 0.0.26
+    assert len(names) == 9  # the servo's since 0.0.26, the camera on USB's since 0.4.0
     for name in names:
         assert f'<details id="guide-{name}" class="guide-section">' in page, name
 
@@ -421,7 +421,8 @@ def test_a_camera_on_usb_beside_a_box_has_its_own_switch_and_line() -> None:
     assert '["usb", "Camera on USB"]' in page
     assert '<p id="usb-camera-beside" class="hint"></p>' in page
     assert 'setText("usb-camera-beside", cameraBesideText(status));' in page
-    assert "A camera on USB is found too." in page
+    assert "The USB camera companion is installed too" in page
+    assert "The companion cannot tell whether a camera is plugged in until a shot" in page
     assert 'if (cameraBesideTheBox(status)) { kinds.push("usb"); }' in page
 
 
@@ -433,3 +434,12 @@ def test_each_print_shows_each_outputs_count_and_the_misses_of_one_output() -> N
     assert '" Missed by one output: "' in page
     assert "partlyMissedSummary(followed.partly_missed)" in page
     assert ".tally.warn { color: var(--warn); background: var(--warn-bg); }" in page
+
+
+def test_the_camera_on_usb_has_its_own_guide_and_link() -> None:
+    # His test of 0.4.0 (2026-12-09): "USB camera" was the one way of firing with no guide.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<details id="guide-usb" class="guide-section"><summary>Camera on USB</summary>' in page
+    assert '"usb": "usb"' in page
+    assert '<a href="https://github.com/Mauker1/Layer_Intervalometer/blob/main/GUIDE.md' in page
+    assert "#75-a-camera-on-the-printers-usb-with-no-box" in page

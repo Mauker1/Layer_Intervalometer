@@ -33,7 +33,7 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     "other": "not a box name, never opened"
   };
   var shotOutcomeText = {
-    "fired": "The box answered.",
+    "fired": "Fired.",
     "no-box": "No box is found right now, so nothing was fired.",
     "no-answer": "The box did not answer, so it was let go; it is looked for again shortly.",
     "nothing-chosen": "Nothing was fired: every output this box has is switched off."

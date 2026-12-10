@@ -11,7 +11,15 @@ measured on that model. Markup only; `page_guide_links.py` opens a section when 
 
 from __future__ import annotations
 
-GUIDES_CARD = """<details id="guides" class="card guide">
+# The full guide's section on a camera on USB, for what the page's own section leaves out. Linked,
+# not served: the page works with no internet, and a link loads nothing until followed.
+USB_GUIDE_ADDRESS = (
+    "https://github.com/Mauker1/Layer_Intervalometer/blob/main/GUIDE.md"
+    "#75-a-camera-on-the-printers-usb-with-no-box"
+)
+
+GUIDES_CARD = (
+    """<details id="guides" class="card guide">
   <summary><h2>Guides</h2></summary>
   <details id="guide-first-setup" class="guide-section"><summary>First setup</summary>
     <ol class="steps">
@@ -84,6 +92,27 @@ GUIDES_CARD = """<details id="guides" class="card guide">
         there, then remove the box from the old phone's Bluetooth list.</li>
     </ul>
   </details>
+  <details id="guide-usb" class="guide-section"><summary>Camera on USB</summary>
+    <ul>
+      <li>No box needed: install "Layer Intervalometer: camera on USB" from the store, plug the
+        camera into the printer's USB and switch it on (in its PTP or PC mode, if it asks).</li>
+      <li>It fires on every shot, beside a box too, unless "Camera on USB" is unticked under
+        "What fires on each shot". The page cannot tell whether a camera is plugged in until a
+        shot: "no camera is connected" means none was found then.</li>
+      <li>Set the lens to manual focus, and check the card is in, has room, and is not locked.
+        The pictures stay on the camera's card.</li>
+      <li>Not every camera can be fired over USB. "gphoto2-6" means this one does not take a
+        picture when asked: use a box, or on many Canon compacts, CHDK (start the camera from
+        its CHDK card). Measured: Nikon D7000 and D3100, Canon EOS 1000D, and a Canon PowerShot
+        ELPH 170 IS with CHDK.</li>
+      <li>Sent means the camera took the trigger; through CHDK, that it saved the picture.</li>
+      <li>More, with every check step by step, in
+        <a href=\""""
+    + USB_GUIDE_ADDRESS
+    + """" target="_blank" rel="noopener">the guide's
+        section 7.5</a>.</li>
+    </ul>
+  </details>
   <details id="guide-layer-numbers" class="guide-section"><summary>Layer numbers</summary>
     <p>Pictures by layer need the slicer to tell the printer each new layer. Most Klipper printer
       profiles already do. If not, add to the slicer's layer change G-code, for example in Orca:
@@ -110,3 +139,4 @@ GUIDES_CARD = """<details id="guides" class="card guide">
   </details>
 </details>
 """
+)

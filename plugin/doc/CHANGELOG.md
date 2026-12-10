@@ -5,6 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.4.1
+
+**The page says the USB camera companion is installed, not that a camera is found.** 0.4.0 said a
+camera on USB was found beside the box even with none plugged in: the companion cannot tell
+whether a camera is there until a shot. The box card and the outputs card now say the companion is
+installed, and that a test shot shows whether a camera answers. A shot's answer reads "Fired."
+rather than "The box answered.", now that a shot can go to a box and a camera on USB.
+
+The camera on USB has its own section in the page's guides, linked from the box card like the
+other ways of firing, and it names the companion package, so it reads right for the standalone
+install as well as for the Bespok3d store.
+
 ## 0.4.0
 
 **A box and a camera on USB fire together.** With the USB camera companion installed and a box

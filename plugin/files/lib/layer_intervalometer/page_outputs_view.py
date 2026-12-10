@@ -119,7 +119,8 @@ OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "
   function outputsNoteText(box) {
     if (box.state !== "found") { return "Saved for the next box found."; }
     if (isUsbCamera(box)) {
-      return "Only the camera on USB is found: its switch is the one that counts until a box is.";
+      return "Only the USB camera companion is found: its switch is the one that counts until a "
+        + "box is.";
     }
     if (!takesOutputLists(box)) {
       return "This box's firmware " + box.firmware + " fires everything it has, and Nikon's code " +

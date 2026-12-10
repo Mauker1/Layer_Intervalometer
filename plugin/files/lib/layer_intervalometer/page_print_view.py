@@ -102,12 +102,12 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     return (status.prints || [])[0] || null;
   }
   function nowHintText(followed) {
-    if (!followed) { return "No print followed yet. Sent means the box passed it on."; }
+    if (!followed) { return "No print followed yet. Sent means an output did its part."; }
     if (!followed.ended) {
-      return "Counts of the print being followed. Sent means the box passed it on.";
+      return "Counts of the print being followed. Sent means an output did its part.";
     }
     return "Counts of the last print, " + followed.filename + ", which ended "
-      + (endedText[followed.ended] || followed.ended) + ". Sent means the box passed it on.";
+      + (endedText[followed.ended] || followed.ended) + ". Sent means an output did its part.";
   }
   function showNow(status) {
     var followed = newestFollowed(status);
