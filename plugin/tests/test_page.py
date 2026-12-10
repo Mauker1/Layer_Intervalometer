@@ -429,6 +429,22 @@ def test_a_camera_on_usb_beside_a_box_has_its_own_switch_and_line() -> None:
     assert 'if (cameraBesideTheBox(status)) { kinds.push("usb"); }' in page
 
 
+def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line() -> None:
+    # 0.5.0, his call of 2026-12-09: a page setting, never below what the printer tests proved.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<input id="builtin-settle-s" type="number" min="1.5" max="10"' in page
+    assert 'document.getElementById("builtin-settle-row").hidden = !hasOne;' in page
+    assert '"park_dwell_s", "builtin_settle_s"' in page
+
+
+def test_the_box_card_names_the_camera_on_usb_when_the_companion_says() -> None:
+    # 0.5.0 with companion 0.3.0 (his call, 2026-12-10): no test shot needed to know.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert 'return "Camera on USB: " + camera.model + ", plugged in and switched on.";' in page
+    assert '"Camera on USB: none found. Plug the camera into the printer\'s USB' in page
+    assert "if (isUsbCamera(status.box)) { return cameraOnUsbText(status.box); }" in page
+
+
 def test_each_print_shows_each_outputs_count_and_the_misses_of_one_output() -> None:
     # 0.4.0, the mockup of 2026-12-09: "servo 15 of 15", box outputs first, the camera last.
     page = layer_intervalometer.render_status_page("0.0.0")

@@ -29,6 +29,10 @@ HIGHEST_PARK_COORDINATE = 2000.0
 LONGEST_PARK_LIFT_MM = 20.0
 SHORTEST_PARK_DWELL_S = 0.5
 LONGEST_PARK_DWELL_S = 10.0
+# The wait before the built-in timelapse's frame (0.5.0): 1.5 s is the shortest the printer tests
+# proved (a U1, 2026-12-08: the frame shows the head as it was up to about a second before the
+# request), and his rule is that the page never goes below it.
+SHORTEST_BUILTIN_SETTLE_S = 1.5
 SHORTEST_VIDEO_S = 1.0
 LONGEST_VIDEO_S = 3600.0
 FEWEST_FRAMES_A_SECOND = 1
@@ -118,6 +122,12 @@ def park_dwell_value(name: str, value: object) -> float:
     return number_between(name, value, SHORTEST_PARK_DWELL_S, LONGEST_PARK_DWELL_S, "seconds")
 
 
+def builtin_settle_value(name: str, value: object) -> float:
+    return number_between(
+        name, value, SHORTEST_BUILTIN_SETTLE_S, LONGEST_PARK_DWELL_S, "seconds"
+    )
+
+
 def video_length_value(name: str, value: object) -> float:
     return number_between(name, value, SHORTEST_VIDEO_S, LONGEST_VIDEO_S, "seconds")
 
@@ -167,6 +177,7 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "park_y": park_coordinate_value,
     "park_lift_mm": park_lift_value,
     "park_dwell_s": park_dwell_value,
+    "builtin_settle_s": builtin_settle_value,
     "timer_interval_s": interval_value,
     "timer_stop_after_h": run_limit_value,
     "timer_during_a_print": choice_of(TIMER_DURING_A_PRINT),

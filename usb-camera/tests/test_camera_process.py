@@ -70,3 +70,25 @@ def test_the_watch_starts_a_child_before_any_shot() -> None:
         assert camera.child_alive()
     finally:
         camera.stop()
+
+
+def test_the_open_camera_is_read_from_the_child_without_the_pipe() -> None:
+    camera = CameraProcess(pretend_children.a_camera_is_open, reply_timeout_s=FIRST_REPLY_S)
+    try:
+        assert camera.camera_model() is None  # no child yet
+        assert camera.fire(1) == "ok"  # the child is up and has written its camera
+        assert camera.camera_model() == "Nikon DSC D7000"
+    finally:
+        camera.stop()
+    assert camera.camera_model() is None
+
+
+def test_a_crashed_child_leaves_no_camera_behind() -> None:
+    camera = CameraProcess(
+        pretend_children.crash_on_shot_one, reply_timeout_s=FIRST_REPLY_S, restart_gap_s=60.0
+    )
+    try:
+        assert camera.fire(1) == CRASHED
+        assert camera.camera_model() is None
+    finally:
+        camera.stop()

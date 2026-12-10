@@ -16,7 +16,7 @@ import socket
 import socketserver
 from pathlib import Path
 
-from layer_intervalometer_usb.answers import FireCamera, answer_to
+from layer_intervalometer_usb.answers import CameraModel, FireCamera, answer_to
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
 
@@ -47,8 +47,11 @@ class LineHandler(socketserver.StreamRequestHandler):
 class LineServer(socketserver.ThreadingUnixStreamServer):
     daemon_threads = True
 
-    def __init__(self, socket_path: str, fire_camera: FireCamera) -> None:
+    def __init__(
+        self, socket_path: str, fire_camera: FireCamera, camera_model: CameraModel
+    ) -> None:
         self.fire_camera = fire_camera
+        self.camera_model = camera_model
         self.socket_path = socket_path
         clear_stale_socket(socket_path)
         super().__init__(socket_path, LineHandler)
@@ -56,7 +59,7 @@ class LineServer(socketserver.ThreadingUnixStreamServer):
     def answer(self, request_line: str) -> str:
         """Exactly one line back, even when answering raised."""
         try:
-            return answer_to(request_line, self.fire_camera)
+            return answer_to(request_line, self.fire_camera, self.camera_model)
         except Exception as unexpected:
             _log.exception("answering %r failed", request_line)
             return f"error {type(unexpected).__name__}"

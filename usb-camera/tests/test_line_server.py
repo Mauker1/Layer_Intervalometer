@@ -29,7 +29,7 @@ def always_ok(shot_number: int) -> str:
 
 
 def serving(socket_path: str, fire_camera: FireCamera = always_ok) -> LineServer:
-    server = LineServer(socket_path, fire_camera)
+    server = LineServer(socket_path, fire_camera, lambda: None)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -92,7 +92,7 @@ def test_a_second_companion_refuses_to_take_a_live_socket(socket_path: str) -> N
     server = serving(socket_path)
     try:
         with pytest.raises(CompanionAlreadyRunningError):
-            LineServer(socket_path, always_ok)
+            LineServer(socket_path, always_ok, lambda: None)
         assert ask(socket_path, "fire 3") == ["fired 3 usb=ok"]
     finally:
         server.shutdown()

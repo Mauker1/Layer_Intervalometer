@@ -144,7 +144,7 @@ def test_with_usb_switched_off_and_no_box_nothing_is_fired(
     watch = BoxWatch(tmp_path / "no-by-id-here", None, companion.socket_path, usb_switched_off)
     watch.look_once()
     assert watch.fire_test_shot() == {"outcome": "nothing-chosen"}
-    assert companion.heard == ["hello"]
+    assert not [line for line in companion.heard if line.startswith("fire")]
 
 
 def test_a_box_that_does_not_answer_is_a_miss_of_its_outputs_alone(

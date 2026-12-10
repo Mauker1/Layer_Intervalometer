@@ -198,8 +198,8 @@ CAMERA_ON_USB = FiringGuide(
         'Keep "Camera on USB" ticked under "What fires on each shot". With a box as well, both'
         " fire on every shot; untick it to fire only the box.",
     ],
-    'Press Test shot. "USB camera: sent" means the camera took the trigger; through CHDK, that it'
-    " saved the picture. The page cannot tell whether a camera is plugged in until a shot.",
+    'The box card names the camera once the companion has it open. Then press Test shot. "USB'
+    ' camera: sent" means the camera took the trigger; through CHDK, that it saved the picture.',
     [
         "<q>no camera is connected to the printer by USB</q>: the camera is off, asleep, or not in"
         " PTP mode, or its cable is out.",

@@ -278,19 +278,22 @@ def test_a_park_for_the_built_in_frame_alone_is_not_counted_and_waits_less() -> 
     assert line_before(next_park) == "{% if shot_due %}"
 
 
-def test_the_built_in_parks_set_the_spot_and_the_lift_before_the_flag() -> None:
-    lines = builtin_parks_script((135.5, 267.0), 2.0).splitlines()
+def test_the_built_in_parks_set_the_spot_the_lift_and_the_settle_before_the_flag() -> None:
+    # The settle from the page since 0.5.0 (his call, 2026-12-09); declared since park 0.3.0.
+    lines = builtin_parks_script((135.5, 267.0), 2.0, 2.25).splitlines()
     assert lines == [
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_x VALUE=135.5",
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_y VALUE=267.0",
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=lift_mm VALUE=2.0",
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=builtin_settle_ms VALUE=2250",
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_for_builtin VALUE=1",
     ]
     assert no_builtin_parks_script() == (
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=park_for_builtin VALUE=0"
     )
     declared = set(re.findall(r"^variable_(\w+):", MACRO_TEXT, flags=re.MULTILINE))
-    assert set(re.findall(r"VARIABLE=(\w+)", builtin_parks_script((1.0, 2.0), 0.5))) <= declared
+    builtin_variables = re.findall(r"VARIABLE=(\w+)", builtin_parks_script((1.0, 2.0), 0.5, 1.5))
+    assert set(builtin_variables) <= declared
 
 
 def test_a_macro_from_0_3_0_reads_as_one_that_takes_the_built_in_frames() -> None:

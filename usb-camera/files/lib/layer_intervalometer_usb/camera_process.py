@@ -14,10 +14,16 @@ for the current one, even when Layer Intervalometer sends the same shot number t
 
 The child is started with `spawn`, a fresh interpreter, never `fork`: the companion has threads,
 and forking a process with threads can leave the child holding a lock nobody will release.
+
+Since 0.3.0 the child also writes the open camera's model, or nothing, into a small block of
+memory it shares with the companion (`CameraSeen`), whenever the camera changes. The companion
+reads it to answer `camera` at once, even while a shot holds the pipe; with no child running it
+reads as no camera.
 """
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import multiprocessing
 import os
@@ -25,8 +31,10 @@ import signal
 import threading
 import time
 from collections.abc import Callable
+from functools import partial
 from multiprocessing.connection import Connection
 from multiprocessing.process import BaseProcess
+from multiprocessing.sharedctypes import SynchronizedString
 
 from layer_intervalometer_usb.camera_worker import FIRE_ANSWER_DEADLINE_S, SLOW, CameraWorker
 from layer_intervalometer_usb.gphoto_camera import open_first_usb_camera
@@ -42,17 +50,33 @@ RESTART_GAP_S = 5.0
 WATCH_INTERVAL_S = 1.0
 STOP_WAIT_S = 3.0
 
-# The child's target, given the child's end of the pipe. Module level, so `spawn` can find it.
-ChildTarget = Callable[[Connection], None]
+# Room for a camera's model name in the shared block; a longer name is cut short.
+MODEL_BYTES = 128
+
+# The child's target, given the child's end of the pipe and the shared block for the camera's
+# model. Module level, so `spawn` can find it.
+ChildTarget = Callable[[Connection, SynchronizedString], None]
 
 
-def serve_camera(connection: Connection, *, profile: str | None = None) -> None:
+def write_seen(seen: SynchronizedString, model: str | None) -> None:
+    """The camera's model into the shared block, or nothing for no camera."""
+    seen.value = (model or "").encode("ascii", errors="replace")[: MODEL_BYTES - 1]
+
+
+def read_seen(seen: SynchronizedString) -> str | None:
+    model = seen.value.decode("ascii", errors="replace")
+    return model or None
+
+
+def serve_camera(
+    connection: Connection, seen: SynchronizedString, *, profile: str | None = None
+) -> None:
     """The camera process: a camera worker, and the pipe's requests passed to it one by one."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # a Ctrl-C is the companion's to handle
     if profile is not None:
         os.environ["XDG_CONFIG_HOME"] = profile
     start_logging()
-    worker = CameraWorker(open_first_usb_camera)
+    worker = CameraWorker(open_first_usb_camera, partial(write_seen, seen))
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)
     camera_thread.start()
     while True:
@@ -78,6 +102,7 @@ class CameraProcess:
         self.reply_timeout_s = reply_timeout_s
         self.restart_gap_s = restart_gap_s
         self.context = multiprocessing.get_context("spawn")
+        self.seen = self.context.Array(ctypes.c_char, MODEL_BYTES)
         self.lock = threading.Lock()
         self.child: BaseProcess | None = None
         self.connection: Connection | None = None
@@ -116,6 +141,12 @@ class CameraProcess:
             return CRASHED
         return SLOW
 
+    def camera_model(self) -> str | None:
+        """The model of the camera the child has open, or None. Never waits for the pipe."""
+        if not self.child_alive():
+            return None
+        return read_seen(self.seen)
+
     def child_alive(self) -> bool:
         return self.child is not None and self.child.is_alive()
 
@@ -131,8 +162,9 @@ class CameraProcess:
 
     def start_child(self) -> None:
         own_end, child_end = self.context.Pipe()
+        write_seen(self.seen, None)
         child = self.context.Process(
-            target=self.child_target, args=(child_end,), name="camera", daemon=True
+            target=self.child_target, args=(child_end, self.seen), name="camera", daemon=True
         )
         child.start()
         child_end.close()
@@ -145,6 +177,7 @@ class CameraProcess:
         if child is None:
             return
         child.join(timeout=STOP_WAIT_S)
+        write_seen(self.seen, None)
         _log.info("camera process ended (exit code %s)", child.exitcode)
         if connection is not None:
             connection.close()

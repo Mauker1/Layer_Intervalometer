@@ -451,6 +451,9 @@ camera, and the plugin's box watch found it and was answered `fired <n> usb=no-c
   numbering, the shot record, the test shot and the page's box card all work unchanged, and a
   companion that does not answer is a missed shot with its reason, as with a box. `status` and
   `forget` are answered `unknown`, as an older box answers them, so the page shows no radio.
+  Since companion 0.3.0 it also answers `camera` (section 5): whether a camera is open and which,
+  checked every 5 s between shots, so the box card can name the camera, or say none is found,
+  without a shot (plugin 0.5.0; his call, 2026-12-10).
 - **The plugin tries the socket after the serial candidates** (`box_finder.py`): a box plugged in
   wins. Only one box at a time is fired, as before; firing a box and a USB camera together is
   for later. Until plugin 0.2.1 that held only for a box already there when the search ran: a
@@ -1183,7 +1186,11 @@ wait, `G4` then `M400`, between the park's `M400` and `TIMELAPSE_TAKE_FRAME`, on
 built-in timelapse records, so a printer without it and a park with it off are unchanged. The cost
 of a built-in park goes to about 4.5 s a layer. **Measured 2026-12-09:** the stock cube, defect
 detection on, every 2 layers: all 17 built-in frames show the head sharp at the spot. Whether
-less than 1.5 s would do is not measured.
+less than 1.5 s would do is not measured. **Since plugin 0.5.0 (his call, 2026-12-09)** the
+settle is a page setting, `builtin_settle_s`, from 1.5 s (the measured floor; the page never
+goes below it) to 10 s, set with the spot and the lift when a print starts parking for the
+built-in timelapse (`builtin_parks_script`). The macro has declared the variable since park
+0.3.0, so no new park package is needed.
 
 **Slicers number the call differently (read 2026-12-09; written as park 0.3.3 and plugin 0.3.3,
 measured on his U1 the same day).** A tester's prints with mainline OrcaSlicer took every picture unparked
@@ -1236,6 +1243,7 @@ box answers every line with exactly one line. Baud rate is irrelevant on USB.
 | `status` | `status bluetooth=<silent, advertising, connected, encrypted, starting or not-started> paired=<yes or no> name=<the name a phone lists>` | For the page, asked every 5 s while a box is found. The name goes last, as the rest of the line, because it has a space. **Built in box firmware 0.4.0** (the planned button count was dropped). `not-started` **since 0.5.1**: the radio would not start and the box goes on without it, its phone output answering `radio-not-started`. `starting` **since 0.5.2**: the radio is tried a few seconds after the start, the phone output answering `radio-starting` meanwhile |
 | `forget` | the same as `status`, after the forgetting | Drop every paired phone and the one connected now. **Built in box firmware 0.4.0**, for the page's "Forget paired phones" |
 | `faults` | `faults count=<n>`, then when there was one `name=<exception name>` (absent for a fault with no exception), `at=<ms after the box started>` and, as the rest of the line, `where=<place>` | **Since box firmware 0.6.1** (written 2026-12-05; his call of 2026-11-30). The faults the box got past since it started and the last one, kept in memory; fires nothing. Takes the place of `faults.txt`. The plugin (0.0.27, `box_faults.py`) asks every 30 s, shows it on the box card, and on each rise in the count asks `fault-trace` and keeps the fault in its history (`fault_history.py`); a box that answers `unknown` shows nothing |
+| `camera` | `camera present=yes model=<model>`, the model as the rest of the line, or `camera present=no` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call). Whether its camera process has a camera open, and which; fires nothing and answers at once from a block of memory the camera process writes, so a shot in progress never holds it up. The camera process checks the camera is still on its USB port every 5 s between shots (gphoto2's detection, which never talks to the camera), so one switched off, asleep or unplugged reads as none within seconds. The plugin (0.5.0, `companion_camera.py`) asks every 5 s and names the camera on the box card; a box, or an older companion, answers `unknown` and the card says only a test shot can tell |
 | `fault-trace` | `trace count=<n> <traceback>`, the traceback on one line (each backslash doubled, each line ending a backslash and an `n`), or `trace count=<n>` when the last fault has none | **Since box firmware 0.6.1** (his call, 2026-12-05: keep the traces). The last fault's traceback, at most 1200 characters (its end), kept in memory; the count says which fault it belongs to |
 | `exit-to-prompt` | `exiting` | **Since box firmware 0.4.2.** Ends the box's program and switches Ctrl-C back on, so mpremote can take the board. Never sent by the printer; a person sends it before copying files |
 | anything else | `unknown` | |

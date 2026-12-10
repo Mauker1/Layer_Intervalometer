@@ -28,6 +28,9 @@ Rechecks, the radio and the faults are the box's alone. What the page shows as "
 box when one is found, else the companion; the companion is also reported on its own, as
 `usb_camera`. (0.2.1 to 0.3.4: a box plugged in took the companion's place.)
 
+Since 0.5.0 a found companion is also asked `camera` every few seconds, and its answer, whether a
+camera is open and which, goes into the companion's report as `camera` (`companion_camera.py`).
+
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
 With every output switched off nothing is sent, and the shot is answered `nothing-chosen`.
@@ -59,6 +62,7 @@ from layer_intervalometer.box_reports import (
     shot_report_of,
 )
 from layer_intervalometer.box_shot import SHOT_NOT_ANSWERED, fire
+from layer_intervalometer.companion_camera import CameraOnUsbWatch
 from layer_intervalometer.descriptor_line import DescriptorLine
 from layer_intervalometer.fault_history import FaultHistory
 from layer_intervalometer.output_choice import NOTHING_CHOSEN
@@ -137,6 +141,7 @@ class BoxWatch:
         self.last_recheck = 0.0
         self.last_companion_recheck = 0.0
         self.radio = RadioWatch()
+        self.camera_on_usb = CameraOnUsbWatch()
         self.faults = FaultsWatch(fault_history or FaultHistory(None))
         self.box: dict[str, Any] = {"state": NO_BOX}
         self.usb_camera: dict[str, Any] | None = None
@@ -153,7 +158,7 @@ class BoxWatch:
             faults = self.faults.report()
             if faults is not None:
                 box["faults"] = faults
-            usb_camera = None if self.usb_camera is None else dict(self.usb_camera)
+            usb_camera = with_camera(self.usb_camera, self.camera_on_usb.report())
             return {
                 "box": shown_device(box, usb_camera),
                 "usb_camera": usb_camera,
@@ -305,6 +310,8 @@ class BoxWatch:
         search = try_line(self.companion_socket, SocketLine)
         self.companion_line = search.line
         self.last_companion_recheck = time.monotonic()
+        if search.line is not None:
+            self.camera_on_usb.look_if_due(search.line)
         self.report_usb_camera(search.report)
 
     def check_companion(self) -> None:
@@ -314,6 +321,7 @@ class BoxWatch:
             self.drop_companion(None)
             return
         if time.monotonic() - self.last_companion_recheck < RECHECK_INTERVAL_S:
+            self.camera_on_usb.look_if_due(line)
             return
         self.last_companion_recheck = time.monotonic()
         greeting = greet_safely(line)
@@ -330,6 +338,7 @@ class BoxWatch:
         if self.companion_line is not None:
             self.companion_line.close()
             self.companion_line = None
+        self.camera_on_usb.clear()
         _log.info("USB camera companion dropped: %s", report or "its socket is gone")
         self.report_usb_camera(report)
 
@@ -360,6 +369,17 @@ class BoxWatch:
 
     def stop(self) -> None:
         self.stopping.set()
+
+
+def with_camera(
+    usb_camera: dict[str, Any] | None, camera: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """The companion's report, with its camera when it said what it has open."""
+    if usb_camera is None:
+        return None
+    if camera is None:
+        return dict(usb_camera)
+    return {**usb_camera, "camera": camera}
 
 
 def shown_device(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:

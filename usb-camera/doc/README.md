@@ -19,7 +19,8 @@ the gphoto2 tool alone, before this package existed: Nikon D3100 and Nikon D7000
    the shot: a Nikon D7000 waited a whole minute before taking it, and every picture due in that
    minute was missed.
 3. Open Layer Intervalometer's page: the box card says "Box found." with the board `usb-camera`
-   and the output `usb`. Press **Test shot**: the camera takes a picture.
+   and the output `usb`, and, with Layer Intervalometer 0.5.0 or newer, the camera's name once
+   it is open ("none found" while it is not). Press **Test shot**: the camera takes a picture.
 
 For the ELPH 170 IS setup above, boot the camera from its prepared CHDK card before connecting USB.
 The companion enables the CHDK driver through its own gPhoto settings profile. Through CHDK the
@@ -29,7 +30,9 @@ later still counts as missed, though it is on the card: the companion's log name
 the page says `gphoto2-6`, the camera was started without CHDK: start it from its CHDK card.
 
 If the camera is switched off and on, or unplugged and plugged in again, the companion notices
-before the next shot and opens it again.
+within a few seconds, or before the next shot at the latest, and opens it again. A camera that
+goes to sleep leaves USB too, and reads as "none found" until it wakes: give it a long auto power
+off.
 
 With a box plugged in too, both fire on every shot, with Layer Intervalometer 0.4.0 or newer;
 switch off "Camera on USB" on its page to fire only the box. (With an older Layer
@@ -37,7 +40,8 @@ Intervalometer, the box is the one fired.)
 
 ## What it does
 
-- It looks for a camera every few seconds, through gphoto2, which knows a very long list of
+- It looks for a camera every few seconds, and checks every few seconds that an open one is still
+  on its USB port, through gphoto2, which knows a very long list of
   cameras (the gphoto project lists them). It only opens a camera gphoto2 lists on a USB port,
   never a serial device, so the printer's own boards are never opened. With several cameras, the
   first one listed.

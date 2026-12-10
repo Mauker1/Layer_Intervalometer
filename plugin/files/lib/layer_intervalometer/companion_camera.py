@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Whether the USB camera companion has a camera open, asked every few seconds (since 0.5.0).
+
+The companion 0.3.0 answers `camera` with one line: `camera present=yes model=<model>`, the model
+last because it has spaces in it, or `camera present=no` (DESIGN.md section 5). It fires nothing
+and answers at once, from what its camera process last saw: a camera switched off, asleep or
+unplugged has left USB, and reads as none within a few seconds.
+
+An older companion answers `unknown`, and nothing is then said about its camera: the page keeps
+its sentence that only a test shot can tell (his call, 2026-12-10: say what is known, never guess).
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from layer_intervalometer.box_question import ask_box
+from layer_intervalometer.descriptor_line import DescriptorLine
+
+CAMERA_REQUEST = "camera"
+CAMERA_ANSWER = "camera"
+PRESENT_YES = "present=yes"
+PRESENT_NO = "present=no"
+MODEL_FIELD = " model="
+
+CAMERA_REPLY_TIMEOUT_S = 2.0
+# As often as the box's radio: soon enough that a camera switched on shows while someone looks.
+CAMERA_INTERVAL_S = 5.0
+
+
+@dataclass(frozen=True)
+class CameraOnUsb:
+    present: bool
+    model: str
+
+    def as_report(self) -> dict[str, Any]:
+        return {"present": self.present, "model": self.model}
+
+
+def camera_in(answer_line: str) -> CameraOnUsb | None:
+    """The camera a `camera` answer describes, or None when the line is not one."""
+    line = answer_line.strip()
+    if line.split() == [CAMERA_ANSWER, PRESENT_NO]:
+        return CameraOnUsb(present=False, model="")
+    head, separator, model = line.partition(MODEL_FIELD)
+    if not separator or not model or head.split() != [CAMERA_ANSWER, PRESENT_YES]:
+        return None
+    return CameraOnUsb(present=True, model=model)
+
+
+class CameraOnUsbWatch:
+    """The companion's camera as last asked. Called with the companion's lock held."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.camera: CameraOnUsb | None = None
+        self.last_look = 0.0
+
+    def report(self) -> dict[str, Any] | None:
+        with self.lock:
+            return None if self.camera is None else self.camera.as_report()
+
+    def look_if_due(self, line: DescriptorLine) -> None:
+        if time.monotonic() - self.last_look < CAMERA_INTERVAL_S:
+            return
+        self.last_look = time.monotonic()
+        self.keep(ask_box(line, CAMERA_REQUEST, camera_in, CAMERA_REPLY_TIMEOUT_S))
+
+    def clear(self) -> None:
+        self.keep(None)
+        self.last_look = 0.0
+
+    def keep(self, camera: CameraOnUsb | None) -> None:
+        with self.lock:
+            self.camera = camera

@@ -33,6 +33,8 @@ def test_pictures_start_off_and_the_rest_as_designed() -> None:
         "park_y": -1.0,
         "park_lift_mm": 2.0,
         "park_dwell_s": 1.5,
+        # 0.5.0, his call of 2026-12-09: the macro's own default, the floor the U1 tests proved.
+        "builtin_settle_s": 1.5,
         "timer_interval_s": 10.0,
         "timer_stop_after_h": 8.0,
         "timer_during_a_print": "both-fire",
@@ -91,6 +93,7 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
         ({"park_y": 2001}, "park_y must be from -1 to 2000 millimetres"),
         ({"park_lift_mm": 21}, "park_lift_mm must be from 0 to 20 millimetres"),
         ({"park_dwell_s": 0.2}, "park_dwell_s must be from 0.5 to 10 seconds"),
+        ({"builtin_settle_s": 1.4}, "builtin_settle_s must be from 1.5 to 10 seconds"),
         ({"outputs_off": "cable"}, "outputs_off must be a list of bluetooth, cable, infrared, usb"),
         (
             {"outputs_off": ["servo"]},

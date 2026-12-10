@@ -3,8 +3,10 @@
 """What the companion answers to each line, in the box's line protocol (DESIGN.md section 5).
 
 `hello` says it is a box with one output, `usb`; `fire <n>` fires the camera and says how it went.
-Everything else, `status` and `forget` included, is `unknown`, as an older box answers them, so
-Layer Intervalometer's page shows no radio for it. Exactly one line back for every line.
+Since 0.3.0 `camera` says whether a camera is open, and which: `camera present=yes model=<model>`,
+the model last because it has spaces, or `camera present=no`. It fires nothing and never waits for
+the camera. Everything else, `status` and `forget` included, is `unknown`, as an older box answers
+them, so Layer Intervalometer's page shows no radio for it. Exactly one line back for every line.
 """
 
 from __future__ import annotations
@@ -16,16 +18,22 @@ from layer_intervalometer_usb.service_identity import SERVICE_VERSION
 HELLO_ANSWER = f"box layer-intervalometer {SERVICE_VERSION} board=usb-camera outputs=usb"
 UNKNOWN_ANSWER = "unknown"
 FIRE_REQUEST_WORDS = 2
+CAMERA_REQUEST = "camera"
+NO_CAMERA_ANSWER = "camera present=no"
 
 # Fires the camera for one shot number and returns the result word: `ok` or a reason.
 FireCamera = Callable[[int], str]
+# The open camera's model, or None when there is none. Answers at once.
+CameraModel = Callable[[], str | None]
 
 
-def answer_to(request_line: str, fire_camera: FireCamera) -> str:
+def answer_to(request_line: str, fire_camera: FireCamera, camera_model: CameraModel) -> str:
     """The one line that answers `request_line`."""
     words = request_line.split()
     if words == ["hello"]:
         return HELLO_ANSWER
+    if words == [CAMERA_REQUEST]:
+        return camera_answer(camera_model())
     shot_number = shot_number_in(words)
     if shot_number is None:
         return UNKNOWN_ANSWER
@@ -37,3 +45,9 @@ def shot_number_in(words: list[str]) -> int | None:
     if len(words) != FIRE_REQUEST_WORDS or words[0] != "fire" or not words[1].isdigit():
         return None
     return int(words[1])
+
+
+def camera_answer(model: str | None) -> str:
+    if model is None:
+        return NO_CAMERA_ANSWER
+    return f"camera present=yes model={model}"

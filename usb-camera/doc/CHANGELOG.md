@@ -5,6 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.3.0
+
+**Layer Intervalometer's page can now say whether a camera is plugged in.** Before, nothing could
+tell until a shot: the page said to take a test shot and see. The companion now checks every few
+seconds, between shots, that the camera is still on its USB port, and answers a new question,
+`camera`, with the camera's name or "none". Layer Intervalometer 0.5.0 asks it and names the
+camera on the box card, or says none is found, so a camera switched off, gone to sleep or
+unplugged shows within seconds rather than as a missed picture. The check is gphoto2's own
+detection, which lists the USB devices and never talks to the camera; nothing is checked in the
+few seconds after a shot. An older Layer Intervalometer never asks, and nothing changes for it.
+
+The store description no longer says a box comes first: since Layer Intervalometer 0.4.0 a box
+and a camera on USB fire together.
+
 ## 0.2.1
 
 - Enable the CHDK driver in a private gPhoto profile and use synchronous capture when that

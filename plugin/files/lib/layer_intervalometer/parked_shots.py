@@ -336,7 +336,9 @@ class ParkedShots:
         spot = None if self.builtin_parks_refused else self.spot_for(settings)
         if spot is None or isinstance(spot, str):
             return
-        outcome, detail = self.run_script(builtin_parks_script(spot, settings.park_lift_mm))
+        outcome, detail = self.run_script(
+            builtin_parks_script(spot, settings.park_lift_mm, settings.builtin_settle_s)
+        )
         if outcome == SCRIPT_REFUSED:
             self.builtin_parks_refused = True
             _log.warning("the printer refused to park for the built-in timelapse: %s", detail)

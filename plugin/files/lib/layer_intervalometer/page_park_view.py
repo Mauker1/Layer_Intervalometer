@@ -9,7 +9,8 @@ without parking. The script part is function declarations only, inside the page 
 
 Since 0.3.0 a second line says what parking does for the printer's own built-in timelapse, read
 from `builtin_timelapse` in `./status`: shown only on a printer that has one (a Snapmaker U1),
-since nowhere else does the park macro take its frames.
+since nowhere else does the park macro take its frames. Since 0.5.0 the wait before that frame
+is a field of its own, shown with that line (`builtin_settle_s`).
 """
 
 from __future__ import annotations
@@ -40,6 +41,11 @@ PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the
     <p><label>Lift the head <input id="park-lift-mm" type="number" min="0" max="20" step="0.5">
       mm</label> <label>and wait <input id="park-dwell-s" type="number" min="0.5" max="10"
       step="0.1"> seconds there for the picture</label></p>
+    <p id="builtin-settle-row" hidden><label>For the printer's own timelapse, wait
+      <input id="builtin-settle-s" type="number" min="1.5" max="10" step="0.1"> seconds at the
+      park before its frame</label> <span class="hint">(1.5 at least: the printer's camera
+      shows the head as it was up to a second before; a change counts from the next
+      print)</span></p>
     <p class="hint">Needs the layer-intervalometer-park package on the printer, and this line in
       the slicer's Timelapse G-code, once per printer profile: <code>{SLICER_LINE}</code>. For
       the last picture, of the finished part, to be parked too, before the printer moves away
@@ -91,6 +97,7 @@ PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
     var builtin = status.builtin_timelapse;
     var hasOne = Boolean(builtin) && builtin.recording !== null;
     document.getElementById("builtin-park-state").hidden = !hasOne;
+    document.getElementById("builtin-settle-row").hidden = !hasOne;
     setText("builtin-park-state", hasOne ? builtinParkingText(builtin) : "");
   }
 """)

@@ -5,6 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.5.0
+
+**The box card names the camera on USB.** With the USB camera companion 0.3.0, the card says which
+camera is plugged in and switched on, or that none is found, instead of telling you to take a
+test shot to see. A camera switched off, gone to sleep or unplugged shows as none within a few
+seconds, before it costs a picture. An older companion is asked too, says nothing, and the card
+reads as before.
+
+**The wait before the printer's own timelapse frame is a setting.** On a Snapmaker U1 with parked
+pictures on, the head waits at the spot before each frame of the printer's own timelapse, so the
+frame shows it still. That wait was fixed at 1.5 s; it is now a field on the plan card, shown only
+on a printer with its own timelapse, from 1.5 s, the shortest our printer tests proved, to 10 s.
+A longer wait helps if a frame still shows the head moving. It needs no new park package.
+
 ## 0.4.2
 
 **The print card shows each output's count.** The badges of 0.4.0, "infrared 7 of 7, USB camera

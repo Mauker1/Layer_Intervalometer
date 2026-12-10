@@ -342,6 +342,10 @@ board.
 
 - Install **layer-intervalometer-usb** and plug the camera into the printer by its own USB cable.
   The box card then shows the board `usb-camera` and the output `usb`.
+- **The box card names the camera** once the companion has it open, and says "none found" while
+  it has none (since plugin 0.5.0 with companion 0.3.0; before, only a test shot could tell). A
+  camera switched off or asleep leaves USB, so it reads as none within a few seconds: give it a
+  long auto power off.
 - It drives the camera through `gphoto2`, which knows a long list of cameras. Pictures stay on the camera's card.
 - **Set the lens to manual focus** if the camera supports it.
 - For a camera using an ordinary SD card, check that the write lock is off.
@@ -358,7 +362,7 @@ board.
   connecting USB. See the [USB companion instructions](usb-camera/doc/README.md) for the tested
   setup.
 - **A box and the camera on USB fire together** (since plugin 0.4.0): with both plugged in, every
-  shot fires both at once, and the box card says the camera on USB is found too. To fire only the
+  shot fires both at once, and the box card says the companion is installed too. To fire only the
   box, switch off **Camera on USB** under "What fires on each shot". Unplugging either leaves the
   other firing. The page's park wait must cover the slower of the two (a CHDK camera needs about
   6 s). Before 0.4.0, a box plugged in took over from the camera on USB.
@@ -477,7 +481,7 @@ does, so the built-in video is as it was.
 | Part of a park | About |
 | --- | --- |
 | Lift and move to the spot | 0.8 s |
-| Wait at the spot before the frame | 1.5 s |
+| Wait at the spot before the frame | 1.5 s (a setting, see below) |
 | Wait for the frame to be taken | 0.5 s (on your camera's layers, the page's wait instead) |
 | Move back and lower | 0.8 s |
 
@@ -485,6 +489,12 @@ A 15-layer test cube takes about a minute longer, a 300-layer print about 23 min
 print about 34. The 1.5 s wait is needed: during a print the U1's camera shows the head as it was
 up to about a second earlier, so a frame asked for as soon as the head arrives still shows it
 moving. The plan card shows the cost during the print.
+
+**The wait before the frame is a setting** (since plugin 0.5.0): on the plan card, under the
+parking rows, "For the printer's own timelapse, wait ... seconds at the park before its frame".
+It shows only on a printer with its own timelapse. 1.5 s is the shortest it goes: that is what
+the tests proved. Make it longer if a frame still shows the head moving; a change counts from
+the next print.
 
 #### Turn it on
 

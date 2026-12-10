@@ -68,6 +68,9 @@ class IntervalometerSettings:
     park_y: float = -1.0
     park_lift_mm: float = 2.0
     park_dwell_s: float = 1.5
+    # The wait before the printer's own timelapse frame at a park (0.5.0, his call of 2026-12-09),
+    # the macro's `builtin_settle_ms`. Never below what the printer tests proved (DESIGN.md 4.10).
+    builtin_settle_s: float = 1.5
     timer_interval_s: float = 10.0
     timer_stop_after_h: float = 8.0
     timer_during_a_print: str = BOTH_FIRE

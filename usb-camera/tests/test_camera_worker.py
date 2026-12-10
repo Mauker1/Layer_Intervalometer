@@ -10,7 +10,7 @@ from collections.abc import Iterator
 
 import pytest
 from layer_intervalometer_usb.camera import Camera, CameraError
-from layer_intervalometer_usb.camera_worker import CameraWorker
+from layer_intervalometer_usb.camera_worker import LOOK_INTERVAL_S, CameraWorker
 from pretend_camera import PretendCamera
 
 
@@ -202,3 +202,28 @@ def test_a_camera_that_left_usb_and_came_back_is_opened_again_and_its_old_handle
     assert (before.triggers, after.triggers) == (1, 1)
     assert not before.used_after_it_left
     assert not before.closed
+
+
+def test_a_camera_found_or_gone_between_shots_is_told(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 0.3.0: switched off, asleep or unplugged, a camera leaves USB; the page hears so at once.
+    seen: list[str | None] = []
+    camera = PretendCamera()
+    worker = CameraWorker(lambda: camera if camera.on_its_port else None, seen.append)
+    worker.look_if_due()
+    assert seen == ["a camera"]
+    camera.on_its_port = False
+    worker.last_look = -LOOK_INTERVAL_S
+    worker.look_if_due()
+    assert seen == ["a camera", None]
+    assert worker.camera is None
+    assert not camera.used_after_it_left
+
+
+def test_the_camera_is_not_checked_in_the_window_after_a_shot() -> None:
+    camera = PretendCamera()
+    worker = CameraWorker(lambda: camera)
+    assert worker.fire_now(1) == "ok"
+    camera.on_its_port = False
+    worker.last_look = -LOOK_INTERVAL_S
+    worker.look_if_due()
+    assert worker.camera is camera

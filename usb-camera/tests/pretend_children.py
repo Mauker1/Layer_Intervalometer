@@ -12,13 +12,21 @@ import signal
 import time
 from collections.abc import Callable
 from multiprocessing.connection import Connection
+from multiprocessing.sharedctypes import SynchronizedString
+
+from layer_intervalometer_usb.camera_process import write_seen
 
 
-def answer_ok(connection: Connection) -> None:
+def answer_ok(connection: Connection, seen: SynchronizedString) -> None:
     serve(connection, lambda shot_number: "ok")
 
 
-def crash_on_shot_one(connection: Connection) -> None:
+def a_camera_is_open(connection: Connection, seen: SynchronizedString) -> None:
+    write_seen(seen, "Nikon DSC D7000")
+    serve(connection, lambda shot_number: "ok")
+
+
+def crash_on_shot_one(connection: Connection, seen: SynchronizedString) -> None:
     """Dies outright, without a word, on shot 1 only, as when libgphoto2 crashed on the Mac.
 
     SIGKILL rather than the SIGSEGV of the real crash: on a Mac every SIGSEGV writes a crash
@@ -33,7 +41,7 @@ def crash_on_shot_one(connection: Connection) -> None:
     serve(connection, fire)
 
 
-def answer_late(connection: Connection) -> None:
+def answer_late(connection: Connection, seen: SynchronizedString) -> None:
     def fire(shot_number: int) -> str:
         time.sleep(0.6)
         return f"late-{shot_number}"

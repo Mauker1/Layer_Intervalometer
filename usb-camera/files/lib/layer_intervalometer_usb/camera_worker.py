@@ -12,6 +12,13 @@ Before each shot the worker checks that the camera is still on the USB port it w
 camera that left and came back is opened again, and the old handle is kept, never closed nor used
 again: with the CHDK driver a call through it crashed the process (`gphoto_camera.py`).
 
+Since 0.3.0 the same check also runs every few seconds between shots, outside the window after a
+shot, so the worker knows whether a camera is there without a shot to find out: switched off,
+asleep or unplugged, a camera leaves USB. Each change of camera, found or gone, is passed to
+`camera_seen` with the camera's model, or None, for the companion's `camera` answer
+(`answers.py`). The check is gphoto2's detection, which lists USB devices and never talks to the
+camera.
+
 - `ok`: the camera accepted the trigger, or CHDK returned the saved path.
 - `no-camera`: none was found, even when looked for at once.
 - `slow`: the camera had not confirmed the shot by the deadline; the worker lets it finish.
@@ -25,6 +32,7 @@ import logging
 import queue
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from layer_intervalometer_usb.camera import Camera, CameraError, OpenCamera
@@ -46,6 +54,18 @@ SHOT_OK = "ok"
 NO_CAMERA = "no-camera"
 SLOW = "slow"
 BUSY = "busy"
+MODEL_UNKNOWN = "a camera"
+
+# Told the open camera's model whenever the camera changes, or None when there is none.
+CameraSeen = Callable[[str | None], None]
+
+
+def nothing_to_tell(model: str | None) -> None:
+    """The `camera_seen` of a worker nobody asks about its camera."""
+
+
+def model_of(camera: Camera) -> str:
+    return str(getattr(camera, "model", MODEL_UNKNOWN))
 
 
 @dataclass
@@ -58,8 +78,9 @@ class FireJob:
 class CameraWorker:
     """The open camera, if any, the shot being fired, and the last shot for the file log."""
 
-    def __init__(self, open_camera: OpenCamera) -> None:
+    def __init__(self, open_camera: OpenCamera, camera_seen: CameraSeen = nothing_to_tell) -> None:
         self.open_camera = open_camera
+        self.camera_seen = camera_seen
         self.camera: Camera | None = None
         # Handles of cameras that left USB: kept so that nothing ever closes or frees them.
         self.cameras_gone: list[Camera] = []
@@ -138,7 +159,18 @@ class CameraWorker:
         return SHOT_OK
 
     def look_if_due(self) -> None:
-        if self.camera is None and time.monotonic() - self.last_look >= LOOK_INTERVAL_S:
+        """No camera: look for one. A camera: check it is still there, outside a shot's window."""
+        now = time.monotonic()
+        if now - self.last_look < LOOK_INTERVAL_S:
+            return
+        if self.camera is None:
+            self.look_now()
+            return
+        if now < self.events_until:
+            return
+        self.last_look = now
+        if not self.camera.still_there():
+            self.leave_camera_gone()
             self.look_now()
 
     def look_now(self) -> None:
@@ -149,7 +181,8 @@ class CameraWorker:
             _log.info("a camera was found but could not be opened: %s", open_error.reason)
             return
         if self.camera is not None:
-            _log.info("camera opened: %s", getattr(self.camera, "model", "a camera"))
+            _log.info("camera opened: %s", model_of(self.camera))
+            self.camera_seen(model_of(self.camera))
 
     def read_events(self) -> None:
         """Read one event, only in the window after a shot."""
@@ -170,6 +203,7 @@ class CameraWorker:
             return
         self.cameras_gone.append(self.camera)
         self.camera = None
+        self.camera_seen(None)
         _log.info("camera let go: it left USB since it was opened (handle left untouched)")
 
     def drop_camera(self, why: str) -> None:
@@ -177,4 +211,5 @@ class CameraWorker:
             return
         self.camera.close()
         self.camera = None
+        self.camera_seen(None)
         _log.info("camera let go: %s", why)

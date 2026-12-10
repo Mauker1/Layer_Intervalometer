@@ -61,12 +61,13 @@ SETTINGS_VIEW_SCRIPT = """  var picturesSwitch = document.getElementById("take-p
     video_length_s: "number", video_fps: "number",
     timer_interval_s: "number", timer_stop_after_h: "number", timer_during_a_print: "text",
     park_for_shots: "checkbox", park_x: "number", park_y: "number", park_lift_mm: "number",
-    park_dwell_s: "number", outputs_off: "list", outputs_on: "list", infrared_codes: "list"
+    park_dwell_s: "number", builtin_settle_s: "number", outputs_off: "list", outputs_on: "list",
+    infrared_codes: "list"
   };
   var PLAN_SETTINGS = [
     "shot_mode", "every_n_layers", "print_interval_s", "frame_at_print_end", "minimum_gap_s",
     "video_length_s", "video_fps",
-    "park_for_shots", "park_x", "park_y", "park_lift_mm", "park_dwell_s"
+    "park_for_shots", "park_x", "park_y", "park_lift_mm", "park_dwell_s", "builtin_settle_s"
   ];
   var TIMER_SETTINGS = ["timer_interval_s", "timer_stop_after_h", "timer_during_a_print"];
   function fieldOf(settingName) {

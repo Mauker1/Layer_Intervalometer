@@ -51,7 +51,7 @@ def main(argv: Sequence[str]) -> int:
 
 def serve(socket_path: str, camera: CameraProcess) -> int:
     try:
-        server = LineServer(socket_path, camera.fire)
+        server = LineServer(socket_path, camera.fire, camera.camera_model)
     except CompanionAlreadyRunningError as refusal:
         _log.info("not starting: %s", refusal)
         return 1

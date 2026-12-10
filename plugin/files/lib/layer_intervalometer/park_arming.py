@@ -15,6 +15,9 @@ Since 0.3.0, for a macro that declares `park_for_builtin` (park 0.3.0), a print 
 pictures on also gets the spot, the lift and `park_for_builtin` at 1, the flag last, so that the
 macro parks at every call for the built-in timelapse's frame; the print's end puts it back to 0.
 
+Since 0.5.0 that script also sets `builtin_settle_ms`, the wait between the head's arrival and
+the frame's request, from the page (never below 1.5 s, what the printer tests proved).
+
 Since 0.3.3, for a macro that notes its calls (park 0.3.3), a print's start puts `called_layer`
 back to -1, so a call left from the last print is never taken for one of this print.
 """
@@ -24,6 +27,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from layer_intervalometer.park_macro import (
+    BUILTIN_SETTLE_MS,
     CALLED_LAYER,
     DISARMED,
     DWELL_MS,
@@ -90,14 +94,15 @@ def no_calls_yet_script() -> str:
     return variable_line(CALLED_LAYER, DISARMED)
 
 
-def builtin_parks_script(spot: tuple[float, float], lift_mm: float) -> str:
-    """Park at every call for the built-in timelapse's frame: spot and lift, the flag last."""
+def builtin_parks_script(spot: tuple[float, float], lift_mm: float, settle_s: float) -> str:
+    """Park at every call for the built-in timelapse's frame: spot, lift, settle, the flag last."""
     spot_x, spot_y = spot
     return "\n".join(
         [
             variable_line(PARK_X, round(spot_x, 2)),
             variable_line(PARK_Y, round(spot_y, 2)),
             variable_line(LIFT_MM, round(lift_mm, 2)),
+            variable_line(BUILTIN_SETTLE_MS, round(settle_s * 1000)),
             variable_line(PARK_FOR_BUILTIN, 1),
         ]
     )

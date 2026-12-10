@@ -8,7 +8,9 @@ companion), and the serial devices the service looked at (listed in
 the help card). Since 0.4.0 a camera on USB found beside a box gets a line of its own, and `usb`
 among the ways it fires: both fire on every shot (`box_watch.py`). Since box firmware 0.5.0 each
 infrared code is an output of its own
-(`infrared:nikon`); the guide links are one per kind of output.
+(`infrared:nikon`); the guide links are one per kind of output. Since 0.5.0 the card says whether
+the companion has a camera open, and which, when the companion says so (companion 0.3.0,
+`companion_camera.py`); with an older companion it keeps saying that only a test shot can tell.
 
 What the box's states and answers read as is `page_box_texts.py`. The script part is function
 declarations only, placed inside the page script's own scope (`page_script.py`), which calls
@@ -66,12 +68,25 @@ BOX_VIEW_SCRIPT = """  function lastFaultText(faults) {
     return Boolean(camera) && isUsbCamera(camera) && !isUsbCamera(status.box)
       && status.box.state === "found";
   }
+  function cameraOnUsbText(companion) {
+    var camera = companion.camera;
+    if (!camera) {
+      return "The companion cannot tell whether a camera is plugged in until a shot: "
+        + "take a test shot to see.";
+    }
+    if (camera.present) {
+      return "Camera on USB: " + camera.model + ", plugged in and switched on.";
+    }
+    return "Camera on USB: none found. Plug the camera into the printer's USB and switch it on. "
+      + "A camera that has gone to sleep leaves USB too: wake it, or give it a longer auto "
+      + "power off.";
+  }
   function cameraBesideText(status) {
+    if (isUsbCamera(status.box)) { return cameraOnUsbText(status.box); }
     if (!cameraBesideTheBox(status)) { return ""; }
     return "The USB camera companion is installed too: a camera plugged into the printer's USB "
       + "fires with the box on every shot, unless Camera on USB is unticked under What fires on "
-      + "each shot. The companion cannot tell whether a camera is plugged in until a shot: "
-      + "take a test shot to see.";
+      + "each shot. " + cameraOnUsbText(status.usb_camera);
   }
   function outputKinds(outputs) {
     var kinds = [];

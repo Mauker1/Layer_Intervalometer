@@ -419,7 +419,7 @@ def with_builtin(
     return MoonrakerReading(status, park_macro=macro, builtin_timelapse=recording)
 
 
-BUILTIN_ON = builtin_parks_script((135.5, 267.0), 2.0)
+BUILTIN_ON = builtin_parks_script((135.5, 267.0), 2.0, 1.5)
 BUILTIN_OFF = no_builtin_parks_script()
 IDLE_WITH_THE_FLAG_DOWN = MoonrakerReading(
     PrintStatus("standby", "", None, None), park_macro=builtin_macro(0), builtin_timelapse=False
