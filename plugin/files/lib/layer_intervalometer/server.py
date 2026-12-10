@@ -10,7 +10,11 @@ being followed with its shots, and the free-running timer), `/settings`, and sin
 `/test-shot` asks the box to fire once, `/box/forget-phones` asks it to drop every paired phone,
 `/box/faults/ask` asks it for its faults at once (since 0.0.27),
 `/settings` changes the settings, and `/timer/start` and `/timer/stop` start and stop the
-free-running timer. Everything but the page and the health check
+free-running timer. Since 0.5.0 two more read, `/latest-picture/thumbnail.jpg` and
+`/latest-picture/picture.jpg`, the pictures the USB camera companion keeps for the page, and
+`/latest-picture/fetch` asks it for the latest shot's whole picture, refused during a print: the
+camera is held for the few seconds the file takes to come off its card (`latest_picture.py`).
+Everything but the page and the health check
 is guarded by nginx, not here: the service only ever listens on loopback.
 """
 
@@ -18,11 +22,17 @@ from __future__ import annotations
 
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 from layer_intervalometer.box_finder import NO_BOX
 from layer_intervalometer.box_radio import FORGOTTEN, NOT_SUPPORTED
 from layer_intervalometer.box_shot import SHOT_FIRED, SHOT_NOT_ANSWERED
 from layer_intervalometer.box_watch import ASKED
+from layer_intervalometer.latest_picture import (
+    PICTURE_DIRECTORY,
+    latest_pictures,
+    picture_bytes,
+)
 from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.page import render_status_page
 from layer_intervalometer.request_body import BadRequestError
@@ -31,6 +41,11 @@ from layer_intervalometer.route_sources import RouteSources
 from layer_intervalometer.service_identity import SERVICE_NAME, SERVICE_VERSION
 
 HTML_CONTENT_TYPE = "text/html; charset=utf-8"
+JPEG_CONTENT_TYPE = "image/jpeg"
+PICTURE_SAVED = "saved"
+PRINTING = "printing"
+# The print states in which the whole picture is not asked for: the camera is in use.
+PRINT_RUNNING_STATES = ("printing", "paused")
 
 # What a test shot's outcome is answered with. Every one carries a JSON body the page reads.
 SHOT_HTTP_STATUS = {
@@ -51,9 +66,16 @@ FORGET_HTTP_STATUS = {
 class IntervalometerServer(ThreadingHTTPServer):
     """The HTTP server, holding what its routes use besides the manifest."""
 
-    def __init__(self, bind_address: str, port: int, sources: RouteSources) -> None:
+    def __init__(
+        self,
+        bind_address: str,
+        port: int,
+        sources: RouteSources,
+        picture_directory: Path = Path(PICTURE_DIRECTORY),
+    ) -> None:
         super().__init__((bind_address, port), IntervalometerRequestHandler)
         self.sources = sources
+        self.picture_directory = picture_directory
 
 
 class IntervalometerRequestHandler(JsonRequestHandler):
@@ -90,6 +112,8 @@ class IntervalometerRequestHandler(JsonRequestHandler):
             **self.server.sources.prints.snapshot(),
             **self.server.sources.timer.snapshot(),
         }
+        if status.get("usb_camera"):
+            status["latest_picture"] = latest_pictures(self.server.picture_directory)
         self.respond_json(HTTPStatus.OK, status)
 
     def serve_settings(self) -> None:
@@ -134,6 +158,29 @@ class IntervalometerRequestHandler(JsonRequestHandler):
     def stop_timer(self) -> None:
         self.respond_json(HTTPStatus.OK, self.server.sources.timer.stop())
 
+    def serve_thumbnail(self) -> None:
+        self.serve_picture("thumbnail")
+
+    def serve_whole_picture(self) -> None:
+        self.serve_picture("picture")
+
+    def serve_picture(self, kind: str) -> None:
+        picture = picture_bytes(self.server.picture_directory, kind)
+        if picture is None:
+            self.respond_json(HTTPStatus.NOT_FOUND, {"error": f"no {kind} is kept"})
+            return
+        self.respond(HTTPStatus.OK, picture, JPEG_CONTENT_TYPE)
+
+    def fetch_picture(self) -> None:
+        """Ask the companion for the latest shot's whole picture, unless a print runs."""
+        print_state = (self.server.sources.prints.snapshot().get("print") or {}).get("state")
+        if print_state in PRINT_RUNNING_STATES:
+            self.respond_json(HTTPStatus.CONFLICT, {"outcome": PRINTING})
+            return
+        fetching = self.server.sources.box.fetch_picture()
+        saved = fetching["outcome"] == PICTURE_SAVED
+        self.respond_json(HTTPStatus.OK if saved else HTTPStatus.CONFLICT, fetching)
+
 
 GET_ROUTES: dict[str, Route] = {
     "/": IntervalometerRequestHandler.serve_status_page,
@@ -141,6 +188,8 @@ GET_ROUTES: dict[str, Route] = {
     "/status": IntervalometerRequestHandler.serve_status,
     "/settings": IntervalometerRequestHandler.serve_settings,
     "/box/faults": IntervalometerRequestHandler.serve_fault_history,
+    "/latest-picture/thumbnail.jpg": IntervalometerRequestHandler.serve_thumbnail,
+    "/latest-picture/picture.jpg": IntervalometerRequestHandler.serve_whole_picture,
 }
 
 POST_ROUTES: dict[str, Route] = {
@@ -150,9 +199,15 @@ POST_ROUTES: dict[str, Route] = {
     "/settings": IntervalometerRequestHandler.change_settings,
     "/timer/start": IntervalometerRequestHandler.start_timer,
     "/timer/stop": IntervalometerRequestHandler.stop_timer,
+    "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
 }
 
 
-def build_server(bind_address: str, port: int, sources: RouteSources) -> IntervalometerServer:
+def build_server(
+    bind_address: str,
+    port: int,
+    sources: RouteSources,
+    picture_directory: Path = Path(PICTURE_DIRECTORY),
+) -> IntervalometerServer:
     """Build the HTTP server without starting it, so a test can bind port 0 and ask what it got."""
-    return IntervalometerServer(bind_address, port, sources)
+    return IntervalometerServer(bind_address, port, sources, picture_directory)

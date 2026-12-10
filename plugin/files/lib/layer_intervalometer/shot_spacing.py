@@ -40,6 +40,8 @@ class Box(Protocol):
 
     def fault_history(self) -> dict[str, Any]: ...
 
+    def fetch_picture(self) -> dict[str, Any]: ...
+
 
 class ShotSpacer:
     """The box, with the minimum gap kept between any two shots it is sent."""
@@ -75,6 +77,10 @@ class ShotSpacer:
 
     def fault_history(self) -> dict[str, Any]:
         return self.box.fault_history()
+
+    def fetch_picture(self) -> dict[str, Any]:
+        """Fires nothing (since 0.5.0)."""
+        return self.box.fetch_picture()
 
     def fire_shot(self, occasion: str) -> dict[str, Any]:
         """Wait out what is left of the gap, if anything, then ask the box to fire."""

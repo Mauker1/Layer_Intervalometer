@@ -14,6 +14,9 @@ from typing import Any
 
 GP_EVENT_TIMEOUT = 1
 GP_EVENT_FILE_ADDED = 2
+GP_FILE_TYPE_NORMAL = 1
+GP_FILE_TYPE_PREVIEW = 2
+GP_FILE_INFO_SIZE = 4
 
 
 class GPhoto2Error(Exception):
@@ -117,6 +120,18 @@ class PretendGphotoCamera:
     def exit(self) -> None:
         return None
 
+    # Each file on the card: (its whole bytes, its thumbnail), by "folder/name".
+    files: dict[str, tuple[bytes, bytes]] = {}
+
+    def file_get(self, folder: str, name: str, kind: int) -> Any:
+        whole, thumbnail = self.files[f"{folder}/{name}"]
+        data = whole if kind == GP_FILE_TYPE_NORMAL else thumbnail
+        return SimpleNamespace(get_data_and_size=lambda: memoryview(data))
+
+    def file_get_info(self, folder: str, name: str) -> Any:
+        whole, _ = self.files[f"{folder}/{name}"]
+        return SimpleNamespace(file=SimpleNamespace(fields=GP_FILE_INFO_SIZE, size=len(whole)))
+
 
 def pretend_module(detected: list[tuple[str, str]], config: Config | None = None) -> Any:
     """A module whose cameras are `detected`, each with `config` for its settings."""
@@ -134,5 +149,8 @@ def pretend_module(detected: list[tuple[str, str]], config: Config | None = None
         CameraAbilitiesList=lambda: Lookup(model for model, _ in detected),
         GPhoto2Error=GPhoto2Error,
         GP_EVENT_FILE_ADDED=GP_EVENT_FILE_ADDED,
+        GP_FILE_TYPE_NORMAL=GP_FILE_TYPE_NORMAL,
+        GP_FILE_TYPE_PREVIEW=GP_FILE_TYPE_PREVIEW,
+        GP_FILE_INFO_SIZE=GP_FILE_INFO_SIZE,
         opened=opened,
     )

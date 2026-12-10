@@ -40,6 +40,9 @@ Intervalometer, the box is the one fired.)
 
 ## What it does
 
+- It keeps the latest picture for Layer Intervalometer's page (0.5.0 or newer): the small copy
+  each picture carries, read right after the shot, and the latest shot's whole JPEG when the page
+  asks, between prints. A camera saving RAW alone has no JPEG to show.
 - It looks for a camera every few seconds, and checks every few seconds that an open one is still
   on its USB port, through gphoto2, which knows a very long list of
   cameras (the gphoto project lists them). It only opens a camera gphoto2 lists on a USB port,

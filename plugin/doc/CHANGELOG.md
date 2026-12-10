@@ -13,6 +13,15 @@ test shot to see. A camera switched off, gone to sleep or unplugged shows as non
 seconds, before it costs a picture. An older companion is asked too, says nothing, and the card
 reads as before.
 
+**The latest picture from a camera on USB, on the page.** With the USB camera companion 0.3.0, a
+new "Latest picture" card shows the camera's own small copy of every picture as soon as it is
+taken, during a print too: enough to see that the head was out of the way. Between prints,
+"Show the whole picture" reads the latest shot's whole JPEG off the card, for framing the bed
+before you start. It is not offered during a print, since reading it holds the camera for a few
+seconds. A camera saving RAW alone has no JPEG to show, and a box cannot send pictures back at
+all, so the card shows only while the companion is found. The pictures are guarded like the rest
+of the page.
+
 **The wait before the printer's own timelapse frame is a setting.** On a Snapmaker U1 with parked
 pictures on, the head waits at the spot before each frame of the printer's own timelapse, so the
 frame shows it still. That wait was fixed at 1.5 s; it is now a field on the plan card, shown only

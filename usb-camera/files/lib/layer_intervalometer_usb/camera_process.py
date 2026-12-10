@@ -18,7 +18,8 @@ and forking a process with threads can leave the child holding a lock nobody wil
 Since 0.3.0 the child also writes the open camera's model, or nothing, into a small block of
 memory it shares with the companion (`CameraSeen`), whenever the camera changes. The companion
 reads it to answer `camera` at once, even while a shot holds the pipe; with no child running it
-reads as no camera.
+reads as no camera. A request on the pipe is `(number, kind, argument)`: `fire` with the shot
+number, or `picture` (the latest shot's whole JPEG for the page, `latest_picture.py`).
 """
 
 from __future__ import annotations
@@ -36,8 +37,14 @@ from multiprocessing.connection import Connection
 from multiprocessing.process import BaseProcess
 from multiprocessing.sharedctypes import SynchronizedString
 
-from layer_intervalometer_usb.camera_worker import FIRE_ANSWER_DEADLINE_S, SLOW, CameraWorker
+from layer_intervalometer_usb.camera_worker import (
+    FIRE_ANSWER_DEADLINE_S,
+    PICTURE_DEADLINE_S,
+    SLOW,
+    CameraWorker,
+)
 from layer_intervalometer_usb.gphoto_camera import open_first_usb_camera
+from layer_intervalometer_usb.latest_picture import PictureShelf
 from layer_intervalometer_usb.service_log import start_logging
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
@@ -46,6 +53,8 @@ CRASHED = "error-camera-crashed"
 RESTARTING = "error-camera-restarting"
 # The child answers within its own deadline; this is the margin for the pipe and a busy printer.
 REPLY_MARGIN_S = 0.3
+FIRE = "fire"
+PICTURE = "picture"
 RESTART_GAP_S = 5.0
 WATCH_INTERVAL_S = 1.0
 STOP_WAIT_S = 3.0
@@ -76,15 +85,16 @@ def serve_camera(
     if profile is not None:
         os.environ["XDG_CONFIG_HOME"] = profile
     start_logging()
-    worker = CameraWorker(open_first_usb_camera, partial(write_seen, seen))
+    worker = CameraWorker(open_first_usb_camera, partial(write_seen, seen), PictureShelf())
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)
     camera_thread.start()
     while True:
         try:
-            request_number, shot_number = connection.recv()
+            request_number, kind, argument = connection.recv()
         except EOFError:
             break
-        connection.send((request_number, worker.fire(shot_number)))
+        result = worker.fetch_picture() if kind == PICTURE else worker.fire(argument)
+        connection.send((request_number, result))
     worker.stop()
     camera_thread.join(timeout=STOP_WAIT_S)
 
@@ -112,20 +122,27 @@ class CameraProcess:
 
     def fire(self, shot_number: int) -> str:
         """Pass one shot to the camera process and return its result word."""
+        return self.ask(FIRE, shot_number, self.reply_timeout_s)
+
+    def fetch_picture(self) -> str:
+        """Ask the camera process to keep the latest shot's whole JPEG for the page."""
+        return self.ask(PICTURE, None, PICTURE_DEADLINE_S + REPLY_MARGIN_S)
+
+    def ask(self, kind: str, argument: int | None, reply_timeout_s: float) -> str:
         with self.lock:
             connection = self.running_connection()
             if connection is None:
                 return RESTARTING
             self.request_number += 1
             try:
-                connection.send((self.request_number, shot_number))
+                connection.send((self.request_number, kind, argument))
             except OSError:
                 self.note_ended()
                 return CRASHED
-            return self.reply_to(connection, self.request_number)
+            return self.reply_to(connection, self.request_number, reply_timeout_s)
 
-    def reply_to(self, connection: Connection, request_number: int) -> str:
-        deadline = time.monotonic() + self.reply_timeout_s
+    def reply_to(self, connection: Connection, request_number: int, reply_timeout_s: float) -> str:
+        deadline = time.monotonic() + reply_timeout_s
         while (remaining_s := deadline - time.monotonic()) > 0:
             try:
                 if not connection.poll(remaining_s):

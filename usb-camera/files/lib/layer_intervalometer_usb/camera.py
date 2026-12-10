@@ -32,6 +32,9 @@ class Camera(Protocol):
     def next_file_added(self, timeout_ms: int) -> str | None:
         """Wait up to `timeout_ms` for an event; the new file's path if it was one, else None."""
 
+    def fetch(self, camera_path: str, whole: bool) -> bytes:
+        """A file off the card: the whole of it, or the thumbnail the camera keeps in it."""
+
     def close(self) -> None:
         """Let the camera go. Never raises."""
 

@@ -16,6 +16,10 @@ corruption`, a tester's ELPH 170 IS, 2026-12-09). So before each shot the worker
 camera is still on its port: gphoto2's own detection, which lists the USB devices and never talks
 to the camera (`still_there`).
 
+Since 0.3.0 a file is also read back off the card (`fetch`): its thumbnail after each shot, and
+the whole JPEG when the page asks (`latest_picture.py`). Reading a file is what gphoto2's own
+`--capture-image-and-download` does after a shot; it changes nothing on the camera.
+
 gphoto2 is imported when a camera is first looked for, not when this module is, so the rest of the
 companion loads and is tested on a machine without it. Its errors carry a negative number, which
 becomes the reason word `gphoto2-<number>`.
@@ -28,10 +32,12 @@ from importlib import import_module
 from typing import Any
 
 from layer_intervalometer_usb.camera import Camera, CameraError
+from layer_intervalometer_usb.latest_picture import LARGEST_PICTURE_BYTES
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
 
 USB_PORT_PREFIX = "usb:"
+TOO_LARGE = "too-large"
 CAPTURE_TARGET = "capturetarget"
 CARD_WORD = "card"
 
@@ -154,6 +160,24 @@ class GphotoCamera:
         if event_kind != self.gphoto.GP_EVENT_FILE_ADDED:
             return None
         return f"{event_detail.folder}/{event_detail.name}"
+
+    def fetch(self, camera_path: str, whole: bool) -> bytes:
+        folder, _, name = camera_path.rpartition("/")
+        kind = self.gphoto.GP_FILE_TYPE_NORMAL if whole else self.gphoto.GP_FILE_TYPE_PREVIEW
+        try:
+            if whole and self.file_size(folder, name) > LARGEST_PICTURE_BYTES:
+                raise CameraError(TOO_LARGE)
+            camera_file = self.camera.file_get(folder or "/", name, kind)
+            return bytes(memoryview(camera_file.get_data_and_size()))
+        except self.gphoto.GPhoto2Error as fetch_error:
+            raise CameraError(reason_of(fetch_error)) from fetch_error
+
+    def file_size(self, folder: str, name: str) -> int:
+        """The file's size as the camera reports it; 0 when it does not say."""
+        info = self.camera.file_get_info(folder or "/", name)
+        if not info.file.fields & self.gphoto.GP_FILE_INFO_SIZE:
+            return 0
+        return int(info.file.size)
 
     def close(self) -> None:
         close_camera(self.gphoto, self.camera)

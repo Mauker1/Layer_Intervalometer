@@ -5,7 +5,9 @@
 `hello` says it is a box with one output, `usb`; `fire <n>` fires the camera and says how it went.
 Since 0.3.0 `camera` says whether a camera is open, and which: `camera present=yes model=<model>`,
 the model last because it has spaces, or `camera present=no`. It fires nothing and never waits for
-the camera. Everything else, `status` and `forget` included, is `unknown`, as an older box answers
+the camera. `picture` keeps the latest shot's whole JPEG for the page and says how it went:
+`picture saved`, or `picture <reason>` (`camera_worker.py`). Everything else, `status` and
+`forget` included, is `unknown`, as an older box answers
 them, so Layer Intervalometer's page shows no radio for it. Exactly one line back for every line.
 """
 
@@ -20,20 +22,35 @@ UNKNOWN_ANSWER = "unknown"
 FIRE_REQUEST_WORDS = 2
 CAMERA_REQUEST = "camera"
 NO_CAMERA_ANSWER = "camera present=no"
+PICTURE_REQUEST = "picture"
 
 # Fires the camera for one shot number and returns the result word: `ok` or a reason.
 FireCamera = Callable[[int], str]
 # The open camera's model, or None when there is none. Answers at once.
 CameraModel = Callable[[], str | None]
+# Keeps the latest shot's whole JPEG for the page and returns the result word.
+FetchPicture = Callable[[], str]
 
 
-def answer_to(request_line: str, fire_camera: FireCamera, camera_model: CameraModel) -> str:
+def no_pictures() -> str:
+    return "unknown"
+
+
+def answer_to(
+    request_line: str,
+    fire_camera: FireCamera,
+    camera_model: CameraModel,
+    fetch_picture: FetchPicture = no_pictures,
+) -> str:
     """The one line that answers `request_line`."""
     words = request_line.split()
-    if words == ["hello"]:
-        return HELLO_ANSWER
-    if words == [CAMERA_REQUEST]:
-        return camera_answer(camera_model())
+    one_word_answers: dict[str, Callable[[], str]] = {
+        "hello": lambda: HELLO_ANSWER,
+        CAMERA_REQUEST: lambda: camera_answer(camera_model()),
+        PICTURE_REQUEST: lambda: f"picture {fetch_picture()}",
+    }
+    if len(words) == 1 and words[0] in one_word_answers:
+        return one_word_answers[words[0]]()
     shot_number = shot_number_in(words)
     if shot_number is None:
         return UNKNOWN_ANSWER

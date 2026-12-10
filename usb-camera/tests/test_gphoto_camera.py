@@ -209,3 +209,23 @@ def test_a_detection_that_fails_does_not_call_the_camera_gone(
 
     monkeypatch.setattr(gphoto.Camera, "autodetect", classmethod(failing_detection))
     assert camera.still_there()
+
+
+def test_a_file_is_read_whole_or_as_its_thumbnail(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 0.3.0: the latest picture for the page (his call, 2026-12-10).
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None
+    gphoto.opened[0].files = {"/DCIM/100CANON/IMG_0001.JPG": (b"\xff\xd8whole", b"\xff\xd8small")}
+    assert camera.fetch("/DCIM/100CANON/IMG_0001.JPG", whole=True) == b"\xff\xd8whole"
+    assert camera.fetch("/DCIM/100CANON/IMG_0001.JPG", whole=False) == b"\xff\xd8small"
+
+
+def test_a_file_too_large_to_hold_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    gphoto = using(monkeypatch, pretend_module([CANON_ON_USB]))
+    camera = gphoto_camera.open_first_usb_camera()
+    assert camera is not None
+    huge = b"\xff\xd8" + bytes(gphoto_camera.LARGEST_PICTURE_BYTES)
+    gphoto.opened[0].files = {"/DCIM/IMG_0002.JPG": (huge, b"\xff\xd8small")}
+    with pytest.raises(CameraError, match="too-large"):
+        camera.fetch("/DCIM/IMG_0002.JPG", whole=True)

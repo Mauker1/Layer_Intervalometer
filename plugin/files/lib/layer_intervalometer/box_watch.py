@@ -30,6 +30,8 @@ box when one is found, else the companion; the companion is also reported on its
 
 Since 0.5.0 a found companion is also asked `camera` every few seconds, and its answer, whether a
 camera is open and which, goes into the companion's report as `camera` (`companion_camera.py`).
+The page's "Show the whole picture" asks it `picture` (`latest_picture.py`); the pictures it
+keeps are read by the server, not here.
 
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
@@ -54,6 +56,7 @@ from layer_intervalometer.box_finder import (
     try_line,
 )
 from layer_intervalometer.box_protocol import FOUND, NOT_ANSWERING, Greeting
+from layer_intervalometer.box_question import ask_box
 from layer_intervalometer.box_radio import RadioWatch
 from layer_intervalometer.box_reports import (
     ShotPart,
@@ -65,6 +68,7 @@ from layer_intervalometer.box_shot import SHOT_NOT_ANSWERED, fire
 from layer_intervalometer.companion_camera import CameraOnUsbWatch
 from layer_intervalometer.descriptor_line import DescriptorLine
 from layer_intervalometer.fault_history import FaultHistory
+from layer_intervalometer.latest_picture import PICTURE_REPLY_TIMEOUT_S, picture_in
 from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.serial_devices import (
     SerialDevice,
@@ -81,13 +85,15 @@ RECHECK_INTERVAL_S = 30.0
 
 SERIAL_UNSUPPORTED = "serial-unsupported"
 ASKED = "asked"
+PICTURE_NOT_SUPPORTED = "not-supported"
 
 # The outputs a shot fires, given the found box's report: a list, or None for `fire <number>`.
 OutputChoice = Callable[[dict[str, Any]], list[str] | None]
 
 
-# The companion's one output.
+# The companion's one output, and its ask for the latest whole picture.
 USB_OUTPUT = "usb"
+PICTURE_REQUEST = "picture"
 # One device's firing for a shot, run on a thread of its own when both are fired.
 Firing = Callable[[], ShotPart]
 
@@ -247,6 +253,16 @@ class BoxWatch:
                 silence = Greeting(NOT_ANSWERING, unexpected_lines=shot.unexpected_lines)
                 self.drop_companion(report_of(silence, line.port_path))
         return shot_report_of(shot), [USB_OUTPUT]
+
+    def fetch_picture(self) -> dict[str, Any]:
+        """The page's "Show the whole picture": the companion keeps the latest shot's JPEG."""
+        with self.companion_lock:
+            line = self.companion_line
+            if line is None:
+                return {"outcome": NO_BOX}
+            result = ask_box(line, PICTURE_REQUEST, picture_in, PICTURE_REPLY_TIMEOUT_S)
+        _log.info("whole picture asked for: %s", result)
+        return {"outcome": result or PICTURE_NOT_SUPPORTED}
 
     def forget_phones(self) -> dict[str, Any]:
         """The page's "Forget paired phones": the box drops every pairing, then says its state."""

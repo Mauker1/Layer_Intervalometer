@@ -47,6 +47,9 @@ class StandInBox:
     def fault_history(self) -> dict[str, Any]:
         return {"faults": [], "kept_in_file": False, "problem": None}
 
+    def fetch_picture(self) -> dict[str, Any]:
+        return {"outcome": "saved"}
+
 
 def spacer_over(box: StandInBox, clock: PretendClock, gap_s: float = 2.0) -> ShotSpacer:
     return ShotSpacer(box, lambda: gap_s, monotonic=clock.monotonic, wait=clock.wait)

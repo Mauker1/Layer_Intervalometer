@@ -58,3 +58,8 @@ def test_camera_says_which_camera_is_open_and_fires_nothing() -> None:
 
 def test_camera_says_no_when_none_is_open() -> None:
     assert answer_to("camera", never_fired, no_camera) == "camera present=no"
+
+
+def test_picture_keeps_the_latest_picture_and_says_how_it_went() -> None:
+    answer = answer_to("picture", never_fired, no_camera, lambda: "raw-only")
+    assert answer == "picture raw-only"

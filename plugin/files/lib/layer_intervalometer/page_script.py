@@ -32,6 +32,7 @@ from layer_intervalometer.page_guide_links import GUIDE_LINKS_SCRIPT
 from layer_intervalometer.page_next_step_view import NEXT_STEP_SCRIPT
 from layer_intervalometer.page_outputs_view import OUTPUTS_VIEW_SCRIPT
 from layer_intervalometer.page_park_view import PARK_VIEW_SCRIPT
+from layer_intervalometer.page_picture_view import PICTURE_VIEW_SCRIPT
 from layer_intervalometer.page_print_view import PRINT_VIEW_SCRIPT
 from layer_intervalometer.page_prints_view import PRINTS_VIEW_SCRIPT
 from layer_intervalometer.page_radio_view import RADIO_VIEW_SCRIPT
@@ -61,7 +62,7 @@ $box_texts  var boxIsFound = false;
     });
   }
 $print_view$prints_view$box_view$radio_view$faults_view$settings_view$code_order$outputs_view$park_view$video_view\
-$settings_saving$timer_view\
+$settings_saving$timer_view$picture_view\
 $next_step$guide_links$test_shot_view$folds\
   function settleShotButton() {
     shotButton.disabled = !boxIsFound || shotInFlight;
@@ -101,6 +102,7 @@ $next_step$guide_links$test_shot_view$folds\
     showParking(status);
     showVideoPlan(status);
     if (status.timer) { showTimer(status.timer); }
+    showLatestPicture(status);
     showNext(status);
     showHeader(status);
   }
@@ -131,6 +133,7 @@ $next_step$guide_links$test_shot_view$folds\
   shotButton.addEventListener("click", fireTestShot);
   loadSettings();
   startFaults();
+  startPicture();
   refresh();
   setInterval(refresh, $refresh_ms);
 })();
@@ -154,6 +157,7 @@ def page_script() -> str:
         video_view=VIDEO_VIEW_SCRIPT,
         settings_saving=SETTINGS_SAVING_SCRIPT,
         timer_view=TIMER_VIEW_SCRIPT,
+        picture_view=PICTURE_VIEW_SCRIPT,
         next_step=NEXT_STEP_SCRIPT,
         guide_links=GUIDE_LINKS_SCRIPT,
         folds=folds_script(),

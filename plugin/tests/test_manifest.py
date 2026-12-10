@@ -241,3 +241,10 @@ def test_the_authentication_location_is_internal_and_asks_moonraker() -> None:
 def test_the_fault_history_is_guarded() -> None:
     # 0.0.27: tracebacks name the box's own files and what it was doing when it failed.
     assert "auth_request /layer-intervalometer-auth;" in nginx_block(f"= {ENDPOINT_PATH}box/faults")
+
+
+@pytest.mark.parametrize("picture", ["thumbnail.jpg", "picture.jpg"])
+def test_the_latest_pictures_are_behind_the_authentication_subrequest(picture: str) -> None:
+    # 0.5.0: a picture shows the inside of someone's room.
+    location = nginx_block(f"= {ENDPOINT_PATH}latest-picture/{picture}")
+    assert "auth_request /layer-intervalometer-auth;" in location

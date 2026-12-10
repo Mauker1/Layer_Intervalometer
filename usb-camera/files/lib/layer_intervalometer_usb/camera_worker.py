@@ -24,6 +24,16 @@ camera.
 - `slow`: the camera had not confirmed the shot by the deadline; the worker lets it finish.
 - `busy`: the shot before is still running.
 - `error-<reason>`: the camera failed; it is let go and looked for again.
+
+Since 0.3.0 the worker also keeps the latest picture for the page (`latest_picture.py`): each
+new file's thumbnail, read right after its shot has been answered, so it never holds a shot up,
+and on request the latest shot's whole JPEG (`fetch_picture`), queued like a shot and refused
+while one runs:
+
+- `saved`: the picture is kept for the page.
+- `no-picture`: no shot has made a file since the camera was opened.
+- `raw-only`: the latest shot made no JPEG (a camera saving RAW alone).
+- `no-camera`, `busy`, `slow`, `error-<reason>`: as for a shot.
 """
 
 from __future__ import annotations
@@ -36,6 +46,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from layer_intervalometer_usb.camera import Camera, CameraError, OpenCamera
+from layer_intervalometer_usb.latest_picture import PictureShelf, is_jpeg_name
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
 
@@ -55,6 +66,12 @@ NO_CAMERA = "no-camera"
 SLOW = "slow"
 BUSY = "busy"
 MODEL_UNKNOWN = "a camera"
+PICTURE_SAVED = "saved"
+NO_PICTURE = "no-picture"
+RAW_ONLY = "raw-only"
+NOT_KEPT = "not-kept"
+# Reading a whole JPEG off the card over USB: a few seconds for a large one.
+PICTURE_DEADLINE_S = 25.0
 
 # Told the open camera's model whenever the camera changes, or None when there is none.
 CameraSeen = Callable[[str | None], None]
@@ -75,19 +92,36 @@ class FireJob:
     result: str = SLOW
 
 
+@dataclass
+class PictureJob:
+    """The page's ask for the latest shot's whole picture."""
+
+    done: threading.Event = field(default_factory=threading.Event)
+    result: str = SLOW
+
+
 class CameraWorker:
     """The open camera, if any, the shot being fired, and the last shot for the file log."""
 
-    def __init__(self, open_camera: OpenCamera, camera_seen: CameraSeen = nothing_to_tell) -> None:
+    def __init__(
+        self,
+        open_camera: OpenCamera,
+        camera_seen: CameraSeen = nothing_to_tell,
+        pictures: PictureShelf | None = None,
+    ) -> None:
         self.open_camera = open_camera
         self.camera_seen = camera_seen
+        self.pictures = pictures
+        # The files the latest shot made, and a CHDK file whose thumbnail is still to be kept.
+        self.latest_files: list[str] = []
+        self.thumbnail_due: str | None = None
         self.camera: Camera | None = None
         # Handles of cameras that left USB: kept so that nothing ever closes or frees them.
         self.cameras_gone: list[Camera] = []
         self.last_look = -LOOK_INTERVAL_S
         self.last_shot: int | None = None
         self.events_until = 0.0
-        self.jobs: queue.Queue[FireJob] = queue.Queue()
+        self.jobs: queue.Queue[FireJob | PictureJob] = queue.Queue()
         self.lock = threading.Lock()
         self.shot_running = False
         self.stopping = threading.Event()
@@ -104,6 +138,17 @@ class CameraWorker:
             _log.info(
                 "shot %d: the camera had not confirmed the shot after %s s", shot_number, deadline_s
             )
+        return job.result
+
+    def fetch_picture(self, deadline_s: float = PICTURE_DEADLINE_S) -> str:
+        """Keep the latest shot's whole JPEG for the page. Called from the socket's threads."""
+        with self.lock:
+            if self.shot_running:
+                return BUSY
+            self.shot_running = True
+        job = PictureJob()
+        self.jobs.put(job)
+        job.done.wait(deadline_s)
         return job.result
 
     def run(self) -> None:
@@ -125,16 +170,22 @@ class CameraWorker:
             return
         self.handle(job)
 
-    def handle(self, job: FireJob) -> None:
+    def handle(self, job: FireJob | PictureJob) -> None:
         try:
-            job.result = self.fire_now(job.shot_number)
-        except Exception as unexpected:  # one shot failing must not end the thread
-            _log.exception("shot %d failed", job.shot_number)
+            job.result = self.run_job(job)
+        except Exception as unexpected:  # one job failing must not end the thread
+            _log.exception("%s failed", job)
             job.result = f"error-{type(unexpected).__name__}"
         finally:
             job.done.set()
             with self.lock:
                 self.shot_running = False
+        self.keep_thumbnail_if_due()
+
+    def run_job(self, job: FireJob | PictureJob) -> str:
+        if isinstance(job, PictureJob):
+            return self.keep_picture_now()
+        return self.fire_now(job.shot_number)
 
     def fire_now(self, shot_number: int) -> str:
         if self.camera is not None and not self.camera.still_there():
@@ -149,11 +200,14 @@ class CameraWorker:
         except CameraError as trigger_error:
             self.drop_camera(f"shot {shot_number} failed: {trigger_error.reason}")
             return f"error-{trigger_error.reason}"
+        self.last_shot = shot_number
+        self.latest_files = []
         if captured_path is not None:
             self.events_until = 0.0
             _log.info("shot %d: %s is on the camera", shot_number, captured_path)
+            self.latest_files.append(captured_path)
+            self.thumbnail_due = captured_path
             return SHOT_OK
-        self.last_shot = shot_number
         self.events_until = time.monotonic() + EVENT_WINDOW_S
         _log.info("shot %d: the camera took the trigger", shot_number)
         return SHOT_OK
@@ -194,8 +248,51 @@ class CameraWorker:
         except CameraError as event_error:
             self.drop_camera(f"reading its events failed: {event_error.reason}")
             return
-        if new_file is not None:
-            _log.info("shot %s: %s is on the camera", self.last_shot, new_file)
+        if new_file is None:
+            return
+        _log.info("shot %s: %s is on the camera", self.last_shot, new_file)
+        self.latest_files.append(new_file)
+        self.keep_thumbnail(new_file)
+
+    def keep_thumbnail_if_due(self) -> None:
+        due, self.thumbnail_due = self.thumbnail_due, None
+        if due is not None:
+            self.keep_thumbnail(due)
+
+    def keep_thumbnail(self, camera_path: str) -> None:
+        """The thumbnail of a new file, for the page; a failure costs the thumbnail alone."""
+        camera = self.camera
+        if camera is None or self.pictures is None:
+            return
+        try:
+            thumbnail = camera.fetch(camera_path, whole=False)
+        except CameraError as fetch_error:
+            _log.info("the thumbnail of %s could not be read: %s", camera_path, fetch_error.reason)
+            return
+        self.pictures.keep_thumbnail(self.last_shot, camera_path, thumbnail)
+
+    def latest_jpeg(self) -> tuple[str | None, str]:
+        """The latest shot's JPEG on the card, or None and why there is none."""
+        if self.camera is None or self.pictures is None:
+            return None, NO_CAMERA
+        if not self.latest_files:
+            return None, NO_PICTURE
+        jpegs = [path for path in self.latest_files if is_jpeg_name(path)]
+        return (jpegs[-1], PICTURE_SAVED) if jpegs else (None, RAW_ONLY)
+
+    def keep_picture_now(self) -> str:
+        """The latest shot's JPEG, whole, kept for the page."""
+        camera_path, why_not = self.latest_jpeg()
+        if camera_path is None or self.camera is None or self.pictures is None:
+            return why_not
+        try:
+            picture = self.camera.fetch(camera_path, whole=True)
+        except CameraError as fetch_error:
+            return f"error-{fetch_error.reason}"
+        if not self.pictures.keep_picture(self.last_shot, camera_path, picture):
+            return NOT_KEPT
+        _log.info("shot %s: %s kept for the page", self.last_shot, camera_path)
+        return PICTURE_SAVED
 
     def leave_camera_gone(self) -> None:
         """Forget a camera that left USB since it was opened, without touching its handle."""

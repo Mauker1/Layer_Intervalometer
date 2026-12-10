@@ -21,6 +21,8 @@ class BoxSource(Protocol):
 
     def fault_history(self) -> dict[str, Any]: ...
 
+    def fetch_picture(self) -> dict[str, Any]: ...
+
 
 class PrintSource(Protocol):
     """Whatever follows the print: the print follower, or a test's stand-in."""

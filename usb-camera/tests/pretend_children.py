@@ -52,7 +52,7 @@ def answer_late(connection: Connection, seen: SynchronizedString) -> None:
 def serve(connection: Connection, fire: Callable[[int], str]) -> None:
     while True:
         try:
-            request_number, shot_number = connection.recv()
+            request_number, _kind, shot_number = connection.recv()
         except EOFError:
             return
         connection.send((request_number, fire(shot_number)))

@@ -27,6 +27,7 @@ from layer_intervalometer.page_box_view import BOX_CARD
 from layer_intervalometer.page_faults_view import FAULTS_CARD
 from layer_intervalometer.page_guide_view import GUIDES_CARD
 from layer_intervalometer.page_next_step_view import NEXT_CARD
+from layer_intervalometer.page_picture_view import PICTURE_CARD
 from layer_intervalometer.page_print_view import NOW_CARD
 from layer_intervalometer.page_prints_view import PRINTS_CARD
 from layer_intervalometer.page_script import page_script
@@ -105,8 +106,8 @@ def render_status_page(version: str) -> str:
         what_it_does=html.escape(WHAT_IT_DOES), sent_means=html.escape(SENT_MEANS)
     )
     cards = (
-        NOW_CARD + BOX_CARD + PLAN_CARD + NEXT_CARD + PRINTS_CARD + TIMER_CARD + FAULTS_CARD
-        + GUIDES_CARD + help_card
+        NOW_CARD + BOX_CARD + PLAN_CARD + NEXT_CARD + PRINTS_CARD + TIMER_CARD + PICTURE_CARD
+        + FAULTS_CARD + GUIDES_CARD + help_card
     )
     return PAGE_TEMPLATE.substitute(
         title=html.escape(PAGE_TITLE),

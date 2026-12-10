@@ -342,6 +342,11 @@ board.
 
 - Install **layer-intervalometer-usb** and plug the camera into the printer by its own USB cable.
   The box card then shows the board `usb-camera` and the output `usb`.
+- **The latest picture** (since plugin 0.5.0 with companion 0.3.0): a "Latest picture" card shows
+  the camera's small copy of every picture as it is taken, during a print too, enough to see the
+  head was out of the way. Between prints, **Show the whole picture** reads the latest shot's
+  whole JPEG off the card, for framing the bed. Save JPEG, or RAW and JPEG: a RAW alone has no
+  picture to show. A box cannot send pictures back, so only a camera on USB gets the card.
 - **The box card names the camera** once the companion has it open, and says "none found" while
   it has none (since plugin 0.5.0 with companion 0.3.0; before, only a test shot could tell). A
   camera switched off or asleep leaves USB, so it reads as none within a few seconds: give it a

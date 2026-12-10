@@ -139,6 +139,10 @@ code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); 
 .tick.todo { background: var(--warn-bg); color: var(--warn); }
 .tick.ask { background: var(--bg-sunken); color: var(--ink-3);
   border: 1px dashed var(--line-strong); }
+.thumbnail { width: 320px; max-width: 100%; height: auto; image-rendering: auto;
+  border-radius: 8px; border: 1px solid var(--line); }
+.whole-picture { width: 100%; max-width: 960px; height: auto; border-radius: 8px;
+  border: 1px solid var(--line); }
 .more > summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
 .more[open] { display: flex; flex-direction: column; gap: 8px; }
 @media (min-width: 760px) {
@@ -147,6 +151,7 @@ code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); 
   .cards:has(> .next[hidden]) > .plan { grid-column: span 12; }
   .guide { grid-column: span 12; }
   .prints { grid-column: span 8; } .timer { grid-column: span 4; }
+  .picture { grid-column: span 12; }
   .help { grid-column: span 12; }
   .fold > summary { cursor: default; } .fold > summary::after { content: ""; }
 }
@@ -157,6 +162,7 @@ code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); 
   .shutter { width: 128px; height: 128px; border-radius: 50%; font-size: 16px;
     border: 6px solid var(--accent-soft); box-shadow: 0 6px 24px var(--accent-soft); }
   .next { order: 1; } .plan { order: 2; } .now { order: 3; } .timer { order: 4; }
-  .prints { order: 5; } .box { order: 6; } .guide { order: 7; } .help { order: 8; }
+  .prints { order: 5; } .picture { order: 6; } .box { order: 6; } .guide { order: 7; }
+  .help { order: 8; }
 }
 """

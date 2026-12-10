@@ -437,6 +437,16 @@ def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line()
     assert '"park_dwell_s", "builtin_settle_s"' in page
 
 
+def test_the_latest_picture_card_shows_only_with_a_camera_on_usb() -> None:
+    # 0.5.0 (his call, 2026-12-10; the tester's ask): a box cannot send pictures back.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<section id="picture-card" class="card picture" hidden>' in page
+    assert 'card.hidden = !(companion && companion.state === "found");' in page
+    assert 'image.src = "./latest-picture/" + kind + ".jpg?at="' in page
+    assert 'fetch("./latest-picture/fetch", {' in page
+    assert 'document.getElementById("fetch-picture").disabled = isUnderway(status.print);' in page
+
+
 def test_the_box_card_names_the_camera_on_usb_when_the_companion_says() -> None:
     # 0.5.0 with companion 0.3.0 (his call, 2026-12-10): no test shot needed to know.
     page = layer_intervalometer.render_status_page("0.0.0")

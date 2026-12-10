@@ -16,6 +16,13 @@ unplugged shows within seconds rather than as a missed picture. The check is gph
 detection, which lists the USB devices and never talks to the camera; nothing is checked in the
 few seconds after a shot. An older Layer Intervalometer never asks, and nothing changes for it.
 
+**The latest picture, for Layer Intervalometer's page.** Right after each shot the companion reads
+the new picture's thumbnail off the camera (the small copy a camera keeps inside each file) and
+keeps it in `/tmp/layer-intervalometer-usb-pictures`, once the shot has been answered, so it
+never holds a shot up. Asked `picture`, it reads the latest shot's whole JPEG off the card and
+keeps that too. Layer Intervalometer 0.5.0 shows both. Reading a file changes nothing on the
+camera; a thumbnail that cannot be read costs the thumbnail alone.
+
 The store description no longer says a box comes first: since Layer Intervalometer 0.4.0 a box
 and a camera on USB fire together.
 

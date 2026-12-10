@@ -18,6 +18,7 @@ class PretendCamera:
         self.closed = False
         self.on_its_port = True
         self.used_after_it_left = False
+        self.fetched: list[tuple[str, bool]] = []
 
     def still_there(self) -> bool:
         return self.on_its_port
@@ -36,6 +37,11 @@ class PretendCamera:
             return self.files_to_add.pop(0)
         time.sleep(min(timeout_ms, 20) / 1000)
         return None
+
+    def fetch(self, camera_path: str, whole: bool) -> bytes:
+        kind = b"whole" if whole else b"thumbnail"
+        self.fetched.append((camera_path, whole))
+        return b"\xff\xd8" + kind + b" of " + camera_path.encode()
 
     def close(self) -> None:
         if not self.on_its_port:

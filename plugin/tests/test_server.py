@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from http import HTTPStatus
+from pathlib import Path
 from typing import Any
 
 import layer_intervalometer
@@ -48,6 +49,8 @@ class StandInBox:
         self.shots_asked = 0
         self.forgets_asked = 0
         self.fault_asks = 0
+        self.picture_asks = 0
+        self.usb_camera: dict[str, Any] | None = None
         self.faults_answer: dict[str, Any] = {
             "outcome": "asked",
             "box_faults": {"count": 0, "name": None, "at_ms": None, "place": None},
@@ -59,7 +62,8 @@ class StandInBox:
         }
 
     def snapshot(self) -> dict[str, Any]:
-        return {"box": {"state": "no-box"}, "serial_devices": [], "pinned_port": None}
+        snapshot: dict[str, Any] = {"box": {"state": "no-box"}, "serial_devices": []}
+        return {**snapshot, "pinned_port": None, "usb_camera": self.usb_camera}
 
     def fire_test_shot(self) -> dict[str, Any]:
         self.shots_asked += 1
@@ -75,6 +79,10 @@ class StandInBox:
 
     def fault_history(self) -> dict[str, Any]:
         return {"faults": [FAULT_SEEN], "kept_in_file": True, "problem": None}
+
+    def fetch_picture(self) -> dict[str, Any]:
+        self.picture_asks += 1
+        return {"outcome": "saved"}
 
 
 class StandInTimer:
@@ -99,14 +107,17 @@ class StandInTimer:
 
 
 class StandInPrints:
-    """What the print follower would report, fixed."""
+    """What the print follower would report, fixed but for the print's state."""
+
+    def __init__(self) -> None:
+        self.state = "printing"
 
     def snapshot(self) -> dict[str, Any]:
         return {
             "moonraker": "ok",
             "detail": "",
             "print": {
-                "state": "printing",
+                "state": self.state,
                 "filename": "example-cube.gcode",
                 "current_layer": 3,
                 "total_layer": 150,
@@ -131,11 +142,30 @@ def stand_in_timer() -> StandInTimer:
 
 
 @pytest.fixture
+def picture_directory(tmp_path: Path) -> Path:
+    """The companion's folder, with both pictures kept (0.5.0)."""
+    directory = tmp_path / "pictures"
+    directory.mkdir()
+    (directory / "thumbnail.jpg").write_bytes(b"\xff\xd8small")
+    (directory / "picture.jpg").write_bytes(b"\xff\xd8whole")
+    return directory
+
+
+@pytest.fixture
+def stand_in_prints() -> StandInPrints:
+    return StandInPrints()
+
+
+@pytest.fixture
 def service_url(
-    stand_in_box: StandInBox, settings_store: SettingsStore, stand_in_timer: StandInTimer
+    stand_in_box: StandInBox,
+    settings_store: SettingsStore,
+    stand_in_timer: StandInTimer,
+    stand_in_prints: StandInPrints,
+    picture_directory: Path,
 ) -> Iterator[str]:
-    sources = RouteSources(stand_in_box, StandInPrints(), settings_store, stand_in_timer)
-    server = layer_intervalometer.build_server("127.0.0.1", 0, sources)
+    sources = RouteSources(stand_in_box, stand_in_prints, settings_store, stand_in_timer)
+    server = layer_intervalometer.build_server("127.0.0.1", 0, sources, picture_directory)
     serving = threading.Thread(target=server.serve_forever, daemon=True)
     serving.start()
     try:
@@ -436,3 +466,61 @@ def test_asking_for_faults_cannot_be_done_by_a_form(
     )
     assert status == HTTPStatus.BAD_REQUEST
     assert stand_in_box.fault_asks == 0
+
+
+def post_empty(url: str) -> tuple[int, dict[str, Any]]:
+    request = urllib.request.Request(
+        url, data=b"{}", headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with DIRECT.open(request, timeout=5) as reply:
+            return reply.status, json.loads(reply.read().decode("utf-8"))
+    except urllib.error.HTTPError as refused:
+        return refused.code, json.loads(refused.read().decode("utf-8"))
+
+
+def test_the_kept_pictures_are_served_as_jpegs(service_url: str) -> None:
+    # 0.5.0 (his call, 2026-12-10): the latest picture from a camera on USB.
+    for path, body in (("thumbnail", b"\xff\xd8small"), ("picture", b"\xff\xd8whole")):
+        with DIRECT.open(f"{service_url}/latest-picture/{path}.jpg", timeout=5) as reply:
+            assert reply.headers.get("Content-Type") == "image/jpeg"
+            assert reply.read() == body
+
+
+def test_a_picture_not_kept_is_not_found(service_url: str, picture_directory: Path) -> None:
+    (picture_directory / "picture.jpg").unlink()
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        DIRECT.open(f"{service_url}/latest-picture/picture.jpg", timeout=5)
+    assert refused.value.code == HTTPStatus.NOT_FOUND
+
+
+def test_the_whole_picture_is_not_asked_for_during_a_print(
+    service_url: str, stand_in_box: StandInBox
+) -> None:
+    status, answer = post_empty(f"{service_url}/latest-picture/fetch")
+    assert (status, answer) == (HTTPStatus.CONFLICT, {"outcome": "printing"})
+    assert stand_in_box.picture_asks == 0
+
+
+def test_the_whole_picture_is_asked_for_between_prints(
+    service_url: str, stand_in_box: StandInBox, stand_in_prints: StandInPrints
+) -> None:
+    stand_in_prints.state = "complete"
+    status, answer = post_empty(f"{service_url}/latest-picture/fetch")
+    assert (status, answer) == (HTTPStatus.OK, {"outcome": "saved"})
+    assert stand_in_box.picture_asks == 1
+
+
+def test_status_carries_the_kept_pictures_once_a_camera_on_usb_is_found(
+    service_url: str, stand_in_box: StandInBox
+) -> None:
+    stand_in_box.usb_camera = {"state": "found", "board": "usb-camera"}
+    with DIRECT.open(f"{service_url}/status", timeout=5) as reply:
+        status = json.loads(reply.read().decode("utf-8"))
+    assert status["latest_picture"] == {}  # the fixture's folder has no latest.json
+
+
+def test_status_says_nothing_of_pictures_without_a_camera_on_usb(service_url: str) -> None:
+    with DIRECT.open(f"{service_url}/status", timeout=5) as reply:
+        status = json.loads(reply.read().decode("utf-8"))
+    assert "latest_picture" not in status
