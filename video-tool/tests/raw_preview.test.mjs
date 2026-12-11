@@ -85,6 +85,65 @@ test('a raw file with no JPEG inside it says so, rather than making a gap', asyn
   await assert.rejects(jpegInsideRaw(new Blob([pretendNef({ withPreviews: false })])), RawPreviewMissing)
 })
 
+const CR2_PREVIEW = Uint8Array.of(0xff, 0xd8, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0xff, 0xd9)
+const CR2_RAW_DATA = Uint8Array.of(0xff, 0xd8, 0xff, 0xc3, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0xff, 0xd9)
+
+// A CR2 laid out as a Canon EOS 1000D lays it out (read from one, 2026-12-11), little-endian: the
+// first directory's own image is the JPEG preview, in one strip; the second holds a 160 x 120
+// thumbnail by 0x201 and 0x202; the third a small uncompressed picture; the last the raw data, a
+// lossless JPEG larger than all of them, which a browser cannot open.
+function pretendCr2({ orientation = 1, previewStrips = 1 } = {}) {
+  const bytes = new Uint8Array(640)
+  const view = new DataView(bytes.buffer)
+  const short = (offset, value) => view.setUint16(offset, value, true)
+  const long = (offset, value) => view.setUint32(offset, value, true)
+  const writeDirectory = (offset, entries, next) => {
+    short(offset, entries.length)
+    entries.forEach(([tag, type, count, value], entryNumber) => {
+      const entry = offset + 2 + entryNumber * 12
+      short(entry, tag)
+      short(entry + 2, type)
+      long(entry + 4, count)
+      if (type === 3) short(entry + 8, value)
+      else long(entry + 8, value)
+    })
+    long(offset + 2 + entries.length * 12, next)
+  }
+  bytes.set([0x49, 0x49, 0x2a, 0x00, 0x10, 0x00, 0x00, 0x00, 0x43, 0x52, 0x02, 0x00])
+  writeDirectory(16, [
+    [0x0100, 3, 1, 1936], [0x0101, 3, 1, 1288], [0x0103, 3, 1, 6],
+    [0x0111, 4, previewStrips, 500], [0x0112, 3, 1, orientation], [0x0117, 4, previewStrips, CR2_PREVIEW.length],
+  ], 120)
+  writeDirectory(120, [[0x0201, 4, 1, 480], [0x0202, 4, 1, SMALL_PREVIEW.length]], 160)
+  writeDirectory(160, [[0x0100, 3, 1, 486], [0x0103, 3, 1, 1], [0x0111, 4, 1, 600], [0x0117, 4, 1, 30]], 220)
+  writeDirectory(220, [[0x0103, 3, 1, 6], [0x0111, 4, 1, 520], [0x0117, 4, 1, CR2_RAW_DATA.length]], 0)
+  bytes.set(SMALL_PREVIEW, 480)
+  bytes.set(CR2_PREVIEW, 500)
+  bytes.set(CR2_RAW_DATA, 520)
+
+  return bytes
+}
+
+test('in a CR2 the first directory\'s JPEG is taken: not the thumbnail, not the raw data', () => {
+  const preview = previewInsideRaw(pretendCr2())
+
+  assert.deepEqual(preview, { jpegStart: 500, jpegLength: CR2_PREVIEW.length, orientation: 1 })
+})
+
+test('a CR2\'s JPEG comes out byte for byte, and turned as the camera was', async () => {
+  const upright = await jpegInsideRaw(new Blob([pretendCr2()]))
+  const turned = await jpegInsideRaw(new Blob([pretendCr2({ orientation: 6 })]))
+
+  assert.deepEqual(new Uint8Array(await upright.arrayBuffer()), CR2_PREVIEW)
+  assert.deepEqual([...new Uint8Array(await turned.arrayBuffer()).subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1])
+})
+
+test('a first directory whose image is in several strips is not taken as a JPEG', () => {
+  const preview = previewInsideRaw(pretendCr2({ previewStrips: 2 }))
+
+  assert.deepEqual(preview, { jpegStart: 480, jpegLength: SMALL_PREVIEW.length, orientation: 1 })
+})
+
 test('a file that is not TIFF-based is refused with a reason', () => {
   assert.throws(() => previewInsideRaw(Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0)), RawPreviewMissing)
 })

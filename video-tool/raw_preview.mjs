@@ -1,19 +1,29 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The JPEG a Nikon raw file (NEF) carries inside it, so a card shot in raw makes a video too.
+// The JPEG a raw file carries inside it, Nikon's (NEF) or Canon's (CR2), so a card shot in raw
+// makes a video too.
 //
-// A NEF is a TIFF file: a chain of directories, each a list of tagged values, with more directories
+// Both are TIFF files: a chain of directories, each a list of tagged values, with more directories
 // hung under the first (SubIFDs). Nikon's cameras keep a JPEG of the picture as shot in one of them,
 // at or close to full size (4928 x 3264 in a D7000's 4992 x 3280 NEF), marked by where it starts
-// (tag 0x201) and how long it is (tag 0x202). This reads the directories, takes the largest such
-// JPEG, and hands it on as an ordinary JPEG file. It is the camera's own rendering of the picture,
-// not a development of the raw data: that would need a raw converter this page does not carry.
+// (tag 0x201) and how long it is (tag 0x202). Canon's keep theirs in the first directory as that
+// directory's own image: one strip (tags 0x111 and 0x117) compressed as JPEG (tag 0x103 is 6).
+// A 1000D's is 1936 x 1288, half its 3888 x 2592; newer Canon bodies keep one at full size. A CR2's
+// 0x201 JPEG is a 160 x 120 thumbnail, and its last directory holds the raw data as a lossless JPEG
+// no browser opens, so only the first directory's strip is taken (read from a 1000D's CR2,
+// 2026-12-11). This reads the directories, takes the largest JPEG of these, and hands it on as an
+// ordinary JPEG file. It is the camera's own rendering of the picture, not a development of the raw
+// data: that would need a raw converter this page does not carry.
 //
-// The embedded JPEG has no orientation tag of its own; the camera writes it once, in the NEF's
+// The embedded JPEG has no orientation tag of its own; the camera writes it once, in the raw file's
 // first directory. When the camera was turned, a small Exif block carrying that tag is written into
 // the JPEG, so the browser turns the picture the same way it turns a camera's JPEG.
 
+const TAG_COMPRESSION = 0x0103
+const TAG_STRIP_START = 0x0111
+const TAG_STRIP_LENGTH = 0x0117
+const COMPRESSED_AS_JPEG = 6
 const TAG_ORIENTATION = 0x0112
 const TAG_SUB_DIRECTORIES = 0x014a
 const TAG_JPEG_START = 0x0201
@@ -21,6 +31,9 @@ const TAG_JPEG_LENGTH = 0x0202
 const TIFF_TYPE_SHORT = 3
 const DIRECTORY_ENTRY_BYTES = 12
 const UPRIGHT = 1
+// How many strips a directory's image is in, kept beside its tags under a key no tag can have: one
+// strip's start is held in the entry, more are a list the entry points to, which is not read.
+const STRIP_COUNT = 'strips'
 
 // The directories sit at the start of the file (within the first 170 KB on a D7000), so only the
 // start is read to find the JPEG, not the whole 20 MB file. A file laid out otherwise is read whole.
@@ -31,7 +44,7 @@ export class RawPreviewMissing extends Error {}
 class OutsideTheBytesRead extends Error {}
 
 /**
- * Where the largest JPEG inside a NEF lies, and how the camera was held.
+ * Where the largest JPEG inside a raw file lies, and how the camera was held.
  * @param {Uint8Array} rawBytes  the file, or its start
  * @returns {{ jpegStart: number, jpegLength: number, orientation: number }}
  */
@@ -42,6 +55,7 @@ export function previewInsideRaw(rawBytes) {
   const previews = directories
     .filter((directory) => directory.has(TAG_JPEG_START) && directory.has(TAG_JPEG_LENGTH))
     .map((directory) => ({ jpegStart: directory.get(TAG_JPEG_START), jpegLength: directory.get(TAG_JPEG_LENGTH) }))
+    .concat(firstDirectoryJpeg(directories[0]))
   if (previews.length === 0) throw new RawPreviewMissing('it has no JPEG inside it that this page can read.')
   const largest = previews.reduce((kept, preview) => (preview.jpegLength > kept.jpegLength ? preview : kept))
   const orientation = directories[0].get(TAG_ORIENTATION) ?? UPRIGHT
@@ -49,8 +63,18 @@ export function previewInsideRaw(rawBytes) {
   return { ...largest, orientation }
 }
 
+// The first directory's own image, when it is one strip of JPEG: a CR2's preview. None otherwise.
+function firstDirectoryJpeg(firstDirectory) {
+  const isOneJpegStrip = firstDirectory.get(TAG_COMPRESSION) === COMPRESSED_AS_JPEG
+    && firstDirectory.has(TAG_STRIP_START) && firstDirectory.has(TAG_STRIP_LENGTH)
+    && firstDirectory.get(STRIP_COUNT) === 1
+  if (!isOneJpegStrip) return []
+
+  return [{ jpegStart: firstDirectory.get(TAG_STRIP_START), jpegLength: firstDirectory.get(TAG_STRIP_LENGTH) }]
+}
+
 /**
- * The JPEG inside a NEF, as a file the browser can open, turned as the camera was.
+ * The JPEG inside a raw file, as a file the browser can open, turned as the camera was.
  * @param {Blob} rawFile
  * @returns {Promise<Blob>}
  */
@@ -109,6 +133,8 @@ function directoryAt(tiff, offset) {
   const entryCount = tiff.short(offset)
   const entryOffsets = Array.from({ length: entryCount }, (_, entryNumber) => offset + 2 + entryNumber * DIRECTORY_ENTRY_BYTES)
   const values = new Map(entryOffsets.map((entry) => [tiff.short(entry), firstValueOf(tiff, entry)]))
+  const stripEntry = entryOffsets.find((entry) => tiff.short(entry) === TAG_STRIP_START)
+  if (stripEntry !== undefined) values.set(STRIP_COUNT, tiff.long(stripEntry + 4))
   const subDirectoryEntry = entryOffsets.find((entry) => tiff.short(entry) === TAG_SUB_DIRECTORIES)
   const subDirectories = subDirectoryEntry === undefined ? [] : subDirectoryOffsets(tiff, subDirectoryEntry)
   const next = tiff.long(offset + 2 + entryCount * DIRECTORY_ENTRY_BYTES)

@@ -11,11 +11,12 @@ repository's GitHub Pages site by `.github/workflows/pages.yml`.
 ## What it does
 
 - Takes the pictures chosen, a folder or dropped files, and puts them in the order they were taken
-  (file names with the numbers read as numbers). HEIC, raw files other than Nikon's and anything
-  else it cannot open are set aside and named, one line per kind.
-- Reads a Nikon raw file (NEF) through the JPEG the camera keeps inside it (`raw_preview.mjs`),
-  turned as the camera was held. It is the camera's own rendering, not a development of the raw
-  data. With RAW + JPEG, a shot's NEF is set aside and its JPEG used, so one shot is one frame.
+  (file names with the numbers read as numbers). HEIC, raw files other than Nikon's and Canon's
+  CR2, and anything else it cannot open are set aside and named, one line per kind.
+- Reads a Nikon raw file (NEF) or a Canon one (CR2) through the JPEG the camera keeps inside it
+  (`raw_preview.mjs`), turned as the camera was held. It is the camera's own rendering, not a
+  development of the raw data. With RAW + JPEG, a shot's raw file is set aside and its JPEG used,
+  so one shot is one frame. Canon's newer CR3 is a different container and is set aside.
 - Makes an H.264 MP4 at 1080p or up to 4K, at the chosen frames a second, and can hold the last
   picture (the parked end frame) on screen for a few seconds at the end, at the same frame rate.
 - Fits a picture of another shape than the first whole, with black bars, and says which.
@@ -35,7 +36,7 @@ frame_encoding.mjs  the pictures through WebCodecs into encoded samples (browser
 mp4_file.mjs        the encoded samples into an MP4 file
 video_plan.mjs      size, frame count, bitrate and H.264 level, worked out before encoding
 shooting_order.mjs  which files are pictures, in the order they were taken
-raw_preview.mjs     the JPEG inside a Nikon raw file (NEF)
+raw_preview.mjs     the JPEG inside a Nikon or Canon raw file (NEF, CR2)
 plan_wording.mjs    the sentences the page shows
 kofi-button.svg     Ko-fi's own button, a copy kept here so the page fetches nothing from elsewhere
 tests/              node --test, no browser needed
@@ -78,3 +79,11 @@ Nikon raw, 2026-12-07: all 31 NEFs of a D7000 card (4992 x 3280, big-endian) gav
 upright; the turned case is checked by its test and by writing orientation 6 into one of those
 JPEGs, which PIL then showed 3264 x 4928. Not yet tried: a D3100's NEF, a portrait NEF from a
 camera, Safari.
+
+Canon raw, 2026-12-11: all 134 CR2s of a Canon EOS 1000D cone print (3888 x 2592, little-endian)
+gave the JPEG of the first directory, 1936 x 1288 each: half size, as this camera stores it, and
+the same picture as the camera's own JPEG of the shot. Before, the page would have taken the
+160 x 120 thumbnail, the only JPEG a CR2 marks the way a NEF does. The 31 D7000 NEFs gave the
+same 4928 x 3264 JPEGs as before. Six of the CR2s through the page in headless Chrome made a
+1920 x 1276 H.264 MP4 of 96 frames that ffmpeg decoded clean, with no console errors. Newer Canon
+bodies keep a full-size JPEG there (5472 x 3648 in a 7D Mark II's, as reported); not tried here.

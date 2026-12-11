@@ -47,10 +47,20 @@ test('a raw file beside its JPEG (RAW + JPEG) is one frame: the JPEG, the raw se
   assert.match(result.setAside[0].reason, /the JPEG is used/)
 })
 
-test('a raw file the page cannot open is set aside with what to do about it', () => {
-  const [setAside] = picturesInShootingOrder(named('IMG_0001.CR2')).setAside
+test('a Canon raw file (CR2) is a picture too, and beside its JPEG it is set aside', () => {
+  const alone = picturesInShootingOrder(named('_MG_4871.CR2', '_MG_4870.CR2'))
+  const besideJpeg = picturesInShootingOrder(named('_MG_4870.CR2', '_MG_4870.JPG'))
 
-  assert.match(setAside.reason, /Canon raw/)
+  assert.deepEqual(orderOf(alone), ['_MG_4870.CR2', '_MG_4871.CR2'])
+  assert.deepEqual(alone.setAside, [])
+  assert.deepEqual(orderOf(besideJpeg), ['_MG_4870.JPG'])
+  assert.match(besideJpeg.setAside[0].reason, /the JPEG is used/)
+})
+
+test('a raw file the page cannot open is set aside with what to do about it', () => {
+  const [setAside] = picturesInShootingOrder(named('IMG_0001.CR3')).setAside
+
+  assert.match(setAside.reason, /Canon raw file \(CR3\)/)
 })
 
 test('an iPhone picture is named as one, with the setting that avoids it', () => {

@@ -19,7 +19,7 @@ const WAIT_FOR_ENCODER_MS = 5
 
 import { cannotEncodeSentence } from './plan_wording.mjs'
 import { RawPreviewMissing, jpegInsideRaw } from './raw_preview.mjs'
-import { isNikonRaw } from './shooting_order.mjs'
+import { isRawWithJpegInside } from './shooting_order.mjs'
 
 export class VideoNotMade extends Error {}
 
@@ -125,7 +125,7 @@ async function drawPicture(drawing, picture) {
 
 /** A picture opened the right way up (the camera's orientation tag is followed). */
 export async function openPicture(picture) {
-  const openable = isNikonRaw(picture.name) ? await jpegInsideRawNamed(picture) : picture
+  const openable = isRawWithJpegInside(picture.name) ? await jpegInsideRawNamed(picture) : picture
   try {
     return await createImageBitmap(openable, { imageOrientation: 'from-image' })
   } catch {
