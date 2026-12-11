@@ -9,6 +9,12 @@ An intervalometer is the remote that makes a camera take a picture every so ofte
 interval is a layer: the printer presses your own camera's shutter once per layer, so the
 timelapse of a print comes from a real camera rather than the built-in one.
 
+**The video is made on your computer.** The pictures stay on your camera's card; open the
+[video tool](https://mauker.com.br/tools/timelapse-video-maker/), drop the folder of pictures on
+it, and download the MP4. It runs in your browser, with nothing uploaded, and reads JPEG and the
+raw files of Canon, Nikon, Sony, Olympus and OM System. The page's Recent prints card links to
+it too.
+
 ## What this version does
 
 **With Take pictures switched on, it takes a picture at each new layer of every print while the

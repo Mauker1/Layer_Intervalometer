@@ -24,15 +24,25 @@ useful to you:
 
 [![Support Layer Intervalometer on Ko-fi](video-tool/kofi-button.svg)](https://ko-fi.com/A623L7G)
 
+## From the pictures to the video
+
+The pictures stay on your camera's card. **To turn them into the timelapse, open the
+[video tool](https://mauker.com.br/tools/timelapse-video-maker/)**: drop the folder of pictures
+on the page, choose the frames a second and the size, and download the MP4. It runs in your own
+browser, so nothing is uploaded, and it reads JPEG and the raw files of Canon, Nikon, Sony,
+Olympus and OM System. [GUIDE.md section 10](GUIDE.md#101-with-the-video-tool) has the details.
+
+[![The video tool after making a video: the pictures chosen, the settings, and the video ready to play and download](images/video-tool.png)](https://mauker.com.br/tools/timelapse-video-maker/)
+
 ## What is in it
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.5.0 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.6.1 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture, and on a U1 for each frame of the printer's own timelapse | 0.3.3 |
-| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.3.0 |
+| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.4.1 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
-| The video tool (`video-tool/`) | a web page that makes the video from the pictures, on your own computer: [open it](https://mauker.com.br/tools/timelapse-video-maker/) | |
+| The video tool (`video-tool/`) | a web page that makes the video from the pictures, JPEG or raw (Canon, Nikon, Sony, Olympus and OM System), on your own computer: [open it](https://mauker.com.br/tools/timelapse-video-maker/) | |
 
 The plugin is a [Bespok3d](https://github.com/Bespok3d) plugin: Bespok3d runs on stock Klipper
 firmware, so nothing here needs a custom firmware flash, and its desktop app installs the signed

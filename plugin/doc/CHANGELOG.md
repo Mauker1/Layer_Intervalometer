@@ -21,6 +21,9 @@ pictures are not kept", with a hint to put one in, and each shot after the first
 "the camera on USB has no card". The first one counts as sent, because the camera says where it
 saved a picture only after the shot is answered. With an older companion nothing changes.
 
+**The video tool, at the top of this page.** How to turn the pictures into the video is now said
+first, with a link to the video tool, rather than only on the plugin's own page.
+
 ## 0.6.0
 
 **A tidier page.** The small picture from a camera on USB now sits in the print card, under the
