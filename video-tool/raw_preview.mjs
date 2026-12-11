@@ -17,17 +17,24 @@
 // data: that would need a raw converter this page does not carry.
 //
 // An Olympus ORF starts "IIRO" rather than TIFF's own mark, and its first directory holds only the
-// raw data. Its JPEG is in the maker note, Olympus's own block inside the Exif directory: a block
-// that starts "OLYMPUS", then its byte order, then a directory at 12 bytes in whose offsets count
-// from the block's start. That directory's camera settings (tag 0x2020) give the JPEG's start and
-// length (tags 0x101 and 0x102). An E-M10 Mark IV keeps one of 3200 x 2400 there, from a 5200 x 3904
-// sensor (read from one ORF, 2026-12-11). Olympus has laid the maker note out in other ways on other
-// bodies; one that is not this one is not guessed at: `isLaidOutAsKnown` says so, and the page sets
-// that file aside with its reason rather than show some other picture.
+// raw data. Its JPEG is in the maker note, Olympus's own block inside the Exif directory, whose
+// directory's camera settings (tag 0x2020) give the JPEG's start and length (tags 0x101 and
+// 0x102). The block has been laid out three ways (`OLYMPUS_MAKER_NOTES`, read from 15 ORF and ORI
+// files of nine bodies, 2026-12-11): "OLYMP" on the oldest (an E-500), offsets counted from the
+// file's start; "OLYMPUS" and its own byte order from about 2007 (E-3, E-420, the OM-D bodies),
+// offsets from the block's start; "OM SYSTEM" on OM Digital Solutions' bodies (OM-1, OM-5). The
+// older bodies keep a JPEG of 1600 x 1200 there, the newer ones 3200 x 2400. In an ORF only that
+// JPEG is taken: the 160 x 120 thumbnail TIFF tags point to is never a picture for a video. A
+// maker note laid out in a fourth way is not guessed at: `isLaidOutAsKnown` says so, and the page
+// sets that file aside with its reason rather than show some other picture.
+//
+// A Canon CR3 is not a TIFF file at all but an ISO media file, like an MP4: `cr3_preview.mjs`.
 //
 // The embedded JPEG has no orientation tag of its own; the camera writes it once, in the raw file's
 // first directory. When the camera was turned, a small Exif block carrying that tag is written into
 // the JPEG, so the browser turns the picture the same way it turns a camera's JPEG.
+
+import { cr3PreviewInside } from './cr3_preview.mjs'
 
 const TAG_COMPRESSION = 0x0103
 const TAG_STRIP_START = 0x0111
@@ -48,8 +55,17 @@ const TAG_MAKER_NOTE = 0x927c
 const TAG_OLYMPUS_CAMERA_SETTINGS = 0x2020
 const TAG_OLYMPUS_PREVIEW_START = 0x0101
 const TAG_OLYMPUS_PREVIEW_LENGTH = 0x0102
-const OLYMPUS_MAKER_NOTE_MARK = 'OLYMPUS\0'
-const OLYMPUS_DIRECTORY_AT = 12
+// The Olympus maker notes the page reads: the mark the block starts with, where in it its byte
+// order is written (none: the file's own), where its directory starts, and whether its offsets
+// count from the block's start or the file's. The longer marks first, as "OLYMP" begins "OLYMPUS".
+const OLYMPUS_MAKER_NOTES = [
+  { mark: 'OM SYSTEM\0\0\0', byteOrderAt: 12, directoryAt: 16, offsetsFromNote: true },
+  { mark: 'OLYMPUS\0', byteOrderAt: 8, directoryAt: 12, offsetsFromNote: true },
+  { mark: 'OLYMP\0', byteOrderAt: null, directoryAt: 8, offsetsFromNote: false },
+]
+const LONGEST_OLYMPUS_MARK = 16
+// What follows a TIFF file's byte order: 42 in a TIFF, "RO" or "RS" in an Olympus ORF.
+const OLYMPUS_MARKS_AFTER_BYTE_ORDER = new Set(['RO', 'OR', 'RS', 'SR'])
 
 // The directories sit at the start of the file (within the first 170 KB on a D7000), so only the
 // start is read to find the JPEG, not the whole 20 MB file. A file laid out otherwise is read whole.
@@ -57,7 +73,7 @@ const START_OF_FILE_BYTES = 1024 * 1024
 
 export class RawPreviewMissing extends Error {}
 
-class OutsideTheBytesRead extends Error {}
+export class OutsideTheBytesRead extends Error {}
 
 /**
  * Where the largest JPEG inside a raw file lies, and how the camera was held.
@@ -65,19 +81,49 @@ class OutsideTheBytesRead extends Error {}
  * @returns {{ jpegStart: number, jpegLength: number, orientation: number }}
  */
 export function previewInsideRaw(rawBytes) {
+  if (isIsoMediaFile(rawBytes)) return cr3Preview(rawBytes)
   const tiff = tiffReader(rawBytes)
   const firstDirectory = tiff.long(4)
   const directories = directoriesFrom(tiff, firstDirectory)
-  const previews = directories
-    .filter((directory) => directory.has(TAG_JPEG_START) && directory.has(TAG_JPEG_LENGTH))
-    .map((directory) => ({ jpegStart: directory.get(TAG_JPEG_START), jpegLength: directory.get(TAG_JPEG_LENGTH) }))
-    .concat(firstDirectoryJpeg(directories[0]))
-    .concat(olympusMakerNoteJpeg(rawBytes, tiff, directories[0]))
+  const previews = isOlympusRaw(rawBytes)
+    ? olympusMakerNoteJpeg(rawBytes, tiff, directories[0])
+    : tiffTaggedJpegs(directories).concat(firstDirectoryJpeg(directories[0]))
   if (previews.length === 0) throw new RawPreviewMissing('it has no JPEG inside it that this page can read.')
   const largest = previews.reduce((kept, preview) => (preview.jpegLength > kept.jpegLength ? preview : kept))
   const orientation = directories[0].get(TAG_ORIENTATION) ?? UPRIGHT
 
   return { ...largest, orientation }
+}
+
+// The JPEGs marked by 0x201 and 0x202 in any directory: a NEF's and an ARW's, and a CR2's thumbnail.
+function tiffTaggedJpegs(directories) {
+  return directories
+    .filter((directory) => directory.has(TAG_JPEG_START) && directory.has(TAG_JPEG_LENGTH))
+    .map((directory) => ({ jpegStart: directory.get(TAG_JPEG_START), jpegLength: directory.get(TAG_JPEG_LENGTH) }))
+}
+
+function isOlympusRaw(rawBytes) {
+  return OLYMPUS_MARKS_AFTER_BYTE_ORDER.has(String.fromCharCode(rawBytes[2], rawBytes[3]))
+}
+
+// An ISO media file says what it is in its first box, "ftyp", 4 bytes in.
+function isIsoMediaFile(rawBytes) {
+  return String.fromCharCode(...rawBytes.subarray(4, 8)) === 'ftyp'
+}
+
+function cr3Preview(rawBytes) {
+  const orientationAt = (start) => orientationOfTiffAt(rawBytes, start)
+  const preview = cr3PreviewInside(readerInOrder(rawBytes, 'MM'), orientationAt, rawBytes.length)
+  if (preview === null) throw new RawPreviewMissing('its first track is not the JPEG a Canon CR3 keeps there.')
+
+  return preview
+}
+
+// The orientation in a TIFF block inside another file, its offsets counted from the block's start.
+function orientationOfTiffAt(rawBytes, start) {
+  const tiff = tiffReader(rawBytes.subarray(start))
+
+  return directoryAt(tiff, tiff.long(4)).values.get(TAG_ORIENTATION) ?? UPRIGHT
 }
 
 // The first directory's own image, when it is one strip of JPEG: a CR2's preview. None otherwise.
@@ -90,21 +136,23 @@ function firstDirectoryJpeg(firstDirectory) {
   return [{ jpegStart: firstDirectory.get(TAG_STRIP_START), jpegLength: firstDirectory.get(TAG_STRIP_LENGTH) }]
 }
 
-// The JPEG Olympus's maker note points to, laid out as an E-M10 Mark IV lays it out. None otherwise.
+// The JPEG Olympus's maker note points to, in one of the layouts the page knows. None otherwise.
 function olympusMakerNoteJpeg(rawBytes, tiff, firstDirectory) {
   if (!firstDirectory.has(TAG_EXIF)) return []
   const exif = directoryAt(tiff, firstDirectory.get(TAG_EXIF)).values
   if (!exif.has(TAG_MAKER_NOTE)) return []
   const noteStart = exif.get(TAG_MAKER_NOTE)
-  const mark = String.fromCharCode(...rawBytes.subarray(noteStart, noteStart + OLYMPUS_MAKER_NOTE_MARK.length + 2))
-  if (!mark.startsWith(OLYMPUS_MAKER_NOTE_MARK)) return []
-  const note = readerInOrder(rawBytes, mark.slice(OLYMPUS_MAKER_NOTE_MARK.length))
-  const noteDirectory = directoryAt(note, noteStart + OLYMPUS_DIRECTORY_AT).values
+  const noteHead = String.fromCharCode(...rawBytes.subarray(noteStart, noteStart + LONGEST_OLYMPUS_MARK))
+  const layout = OLYMPUS_MAKER_NOTES.find((known) => noteHead.startsWith(known.mark))
+  if (layout === undefined) return []
+  const note = layout.byteOrderAt === null ? tiff : readerInOrder(rawBytes, noteHead.slice(layout.byteOrderAt, layout.byteOrderAt + 2))
+  const offsetsFrom = layout.offsetsFromNote ? noteStart : 0
+  const noteDirectory = directoryAt(note, noteStart + layout.directoryAt).values
   if (!noteDirectory.has(TAG_OLYMPUS_CAMERA_SETTINGS)) return []
-  const settings = directoryAt(note, noteStart + noteDirectory.get(TAG_OLYMPUS_CAMERA_SETTINGS)).values
+  const settings = directoryAt(note, offsetsFrom + noteDirectory.get(TAG_OLYMPUS_CAMERA_SETTINGS)).values
   if (!settings.has(TAG_OLYMPUS_PREVIEW_START) || !settings.has(TAG_OLYMPUS_PREVIEW_LENGTH)) return []
 
-  return [{ jpegStart: noteStart + settings.get(TAG_OLYMPUS_PREVIEW_START), jpegLength: settings.get(TAG_OLYMPUS_PREVIEW_LENGTH) }]
+  return [{ jpegStart: offsetsFrom + settings.get(TAG_OLYMPUS_PREVIEW_START), jpegLength: settings.get(TAG_OLYMPUS_PREVIEW_LENGTH) }]
 }
 
 /**

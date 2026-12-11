@@ -11,15 +11,15 @@ repository's GitHub Pages site by `.github/workflows/pages.yml`.
 ## What it does
 
 - Takes the pictures chosen, a folder or dropped files, and puts them in the order they were taken
-  (file names with the numbers read as numbers). HEIC, raw files other than Nikon's NEF, Canon's
-  CR2 and Olympus's ORF, and anything else it cannot open are set aside and named, one line per
-  kind.
-- Reads a Nikon raw file (NEF), a Canon one (CR2) or an Olympus one (ORF) through the JPEG the
-  camera keeps inside it (`raw_preview.mjs`), turned as the camera was held. It is the camera's own
-  rendering, not a development of the raw data. With RAW + JPEG, a shot's raw file is set aside and
-  its JPEG used, so one shot is one frame. Canon's newer CR3 is a different container and is set
-  aside. Olympus has laid its files out in more than one way and the page reads one, so each ORF is
-  looked inside when it is chosen, and one laid out otherwise is set aside with its reason.
+  (file names with the numbers read as numbers). HEIC, raw files it does not read (DNG, for one),
+  and anything else it cannot open are set aside and named, one line per kind.
+- Reads raw files from Nikon (NEF), Canon (CR2, and CR3 through `cr3_preview.mjs`), Olympus and
+  OM System (ORF) and Sony (ARW), through the JPEG the camera keeps inside each one
+  (`raw_preview.mjs`), turned as the camera was held. It is the camera's own rendering, not a
+  development of the raw data. With RAW + JPEG, a shot's raw file is set aside and its JPEG used,
+  so one shot is one frame. An ORF or a CR3 is looked inside when it is chosen, and one laid out in
+  a way the page has not seen is set aside with its reason; an Olympus high-resolution shot's ORI
+  is set aside, its ORF used.
 - Makes an H.264 MP4 at 1080p or up to 4K, at the chosen frames a second, and can hold the last
   picture (the parked end frame) on screen for a few seconds at the end, at the same frame rate.
 - Fits a picture of another shape than the first whole, with black bars, and says which.
@@ -39,7 +39,8 @@ frame_encoding.mjs  the pictures through WebCodecs into encoded samples (browser
 mp4_file.mjs        the encoded samples into an MP4 file
 video_plan.mjs      size, frame count, bitrate and H.264 level, worked out before encoding
 shooting_order.mjs  which files are pictures, in the order they were taken
-raw_preview.mjs     the JPEG inside a Nikon, Canon or Olympus raw file (NEF, CR2, ORF)
+raw_preview.mjs     the JPEG inside a raw file (NEF, CR2, ORF, ARW; CR3 by the module below)
+cr3_preview.mjs     the JPEG inside a Canon CR3, an ISO media file like an MP4
 plan_wording.mjs    the sentences the page shows
 kofi-button.svg     Ko-fi's own button, a copy kept here so the page fetches nothing from elsewhere
 tests/              node --test, no browser needed
@@ -97,3 +98,21 @@ Chrome it made an MP4 ffmpeg decoded clean. A copy with the maker note's "OLYMPU
 set aside when chosen, with its reason, and the video made from the other. Only that one camera's
 layout is read; other Olympus and OM System bodies are not tried. The sample is kept outside the
 repository, with the maintainer.
+
+Raw files of 27 bodies, 2026-12-11 (97 files from raw.pixls.us and his friends, kept with the
+maintainer, outside the repository): every one gave a baseline JPEG.
+
+| Format | Bodies | JPEG inside |
+| --- | --- | --- |
+| CR3 | EOS M50, R, 90D, PowerShot G7 X Mark III, R5, R6, R6 Mark II, R6 Mark III; RAW and C-RAW, crop and dual pixel | full size, 3408 x 2272 (R6 crop) to 8192 x 5464 (R5) |
+| CR2 | EOS 7D Mark II (and the 1000D above) | 5472 x 3648, full size |
+| NEF | D3100, D90, D850, Z 7, Z 9 (High Efficiency raw too) | full size, to 8256 x 5504; the M and S raw sizes give their own size |
+| ORF | E-500, E-3, E-420, E-M5 Mark III, E-M10 Mark IV, OM-5, OM-1 (high-resolution shots and ORIs too) | 1600 x 1200 on the E-series, 3200 x 2400 from the OM-D on |
+| ARW | DSLR-A700, RX100, A6300, A7 III, A7 IV, A1 | 1616 x 1080 on the older bodies; full size on the A7 IV and A1 |
+
+So an older Sony makes a video 1616 wide, not 1920: the page never enlarges a picture. Olympus's
+maker note came three ways (`raw_preview.mjs`), all read; before, the E-500's ORF gave its
+160 x 120 thumbnail and the OM System bodies' were refused. Through the page in headless Chrome:
+two R6 CR3s, two RX100 ARWs, and an E-500 ORF with an OM-5 ORF and ORI (the ORI set aside) each
+made an MP4 ffmpeg decoded clean. Not tried: a raw burst CR3, which is set aside if its first
+track is not the JPEG.

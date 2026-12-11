@@ -84,10 +84,32 @@ test('an ORF laid out in a way the page cannot read is set aside when chosen, th
   })
 })
 
-test('a raw file the page cannot open is set aside with what to do about it', () => {
-  const [setAside] = picturesInShootingOrder(named('IMG_0001.CR3')).setAside
+test('a Sony raw file (ARW) and a newer Canon one (CR3) are pictures too', () => {
+  const result = picturesInShootingOrder(named('DSC00839.ARW', 'IMG_0254.CR3', 'DSC00838.ARW'))
 
-  assert.match(setAside.reason, /Canon raw file \(CR3\)/)
+  assert.deepEqual(orderOf(result), ['DSC00838.ARW', 'DSC00839.ARW', 'IMG_0254.CR3'])
+  assert.deepEqual(result.setAside, [])
+})
+
+test('a CR3 laid out in a way the page cannot read is set aside with its own reason', async () => {
+  const order = picturesInShootingOrder(named('CSI_0001.CR3', 'IMG_0002.CR3'))
+  const checked = await withRawLayoutsChecked(order, async (picture) => !picture.name.startsWith('CSI_'))
+
+  assert.deepEqual(orderOf(checked), ['IMG_0002.CR3'])
+  assert.match(checked.setAside[0].reason, /Canon raw file \(CR3\).*raw burst/)
+})
+
+test('the ORI an Olympus keeps beside a high-resolution shot is set aside, its ORF used', () => {
+  const result = picturesInShootingOrder(named('P1010026.ORF', 'P1010026.ORI'))
+
+  assert.deepEqual(orderOf(result), ['P1010026.ORF'])
+  assert.match(result.setAside[0].reason, /its ORF is used/)
+})
+
+test('a raw file the page cannot open is set aside with what to do about it', () => {
+  const [setAside] = picturesInShootingOrder(named('IMG_0001.DNG')).setAside
+
+  assert.match(setAside.reason, /export JPEGs/)
 })
 
 test('an iPhone picture is named as one, with the setting that avoids it', () => {
