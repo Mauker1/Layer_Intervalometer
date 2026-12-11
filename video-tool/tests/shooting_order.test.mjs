@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { picturesInShootingOrder } from '../shooting_order.mjs'
+import { picturesInShootingOrder, withRawLayoutsChecked } from '../shooting_order.mjs'
 
 function named(...fileNames) {
   return fileNames.map((name) => ({ name }))
@@ -55,6 +55,33 @@ test('a Canon raw file (CR2) is a picture too, and beside its JPEG it is set asi
   assert.deepEqual(alone.setAside, [])
   assert.deepEqual(orderOf(besideJpeg), ['_MG_4870.JPG'])
   assert.match(besideJpeg.setAside[0].reason, /the JPEG is used/)
+})
+
+test('an Olympus raw file (ORF) is a picture, and beside its JPEG it is set aside', () => {
+  const alone = picturesInShootingOrder(named('PC110408.ORF', 'PC110407.ORF'))
+  const besideJpeg = picturesInShootingOrder(named('PC110407.ORF', 'PC110407.JPG'))
+
+  assert.deepEqual(orderOf(alone), ['PC110407.ORF', 'PC110408.ORF'])
+  assert.deepEqual(orderOf(besideJpeg), ['PC110407.JPG'])
+})
+
+test('an ORF laid out in a way the page cannot read is set aside when chosen, the rest kept in order', async () => {
+  const looked = []
+  const isLaidOutAsKnown = async (picture) => {
+    looked.push(picture.name)
+
+    return picture.name !== 'PC110408.ORF'
+  }
+  const order = picturesInShootingOrder(named('PC110409.ORF', 'PC110408.ORF', 'PC110407.ORF', 'IMG_1.CR2', 'notes.txt'))
+  const checked = await withRawLayoutsChecked(order, isLaidOutAsKnown)
+
+  assert.deepEqual(orderOf(checked), ['IMG_1.CR2', 'PC110407.ORF', 'PC110409.ORF'])
+  assert.deepEqual(looked, ['PC110407.ORF', 'PC110408.ORF', 'PC110409.ORF'], 'only the ORFs are looked inside')
+  assert.equal(checked.setAside.length, 2)
+  assert.deepEqual(checked.setAside[1], {
+    name: 'PC110408.ORF',
+    reason: 'an Olympus raw file laid out in a way this page cannot read yet: shoot JPEG, or export JPEGs from the raw files first.',
+  })
 })
 
 test('a raw file the page cannot open is set aside with what to do about it', () => {

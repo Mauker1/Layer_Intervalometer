@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The JPEG a raw file carries inside it, Nikon's (NEF) or Canon's (CR2), so a card shot in raw
-// makes a video too.
+// The JPEG a raw file carries inside it, Nikon's (NEF), Canon's (CR2) or Olympus's (ORF), so a card
+// shot in raw makes a video too.
 //
 // Both are TIFF files: a chain of directories, each a list of tagged values, with more directories
 // hung under the first (SubIFDs). Nikon's cameras keep a JPEG of the picture as shot in one of them,
@@ -15,6 +15,15 @@
 // 2026-12-11). This reads the directories, takes the largest JPEG of these, and hands it on as an
 // ordinary JPEG file. It is the camera's own rendering of the picture, not a development of the raw
 // data: that would need a raw converter this page does not carry.
+//
+// An Olympus ORF starts "IIRO" rather than TIFF's own mark, and its first directory holds only the
+// raw data. Its JPEG is in the maker note, Olympus's own block inside the Exif directory: a block
+// that starts "OLYMPUS", then its byte order, then a directory at 12 bytes in whose offsets count
+// from the block's start. That directory's camera settings (tag 0x2020) give the JPEG's start and
+// length (tags 0x101 and 0x102). An E-M10 Mark IV keeps one of 3200 x 2400 there, from a 5200 x 3904
+// sensor (read from one ORF, 2026-12-11). Olympus has laid the maker note out in other ways on other
+// bodies; one that is not this one is not guessed at: `isLaidOutAsKnown` says so, and the page sets
+// that file aside with its reason rather than show some other picture.
 //
 // The embedded JPEG has no orientation tag of its own; the camera writes it once, in the raw file's
 // first directory. When the camera was turned, a small Exif block carrying that tag is written into
@@ -34,6 +43,13 @@ const UPRIGHT = 1
 // How many strips a directory's image is in, kept beside its tags under a key no tag can have: one
 // strip's start is held in the entry, more are a list the entry points to, which is not read.
 const STRIP_COUNT = 'strips'
+const TAG_EXIF = 0x8769
+const TAG_MAKER_NOTE = 0x927c
+const TAG_OLYMPUS_CAMERA_SETTINGS = 0x2020
+const TAG_OLYMPUS_PREVIEW_START = 0x0101
+const TAG_OLYMPUS_PREVIEW_LENGTH = 0x0102
+const OLYMPUS_MAKER_NOTE_MARK = 'OLYMPUS\0'
+const OLYMPUS_DIRECTORY_AT = 12
 
 // The directories sit at the start of the file (within the first 170 KB on a D7000), so only the
 // start is read to find the JPEG, not the whole 20 MB file. A file laid out otherwise is read whole.
@@ -56,6 +72,7 @@ export function previewInsideRaw(rawBytes) {
     .filter((directory) => directory.has(TAG_JPEG_START) && directory.has(TAG_JPEG_LENGTH))
     .map((directory) => ({ jpegStart: directory.get(TAG_JPEG_START), jpegLength: directory.get(TAG_JPEG_LENGTH) }))
     .concat(firstDirectoryJpeg(directories[0]))
+    .concat(olympusMakerNoteJpeg(rawBytes, tiff, directories[0]))
   if (previews.length === 0) throw new RawPreviewMissing('it has no JPEG inside it that this page can read.')
   const largest = previews.reduce((kept, preview) => (preview.jpegLength > kept.jpegLength ? preview : kept))
   const orientation = directories[0].get(TAG_ORIENTATION) ?? UPRIGHT
@@ -71,6 +88,40 @@ function firstDirectoryJpeg(firstDirectory) {
   if (!isOneJpegStrip) return []
 
   return [{ jpegStart: firstDirectory.get(TAG_STRIP_START), jpegLength: firstDirectory.get(TAG_STRIP_LENGTH) }]
+}
+
+// The JPEG Olympus's maker note points to, laid out as an E-M10 Mark IV lays it out. None otherwise.
+function olympusMakerNoteJpeg(rawBytes, tiff, firstDirectory) {
+  if (!firstDirectory.has(TAG_EXIF)) return []
+  const exif = directoryAt(tiff, firstDirectory.get(TAG_EXIF)).values
+  if (!exif.has(TAG_MAKER_NOTE)) return []
+  const noteStart = exif.get(TAG_MAKER_NOTE)
+  const mark = String.fromCharCode(...rawBytes.subarray(noteStart, noteStart + OLYMPUS_MAKER_NOTE_MARK.length + 2))
+  if (!mark.startsWith(OLYMPUS_MAKER_NOTE_MARK)) return []
+  const note = readerInOrder(rawBytes, mark.slice(OLYMPUS_MAKER_NOTE_MARK.length))
+  const noteDirectory = directoryAt(note, noteStart + OLYMPUS_DIRECTORY_AT).values
+  if (!noteDirectory.has(TAG_OLYMPUS_CAMERA_SETTINGS)) return []
+  const settings = directoryAt(note, noteStart + noteDirectory.get(TAG_OLYMPUS_CAMERA_SETTINGS)).values
+  if (!settings.has(TAG_OLYMPUS_PREVIEW_START) || !settings.has(TAG_OLYMPUS_PREVIEW_LENGTH)) return []
+
+  return [{ jpegStart: noteStart + settings.get(TAG_OLYMPUS_PREVIEW_START), jpegLength: settings.get(TAG_OLYMPUS_PREVIEW_LENGTH) }]
+}
+
+/**
+ * Whether the page knows where this raw file keeps its JPEG, from the start of the file alone. A
+ * raw file laid out in a way it does not know is set aside, named, before anything is made.
+ * @param {Blob} rawFile
+ * @returns {Promise<boolean>}
+ */
+export async function isLaidOutAsKnown(rawFile, startOfFileBytes = START_OF_FILE_BYTES) {
+  try {
+    await previewOfFile(rawFile, startOfFileBytes)
+
+    return true
+  } catch (failure) {
+    if (failure instanceof RawPreviewMissing || failure instanceof OutsideTheBytesRead) return false
+    throw failure
+  }
 }
 
 /**
@@ -159,8 +210,13 @@ function subDirectoryOffsets(tiff, entry) {
 }
 
 function tiffReader(rawBytes) {
+  return readerInOrder(rawBytes, String.fromCharCode(rawBytes[0], rawBytes[1]))
+}
+
+// A reader of the file's numbers in the byte order named: "II" little-endian, "MM" big-endian. An
+// Olympus maker note names its own, which need not be the file's.
+function readerInOrder(rawBytes, byteOrder) {
   const view = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength)
-  const byteOrder = String.fromCharCode(rawBytes[0], rawBytes[1])
   if (byteOrder !== 'II' && byteOrder !== 'MM') throw new RawPreviewMissing('it is not a TIFF-based raw file.')
   const littleEndian = byteOrder === 'II'
   const within = (offset, width) => {

@@ -8,11 +8,19 @@
 // IMG_9 for a phone that does not pad. A file that is not a picture the browser can open is set
 // aside and named, never dropped without a word.
 //
-// A Nikon or Canon raw file (NEF, CR2) is a picture too: raw_preview.mjs opens the JPEG the camera
-// keeps inside it. A camera set to RAW + JPEG writes both for every shot, DSC_0010.NEF beside
-// DSC_0010.JPG, and one shot is one frame: the JPEG is used and the raw file is set aside.
+// A Nikon, Canon or Olympus raw file (NEF, CR2, ORF) is a picture too: raw_preview.mjs opens the
+// JPEG the camera keeps inside it. A camera set to RAW + JPEG writes both for every shot,
+// DSC_0010.NEF beside DSC_0010.JPG, and one shot is one frame: the JPEG is used and the raw file is
+// set aside.
+//
+// Olympus has laid its raw files out in more than one way, and the page reads one of them, read
+// from one camera. So an ORF is looked inside when it is chosen, and one laid out otherwise is set
+// aside with its reason (`withRawLayoutsChecked`), rather than stopping the video halfway. A NEF or
+// CR2 that cannot be read is a damaged file, and still stops the video, naming it.
 
-const RAW_EXTENSIONS = new Set(['nef', 'cr2'])
+const RAW_EXTENSIONS = new Set(['nef', 'cr2', 'orf'])
+const RAWS_LOOKED_INSIDE_WHEN_CHOSEN = new Set(['orf'])
+const RAW_LAID_OUT_OTHERWISE = 'an Olympus raw file laid out in a way this page cannot read yet: shoot JPEG, or export JPEGs from the raw files first.'
 const PICTURE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', ...RAW_EXTENSIONS])
 const JPEG_EXTENSIONS = new Set(['jpg', 'jpeg'])
 const RAW_BESIDE_ITS_JPEG = 'a raw file beside its JPEG: the JPEG is used.'
@@ -49,7 +57,29 @@ export function picturesInShootingOrder(chosenFiles) {
   return { pictures, setAside: [...rawBesideJpeg, ...notPictures] }
 }
 
-/** A Nikon or Canon raw file, whose picture is the JPEG inside it (raw_preview.mjs). */
+/**
+ * The pictures with every ORF looked inside: one whose JPEG the page cannot find is set aside.
+ * @template {{ name: string }} PictureFile
+ * @param {{ pictures: PictureFile[], setAside: { name: string, reason: string }[] }} order
+ * @param {(picture: PictureFile) => Promise<boolean>} isLaidOutAsKnown
+ */
+export async function withRawLayoutsChecked(order, isLaidOutAsKnown) {
+  // One file at a time: each look reads the start of a file, and a card can hold hundreds.
+  const looked = []
+  for (const picture of order.pictures) {
+    looked.push(!RAWS_LOOKED_INSIDE_WHEN_CHOSEN.has(extensionOf(picture.name)) || await isLaidOutAsKnown(picture))
+  }
+  const laidOutOtherwise = order.pictures
+    .filter((_, position) => !looked[position])
+    .map((picture) => ({ name: picture.name, reason: RAW_LAID_OUT_OTHERWISE }))
+
+  return {
+    pictures: order.pictures.filter((_, position) => looked[position]),
+    setAside: [...order.setAside, ...laidOutOtherwise],
+  }
+}
+
+/** A Nikon, Canon or Olympus raw file, whose picture is the JPEG inside it (raw_preview.mjs). */
 export function isRawWithJpegInside(fileName) {
   return RAW_EXTENSIONS.has(extensionOf(fileName))
 }
@@ -79,5 +109,5 @@ function isCameraBookkeeping(fileName) {
 function reasonSetAside(fileName) {
   const advice = UNREADABLE_PICTURE_ADVICE.get(extensionOf(fileName))
 
-  return advice ?? 'not a JPEG, PNG, WebP, Nikon raw (NEF) or Canon raw (CR2) picture.'
+  return advice ?? 'not a JPEG, PNG, WebP, or Nikon, Canon or Olympus raw (NEF, CR2, ORF) picture.'
 }

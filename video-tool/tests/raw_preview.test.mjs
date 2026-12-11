@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { RawPreviewMissing, jpegInsideRaw, jpegTurnedAsShot, previewInsideRaw } from '../raw_preview.mjs'
+import { RawPreviewMissing, isLaidOutAsKnown, jpegInsideRaw, jpegTurnedAsShot, previewInsideRaw } from '../raw_preview.mjs'
 
 const SMALL_PREVIEW = Uint8Array.of(0xff, 0xd8, 0x11, 0xff, 0xd9)
 const LARGE_PREVIEW = Uint8Array.of(0xff, 0xd8, 0x22, 0x22, 0x22, 0x22, 0xff, 0xd9)
@@ -142,6 +142,72 @@ test('a first directory whose image is in several strips is not taken as a JPEG'
   const preview = previewInsideRaw(pretendCr2({ previewStrips: 2 }))
 
   assert.deepEqual(preview, { jpegStart: 480, jpegLength: SMALL_PREVIEW.length, orientation: 1 })
+})
+
+const ORF_PREVIEW = Uint8Array.of(0xff, 0xd8, 0x55, 0x55, 0x55, 0x55, 0x55, 0xff, 0xd9)
+
+// An ORF laid out as an Olympus E-M10 Mark IV lays it out (read from one, 2026-12-11): "IIRO", a
+// first directory holding the raw data uncompressed and pointing to the Exif directory, whose maker
+// note is a block marked "OLYMPUS", then its own byte order, then a directory at 12 bytes in. Its
+// camera settings (0x2020, an IFD) give the JPEG's start and length, counted from the block's start.
+function pretendOrf({ noteMark = 'OLYMPUS\0', noteOrder = 'II', withSettings = true, orientation = 1 } = {}) {
+  const bytes = new Uint8Array(768)
+  const view = new DataView(bytes.buffer)
+  const writeDirectory = (offset, entries, next, littleEndian) => {
+    view.setUint16(offset, entries.length, littleEndian)
+    entries.forEach(([tag, type, count, value], entryNumber) => {
+      const entry = offset + 2 + entryNumber * 12
+      view.setUint16(entry, tag, littleEndian)
+      view.setUint16(entry + 2, type, littleEndian)
+      view.setUint32(entry + 4, count, littleEndian)
+      if (type === 3) view.setUint16(entry + 8, value, littleEndian)
+      else view.setUint32(entry + 8, value, littleEndian)
+    })
+    view.setUint32(offset + 2 + entries.length * 12, next, littleEndian)
+  }
+  bytes.set([0x49, 0x49, 0x52, 0x4f, 0x08, 0x00, 0x00, 0x00])
+  writeDirectory(8, [
+    [0x0100, 4, 1, 5200], [0x0103, 3, 1, 1], [0x0111, 4, 1, 700], [0x0112, 3, 1, orientation],
+    [0x0117, 4, 1, 60], [0x8769, 4, 1, 120],
+  ], 0, true)
+  const note = 200
+  writeDirectory(120, [[0x927c, 7, 400, note]], 0, true)
+  bytes.set([...noteMark].map((character) => character.charCodeAt(0)), note)
+  bytes.set([...noteOrder].map((character) => character.charCodeAt(0)), note + noteMark.length)
+  const noteLittle = noteOrder === 'II'
+  const settingsEntry = withSettings ? [[0x2020, 13, 1, 100]] : []
+  writeDirectory(note + 12, [[0x0100, 7, 8, 80], ...settingsEntry], 0, noteLittle)
+  writeDirectory(note + 100, [[0x0100, 4, 1, 1], [0x0101, 4, 1, 300], [0x0102, 4, 1, ORF_PREVIEW.length]], 0, noteLittle)
+  bytes.set(ORF_PREVIEW, note + 300)
+
+  return bytes
+}
+
+test('in an ORF the JPEG the Olympus maker note points to is taken, counted from the note', async () => {
+  const preview = previewInsideRaw(pretendOrf())
+  const jpeg = await jpegInsideRaw(new Blob([pretendOrf()]))
+
+  assert.deepEqual(preview, { jpegStart: 500, jpegLength: ORF_PREVIEW.length, orientation: 1 })
+  assert.deepEqual(new Uint8Array(await jpeg.arrayBuffer()), ORF_PREVIEW)
+})
+
+test('an Olympus maker note in the other byte order than the file is read in its own', () => {
+  const preview = previewInsideRaw(pretendOrf({ noteOrder: 'MM' }))
+
+  assert.deepEqual(preview, { jpegStart: 500, jpegLength: ORF_PREVIEW.length, orientation: 1 })
+})
+
+test('an ORF laid out as the page knows is said to be, so it is not set aside', async () => {
+  assert.equal(await isLaidOutAsKnown(new Blob([pretendOrf()])), true)
+})
+
+test('an ORF laid out otherwise is not guessed at: older maker note, no camera settings', async () => {
+  const olderNote = pretendOrf({ noteMark: 'OLYMP\0\0\0' })
+  const noSettings = pretendOrf({ withSettings: false })
+
+  assert.throws(() => previewInsideRaw(olderNote), RawPreviewMissing)
+  assert.equal(await isLaidOutAsKnown(new Blob([olderNote])), false)
+  assert.equal(await isLaidOutAsKnown(new Blob([noSettings])), false)
 })
 
 test('a file that is not TIFF-based is refused with a reason', () => {

@@ -9,7 +9,8 @@ import { mp4FileParts } from './mp4_file.mjs'
 import {
   cannotEncodeSentence, picturesSentence, planSentence, resultSentence, setAsideLines, shapeNote,
 } from './plan_wording.mjs'
-import { picturesInShootingOrder } from './shooting_order.mjs'
+import { isLaidOutAsKnown } from './raw_preview.mjs'
+import { picturesInShootingOrder, withRawLayoutsChecked } from './shooting_order.mjs'
 import { videoPlan } from './video_plan.mjs'
 
 const MILLISECONDS_PER_SECOND = 1000
@@ -58,7 +59,7 @@ function sayIfBrowserCannot() {
 }
 
 async function takePictures(files) {
-  const { pictures, setAside } = picturesInShootingOrder(files)
+  const { pictures, setAside } = await withRawLayoutsChecked(picturesInShootingOrder(files), isLaidOutAsKnown)
   showSetAside(setAside)
   hide(screen.resultCard, screen.videoProblem)
   chosen.pictures = pictures

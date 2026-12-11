@@ -270,9 +270,9 @@ These are what makes a long timelapse come out right on any camera:
 - **Manual exposure and a fixed white balance**, so the frames do not flicker.
 - **Image review and live view off**, which also saves battery.
 - **Power for the whole print:** a full battery or a mains adapter. With default settings, it's about one shot per layer: a 450-layer print is 450 shots. Keep a spare battery charged.
-- **JPEG, or raw and JPEG together.** The video tool reads JPEG, Nikon raw (NEF) and Canon raw
-  (CR2); ffmpeg reads JPEG. Other raw files (CR3, ARW and the like) need converting first
-  (section 10).
+- **JPEG, or raw and JPEG together.** The video tool reads JPEG, Nikon raw (NEF), Canon raw
+  (CR2) and Olympus raw (ORF); ffmpeg reads JPEG. Other raw files (CR3, ARW and the like) need
+  converting first (section 10).
 - **A card with room**, and its write lock off.
 - **Auto power off as long as it goes.** On a Nikon D7000 the cable's focus line wakes the camera even after hours idle.
 - **Steady light:** a lamp beats a window, whose light changes over a long print.
@@ -571,10 +571,12 @@ The pictures are on the camera's card (or the phone). Copy them to a computer, i
 1. Drop the folder of pictures on the page, or choose them. It puts them in the order they were
    taken and sets aside anything it cannot open, saying which.
 
-   **Nikon (NEF) and Canon (CR2) raw files are read:** the page uses the JPEG the camera keeps
-   inside each one, the picture as the camera made it. A Nikon keeps it at full size or close
-   (4928 x 3264 from a D7000); an older Canon at half size (1936 x 1288 from a 1000D, enough for a
-   1080p video), a newer one at full size. With raw and JPEG together, each shot is used once,
+   **Nikon (NEF), Canon (CR2) and Olympus (ORF) raw files are read:** the page uses the JPEG the
+   camera keeps inside each one, the picture as the camera made it. A Nikon keeps it at full size
+   or close (4928 x 3264 from a D7000); an older Canon at half size (1936 x 1288 from a 1000D,
+   enough for a 1080p video), a newer one at full size; an Olympus E-M10 Mark IV at 3200 x 2400.
+   Olympus has laid its raw files out in more than one way: an ORF laid out in a way the page does
+   not read yet is set aside when you choose it, saying so. With raw and JPEG together, each shot is used once,
    from its JPEG. To develop the raw files yourself, export JPEGs with darktable, RawTherapee or
    the camera maker's own software and use those.
 
