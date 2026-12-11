@@ -208,6 +208,9 @@ CAMERA_ON_USB = FiringGuide(
     [
         "<q>no camera is connected to the printer by USB</q>: the camera is off, asleep, or not in"
         " PTP mode, or its cable is out.",
+        "<q>the camera on USB has no card</q>: the camera kept the picture in its own memory, where"
+        " it is lost. Put the card back in. The first shot after a card goes missing still counts"
+        " as sent: the camera says where it saved only after the shot is answered.",
         "<q>this camera does not take a picture when asked over USB (gphoto2-6)</q>: use a box."
         " Many Canon compacts take it through CHDK: start the camera from its CHDK card.",
         "<q>the camera had not confirmed the shot</q>: check its card before trying again. A"

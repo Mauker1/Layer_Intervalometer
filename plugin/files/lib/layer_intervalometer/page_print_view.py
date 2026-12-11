@@ -8,7 +8,10 @@ says complete, so a card that emptied then would never show it. The last few pri
 `page_prints_view.py`. Since 0.4.2 the card shows that print's count per output too, the badges
 of the recent prints card, so they can be seen without scrolling (his call, 2026-12-10). Since
 0.6.0 a camera on USB's latest picture is a row of this card, under the counts
-(`page_picture_view.py`; his calls, 2026-12-11).
+(`page_picture_view.py`; his calls, 2026-12-11). Since 0.6.1 a Clear button empties the card of
+a finished print and of the pictures kept so far, and a test shot clears it too, so an old print's
+picture is never taken for the test shot's (his call, 2026-12-11). The server keeps the time
+(`print_card_cleared_at`, the printer's clock); Recent prints keeps the print.
 
 Function declarations only, placed inside the page script's own scope (`page_script.py`), which
 calls `showPrint` with every `/status` it reads. Like the rest of the page it writes text, never
@@ -32,6 +35,9 @@ NOW_CARD = """<section class="card now">
   <p id="now-missed-why" class="notice" hidden></p>
   <p id="now-hint" class="hint">Counts of the print being followed. Sent means the box passed it
     on.</p>
+  <div id="clear-row" class="buttons" hidden><button id="clear-print-card" class="btn"
+    type="button">Clear</button><span id="clear-result" class="hint"
+    aria-live="polite"></span></div>
 """ + PICTURE_ROW + """</section>
 """
 
@@ -105,9 +111,16 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     return Math.min(100, Math.round(100 * now.current_layer / now.total_layer));
   }
   function newestFollowed(status) {
-    return (status.prints || [])[0] || null;
+    var newest = (status.prints || [])[0] || null;
+    if (newest && newest.ended && newest.started_at < (status.print_card_cleared_at || 0)) {
+      return null;
+    }
+    return newest;
   }
-  function nowHintText(followed) {
+  function nowHintText(followed, status) {
+    if (!followed && status.print_card_cleared_at && (status.prints || []).length) {
+      return "Cleared. The last print is still under Recent prints.";
+    }
     if (!followed) { return "No print followed yet. Sent means an output did its part."; }
     if (!followed.ended) {
       return "Counts of the print being followed. Sent means an output did its part.";
@@ -119,7 +132,8 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     var followed = newestFollowed(status);
     var isOver = Boolean(followed && followed.ended) && !isUnderway(status.print);
     setText("now-title", isOver ? "Last print" : "Now printing");
-    setText("now-hint", nowHintText(followed));
+    setText("now-hint", nowHintText(followed, status));
+    showClearButton(status, Boolean(followed && followed.ended));
     document.getElementById("layer-bar").style.width = layerShare(status.print) + "%";
     setText("now-asked", followed ? followed.asked : 0);
     setText("now-sent", followed ? followed.confirmed : 0);
@@ -137,6 +151,34 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
     var row = document.getElementById("now-tallies");
     row.hidden = tallies.length === 0;
     row.replaceChildren.apply(row, tallies);
+  }
+  function showClearButton(status, printIsOver) {
+    var kept = keptSinceCleared(status);
+    var anythingToClear = printIsOver || Boolean(kept.thumbnail || kept.picture);
+    document.getElementById("clear-row").hidden = isUnderway(status.print) || !anythingToClear;
+  }
+  function clearPrintCard() {
+    var button = document.getElementById("clear-print-card");
+    button.disabled = true;
+    setText("clear-result", "Clearing...");
+    fetch("./print-card/clear", {
+      method: "POST",
+      cache: "no-store",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    })
+      .then(jsonOf)
+      .then(function () {
+        setText("clear-result", "");
+        closeWholePicture();
+        refresh();
+      })
+      .catch(function (problem) { setText("clear-result", problem.message); })
+      .finally(function () { button.disabled = false; });
+  }
+  function startClearing() {
+    document.getElementById("clear-print-card").addEventListener("click", clearPrintCard);
   }
   function showPrint(status) {
     setText("print-state", printStateText(status));

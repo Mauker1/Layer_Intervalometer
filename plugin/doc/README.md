@@ -66,7 +66,9 @@ until you switch it on.
   the minimum gap. The page then says what the box answered for each output: for Bluetooth,
   "sent" when the phone was sent the key, or why not (no phone connected, or a link that is not
   encrypted yet). Nothing comes back from the phone or the camera, so "sent" is as far as the page
-  can see: look at the camera.
+  can see: look at the camera. Since 0.6.1 a test shot first clears the print card of a finished
+  print, so its picture is not taken for the test shot's; the card's own **Clear** button does
+  the same, and Recent prints keeps the print.
 - **What fires** (since 0.0.20, with box firmware 0.5.0 or later): in the box card, switch each
   kind of output on or off (phone over Bluetooth, shutter cable, infrared light), and tick the
   infrared codes to send, Nikon's, Canon's, Pentax's and Sony's, in the order you want: drag a row,
@@ -141,7 +143,8 @@ does, with the output "usb", so everything on this page works the same. "Sent" f
 camera took the trigger; the picture stays on the camera's card. Since 0.4.0 a box and the
 camera on USB fire together on every shot, unless "Camera on USB" is switched off on the outputs
 card. Cameras gphoto2 can release are listed on the gphoto project's site; tried so far on a
-computer: Canon EOS 1000D, Nikon D3100 and D7000. On a stock Snapmaker U1, the Canon PowerShot
+computer: Canon EOS 1000D, Nikon D3100 and D7000. Since 0.6.1, with companion 0.4.1, a camera
+with no card is said so on the Camera on USB row, and its shots count as missed. On a stock Snapmaker U1, the Canon PowerShot
 ELPH 170 IS saved photos over USB with CHDK. The [USB companion README](../../usb-camera/doc/README.md)
 gives the tested firmware and card setup.
 

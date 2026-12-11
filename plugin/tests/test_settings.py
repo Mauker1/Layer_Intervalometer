@@ -45,6 +45,7 @@ def test_pictures_start_off_and_the_rest_as_designed() -> None:
         "infrared_codes": ["nikon", "canon", "pentax", "sony"],
         "camera_confirmed_on_port": "",
         "misses_acknowledged_for": 0.0,
+        "print_card_cleared_at": 0.0,
     }
 
 

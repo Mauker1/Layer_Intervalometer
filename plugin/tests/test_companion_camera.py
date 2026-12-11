@@ -11,7 +11,7 @@ import pytest
 from companion_on_a_socket import CompanionOnASocket, answer_as_the_companion
 from layer_intervalometer import box_finder, box_protocol
 from layer_intervalometer.box_watch import BoxWatch
-from layer_intervalometer.companion_camera import CameraOnUsb, camera_in
+from layer_intervalometer.companion_camera import CameraOnUsb, camera_in, card_in
 
 
 @pytest.fixture(autouse=True)
@@ -70,8 +70,12 @@ def test_the_companions_camera_is_reported_once_it_is_found(
     watch = BoxWatch(tmp_path / "no-by-id-here", None, companion_with_a_camera.socket_path)
     watch.look_once()
     snapshot = watch.snapshot()
-    assert snapshot["usb_camera"]["camera"] == {"present": True, "model": "Canon EOS 1000D"}
-    assert snapshot["box"]["camera"] == {"present": True, "model": "Canon EOS 1000D"}
+    assert snapshot["usb_camera"]["camera"] == {
+        "present": True,
+        "model": "Canon EOS 1000D",
+        "card": None,
+    }
+    assert snapshot["box"]["camera"] == snapshot["usb_camera"]["camera"]
     assert "camera" in companion_with_a_camera.heard
 
 
@@ -91,3 +95,37 @@ def test_the_camera_is_forgotten_with_the_companion(
     watch.drop_companion(None)
     assert watch.snapshot()["usb_camera"] is None
     assert watch.camera_on_usb.report() is None
+
+
+def answer_with_a_camera_and_no_card(request_line: str) -> str:
+    if request_line == "card":
+        return "card no"
+    return answer_with_a_camera(request_line)
+
+
+def test_a_camera_with_no_card_is_reported_as_such(tmp_path: Path) -> None:
+    # A 1000D with its card left in a computer, Katana, 2026-12-11 (companion 0.4.1 and later).
+    pretend_companion = CompanionOnASocket(answer_with_a_camera_and_no_card)
+    try:
+        watch = BoxWatch(tmp_path / "no-by-id-here", None, pretend_companion.socket_path)
+        watch.look_once()
+        assert watch.snapshot()["usb_camera"]["camera"]["card"] is False
+        assert "card" in pretend_companion.heard
+    finally:
+        pretend_companion.close()
+
+
+@pytest.mark.parametrize(
+    ("line", "has_card"),
+    [("card yes", True), ("card no", False), ("card unknown", None), ("unknown", None)],
+)
+def test_a_card_answer_says_yes_no_or_nothing(line: str, has_card: bool | None) -> None:
+    assert card_in(line) is has_card
+
+
+def test_a_card_is_not_asked_of_no_camera(
+    tmp_path: Path, older_companion: CompanionOnASocket
+) -> None:
+    watch = BoxWatch(tmp_path / "no-by-id-here", None, older_companion.socket_path)
+    watch.look_once()
+    assert "card" not in older_companion.heard

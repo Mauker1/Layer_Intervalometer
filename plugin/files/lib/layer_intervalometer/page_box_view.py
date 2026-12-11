@@ -110,6 +110,8 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     setText("box-state", boxStateText(box, status));
     setText("box-faults", faultsText(box, "the box"));
   }
+  var NO_CARD_HINT = "Put a card in, with room and its write lock off. Until then each shot "
+    + "counts as missed.";
   var USB_ASLEEP_HINT = "Plug it into the printer's USB and switch it on. A camera that has "
     + "gone to sleep leaves USB too: wake it, or give it a longer auto power off.";
   function usbRowParts(companion) {
@@ -121,6 +123,10 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     if (!camera) {
       return ["idle", "Ready. Whether a camera is plugged in shows after a test shot.",
         "This USB camera companion is older than 0.3.0: update it to see the camera here."];
+    }
+    if (camera.present && camera.card === false) {
+      return ["warn", camera.model + ", but with no card: the pictures are not kept.",
+        NO_CARD_HINT];
     }
     if (camera.present) { return ["ok", camera.model + ", plugged in and switched on.", ""]; }
     return ["warn", "No camera found.", USB_ASLEEP_HINT];

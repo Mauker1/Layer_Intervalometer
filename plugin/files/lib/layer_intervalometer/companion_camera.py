@@ -9,6 +9,11 @@ unplugged has left USB, and reads as none within a few seconds.
 
 An older companion answers `unknown`, and nothing is then said about its camera: the page keeps
 its sentence that only a test shot can tell (his call, 2026-12-10: say what is known, never guess).
+
+Since 0.6.1 a camera that is there is asked `card` too (companion 0.4.1): `card yes`, or `card no`
+when its pictures land in its own memory rather than on a card, and are lost (a 1000D with its
+card left in a computer, 2026-12-11). The report's `card` is then true or false; an older
+companion answers `unknown`, and `card` is null: not known, never guessed.
 """
 
 from __future__ import annotations
@@ -26,6 +31,8 @@ CAMERA_ANSWER = "camera"
 PRESENT_YES = "present=yes"
 PRESENT_NO = "present=no"
 MODEL_FIELD = " model="
+CARD_REQUEST = "card"
+CARD_ANSWERS = {"card yes": True, "card no": False}
 
 CAMERA_REPLY_TIMEOUT_S = 2.0
 # As often as the box's radio: soon enough that a camera switched on shows while someone looks.
@@ -36,9 +43,15 @@ CAMERA_INTERVAL_S = 5.0
 class CameraOnUsb:
     present: bool
     model: str
+    card: bool | None = None
 
     def as_report(self) -> dict[str, Any]:
-        return {"present": self.present, "model": self.model}
+        return {"present": self.present, "model": self.model, "card": self.card}
+
+
+def card_in(answer_line: str) -> bool | None:
+    """Whether a `card` answer says the camera has a card; None when it does not say."""
+    return CARD_ANSWERS.get(answer_line.strip())
 
 
 def camera_in(answer_line: str) -> CameraOnUsb | None:
@@ -68,7 +81,11 @@ class CameraOnUsbWatch:
         if time.monotonic() - self.last_look < CAMERA_INTERVAL_S:
             return
         self.last_look = time.monotonic()
-        self.keep(ask_box(line, CAMERA_REQUEST, camera_in, CAMERA_REPLY_TIMEOUT_S))
+        camera = ask_box(line, CAMERA_REQUEST, camera_in, CAMERA_REPLY_TIMEOUT_S)
+        if camera is not None and camera.present:
+            card = ask_box(line, CARD_REQUEST, card_in, CAMERA_REPLY_TIMEOUT_S)
+            camera = CameraOnUsb(camera.present, camera.model, card)
+        self.keep(camera)
 
     def clear(self) -> None:
         self.keep(None)

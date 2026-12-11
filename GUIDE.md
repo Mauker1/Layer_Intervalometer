@@ -350,6 +350,9 @@ board.
   **Close** puts it away. Save JPEG, or RAW and JPEG: a RAW alone has no picture to show. A box
   cannot send pictures back, so only a camera on USB gets it. (Until plugin 0.6.0 both were on a
   "Latest picture" card of their own.)
+- **No card in the camera** (since plugin 0.6.1 with companion 0.4.1): a camera with its card out
+  still takes the picture, and loses it. After the first such shot the Camera on USB row says
+  "no card: the pictures are not kept", and each shot after it counts as missed.
 - **The box card names the camera** once the companion has it open, and says "none found" while
   it has none (since plugin 0.5.0 with companion 0.3.0; before, only a test shot could tell). A
   camera switched off or asleep leaves USB, so it reads as none within a few seconds: give it a
@@ -408,7 +411,7 @@ took the picture only the camera can show, and a camera switched off still count
 | Infrared | the code was sent | whether the camera saw it |
 | Servo | the arm pressed and came back | whether the button gave |
 | Phone over Bluetooth | the phone was sent the key | whether its camera app took the picture |
-| Camera on USB | the camera took the trigger | that the file is on the card (the companion's log names it) |
+| Camera on USB | the camera took the trigger | that the file is on the card (the companion's log names it); since companion 0.4.1 a camera with no card is noticed after its first shot, and the rest count as missed |
 | Camera on USB with CHDK | the camera saved the picture | (this one is a real confirmation) |
 
 **The recent prints card** keeps, for each print, the shots asked for, sent and missed, each
@@ -416,7 +419,9 @@ miss with its reason, and how the print ended. It survives a restart. Since 0.4.
 each output on its own, "servo 15 of 15, USB camera 13 of 15", and a shot one output missed
 while another fired ("Missed by one output"): a shot counts as sent when any output fired, so a
 second camera that keeps missing shows there. Since 0.4.2 the print card at the top shows the
-same counts per output for the print being followed, so you need not scroll to see them.
+same counts per output for the print being followed, so you need not scroll to see them. Once
+that print is over they stay there, under "Last print", until the next print starts; since 0.6.1
+**Clear** empties the card (the print stays under Recent prints), and a test shot clears it too.
 
 **Faults**: a box keeps firing through a fault rather than stopping, and so does the USB camera
 companion. With box firmware 0.6.1 or later, and companion 0.4.0 or later, the box card says on

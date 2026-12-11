@@ -186,4 +186,5 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "infrared_codes": names_from(INFRARED_CODES),
     "camera_confirmed_on_port": port_value,
     "misses_acknowledged_for": print_start_value,
+    "print_card_cleared_at": print_start_value,
 }

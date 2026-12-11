@@ -53,6 +53,9 @@ Intervalometer, the box is the one fired.)
 - It answers Layer Intervalometer on a local socket, `/tmp/layer-intervalometer-usb.sock`, as a
   box does. For each shot the page says "usb: sent" when the camera took the trigger; that is
   not yet proof the picture is on the card. The package's log says which shot became which file.
+- A camera with no card still takes the picture, and loses it. Since 0.4.1 the companion notices
+  this from where the first picture lands, and Layer Intervalometer 0.6.1 or newer says so on its
+  Camera on USB row and counts each shot after that one as missed. Put the card back in.
 - What else the page can say: no camera is connected; the camera was still busy with the shot
   before; the camera had not confirmed the shot by the deadline (it is left to finish); or an error with
   gphoto2's number, after which the camera is let go and looked for again.

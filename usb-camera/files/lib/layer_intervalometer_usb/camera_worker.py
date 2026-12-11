@@ -35,6 +35,14 @@ while one runs:
 - `raw-only`: the latest shot made no JPEG (a camera saving RAW alone).
 - `no-camera`, `busy`, `slow`, `error-<reason>`: as for a shot.
 
+Since 0.4.1 a camera with no card is told apart. A Canon with no card keeps each picture in its
+own memory and names it there, `//capt0000.cr2`, rather than in a folder of a card,
+`/store_00020001/DCIM/...` (a 1000D on Katana, 2026-12-11), and such a picture is lost. A new file
+with no folder marks the camera as having no card: it is told to `card_seen`, for the companion's
+`card` answer, and every shot from then on is answered `no-card`, a miss, until a file lands on a
+card again or the camera is opened again. The shot whose file showed it was answered before the
+file arrived, and stays counted as sent. No thumbnail is asked of such a file: there is none.
+
 Since 0.4.0 an error the worker did not expect is a fault (`fault_log.py`), passed to
 `report_fault` with where it happened. One while firing or keeping a picture is that job's
 `error-<name>`, as before. One between shots, looking for the camera, reading its events or keeping
@@ -70,6 +78,8 @@ FIRE_ANSWER_DEADLINE_S = 8.0
 
 SHOT_OK = "ok"
 NO_CAMERA = "no-camera"
+NO_CARD = "no-card"
+CARD_LOG_WORDS = {True: "has a card again", False: "has no card: the pictures are not kept"}
 SLOW = "slow"
 BUSY = "busy"
 MODEL_UNKNOWN = "a camera"
@@ -82,12 +92,23 @@ PICTURE_DEADLINE_S = 25.0
 
 # Told the open camera's model whenever the camera changes, or None when there is none.
 CameraSeen = Callable[[str | None], None]
+# Told whether the open camera has no card (True) or has one again (False).
+CardSeen = Callable[[bool], None]
 # Told each error the worker caught and went on after.
 ReportFault = Callable[[Fault], None]
 
 
 def nothing_to_tell(model: str | None) -> None:
     """The `camera_seen` of a worker nobody asks about its camera."""
+
+
+def no_card_to_tell(no_card: bool) -> None:
+    """The `card_seen` of a worker nobody asks about the camera's card."""
+
+
+def is_in_camera_memory(camera_path: str) -> bool:
+    """A file the camera named in its own memory, in no folder of a card: `//capt0000.cr2`."""
+    return camera_path.lstrip("/").count("/") == 0
 
 
 def no_one_to_tell(fault: Fault) -> None:
@@ -128,11 +149,14 @@ class CameraWorker:
         camera_seen: CameraSeen = nothing_to_tell,
         pictures: PictureShelf | None = None,
         report_fault: ReportFault = no_one_to_tell,
+        card_seen: CardSeen = no_card_to_tell,
     ) -> None:
         self.open_camera = open_camera
         self.camera_seen = camera_seen
         self.pictures = pictures
         self.report_fault = report_fault
+        self.card_seen = card_seen
+        self.no_card = False
         # The files the latest shot made, and a CHDK file whose thumbnail is still to be kept.
         self.latest_files: list[str] = []
         self.thumbnail_due: str | None = None
@@ -238,12 +262,22 @@ class CameraWorker:
         if captured_path is not None:
             self.events_until = 0.0
             _log.info("shot %d: %s is on the camera", shot_number, captured_path)
-            self.latest_files.append(captured_path)
-            self.thumbnail_due = captured_path
-            return SHOT_OK
+            self.note_new_file(captured_path)
+            return NO_CARD if self.no_card else SHOT_OK
         self.events_until = time.monotonic() + EVENT_WINDOW_S
         _log.info("shot %d: the camera took the trigger", shot_number)
-        return SHOT_OK
+        return NO_CARD if self.no_card else SHOT_OK
+
+    def note_new_file(self, camera_path: str) -> None:
+        """A shot's new file: whether it shows a card or none, and its thumbnail when on a card."""
+        self.latest_files.append(camera_path)
+        on_card = not is_in_camera_memory(camera_path)
+        if on_card == self.no_card:
+            self.no_card = not on_card
+            self.card_seen(self.no_card)
+            _log.info("the camera %s", CARD_LOG_WORDS[on_card])
+        if on_card:
+            self.thumbnail_due = camera_path
 
     def look_if_due(self) -> None:
         """No camera: look for one. A camera: check it is still there, outside a shot's window."""
@@ -269,6 +303,7 @@ class CameraWorker:
             return
         if self.camera is not None:
             _log.info("camera opened: %s", model_of(self.camera))
+            self.no_card = False
             self.camera_seen(model_of(self.camera))
 
     def read_events(self) -> None:
@@ -284,8 +319,8 @@ class CameraWorker:
         if new_file is None:
             return
         _log.info("shot %s: %s is on the camera", self.last_shot, new_file)
-        self.latest_files.append(new_file)
-        self.keep_thumbnail(new_file)
+        self.note_new_file(new_file)
+        self.keep_thumbnail_if_due()
 
     def keep_thumbnail_if_due(self) -> None:
         due, self.thumbnail_due = self.thumbnail_due, None

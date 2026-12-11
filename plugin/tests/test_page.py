@@ -27,7 +27,12 @@ FETCHED_FROM_ELSEWHERE_PATTERN = re.compile(
 
 
 # Kept with the settings since 0.0.12 but answered on the page, not typed into a field.
-ACKNOWLEDGEMENTS = {"camera_confirmed_on_port", "misses_acknowledged_for"}
+# Settings no field is for: what the page acknowledges, and when the print card was cleared.
+ACKNOWLEDGEMENTS = {
+    "camera_confirmed_on_port",
+    "misses_acknowledged_for",
+    "print_card_cleared_at",
+}
 GUIDE_TITLES_PATTERN = re.compile(r'"([a-z-]+)": "[A-Z][^"]+"')
 
 
@@ -546,3 +551,17 @@ def test_the_tested_hardware_document_has_the_sections_the_page_links_to() -> No
     lines = document.splitlines()
     headings = {line[3:].strip().lower() for line in lines if line.startswith("## ")}
     assert anchors and anchors <= headings
+
+
+def test_the_print_card_has_a_clear_button_posting_to_its_own_route() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert 'id="clear-print-card"' in page
+    assert 'fetch("./print-card/clear"' in page
+    assert "newest.started_at < (status.print_card_cleared_at || 0)" in page
+    assert "kept[kind].at >= cleared" in page
+
+
+def test_a_camera_with_no_card_is_warned_of_and_its_shots_are_misses() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert "but with no card: the pictures are not kept." in page
+    assert '"no-card": "the camera on USB has no card, so the picture was not kept"' in page

@@ -70,13 +70,22 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     pictureShown[kind] = kept.at;
     image.src = "./latest-picture/" + kind + ".jpg?at=" + encodeURIComponent(kept.at);
   }
+  function keptSinceCleared(status) {
+    var cleared = status.print_card_cleared_at || 0;
+    var kept = status.latest_picture || {};
+    var since = {};
+    Object.keys(kept).forEach(function (kind) {
+      if (kept[kind].at >= cleared) { since[kind] = kept[kind]; }
+    });
+    return since;
+  }
   function showLatestPicture(status) {
     var companion = status.usb_camera;
     var row = document.getElementById("picture-row");
     var wholeCard = document.getElementById("whole-picture-card");
     row.hidden = !(companion && companion.state === "found");
     if (row.hidden) { wholeCard.hidden = true; return; }
-    var kept = status.latest_picture || {};
+    var kept = keptSinceCleared(status);
     showKeptPicture("thumbnail", "latest-thumbnail", kept.thumbnail);
     setText("thumbnail-caption", kept.thumbnail
       ? pictureCaption(kept.thumbnail, "Small, from the camera")

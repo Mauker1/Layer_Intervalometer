@@ -5,6 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.4.1
+
+**A camera with no card is noticed.** A camera with its card left out still takes the picture,
+keeps it in its own memory (`//capt0000.cr2` on a 1000D) and loses it, and the companion answered
+every such shot `ok`. Now a file arriving outside a card's folders marks the camera as having no
+card: shots answer `no-card`, which Layer Intervalometer 0.6.1 counts as missed, the new `card`
+request answers `card no`, and the log says so once. A file arriving on a card again clears it.
+The camera is still fired, so a card put back is seen at the next shot. No thumbnail is read from
+the camera's own memory.
+
 ## 0.4.0
 
 **Its faults, on Layer Intervalometer's page.** The companion now counts the faults it got past

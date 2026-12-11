@@ -82,6 +82,10 @@ class IntervalometerSettings:
     infrared_codes: tuple[str, ...] = INFRARED_CODES
     camera_confirmed_on_port: str = ""
     misses_acknowledged_for: float = 0.0
+    # When the print card was last cleared, by its Clear button or a test shot (0.6.1), in the
+    # printer's own seconds since 1970: a finished print and kept pictures from before it are left
+    # off the card. Set by the service, never from a browser's clock.
+    print_card_cleared_at: float = 0.0
 
     def as_report(self) -> dict[str, Any]:
         """The settings as plain values, the lists as lists, as the page and the file read them."""

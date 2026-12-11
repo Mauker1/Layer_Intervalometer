@@ -74,14 +74,44 @@ MODEL_BYTES = 128
 ChildTarget = Callable[[Connection, SynchronizedString], None]
 
 
-def write_seen(seen: SynchronizedString, model: str | None) -> None:
-    """The camera's model into the shared block, or nothing for no camera."""
-    seen.value = (model or "").encode("ascii", errors="replace")[: MODEL_BYTES - 1]
+# Since 0.4.1 the block also says when the open camera has no card: this mark after the model.
+NO_CARD_MARK = "\x1fno-card"
+
+
+def write_seen(seen: SynchronizedString, model: str | None, no_card: bool = False) -> None:
+    """The camera's model into the shared block, marked when it has no card; nothing for none."""
+    mark = NO_CARD_MARK if model and no_card else ""
+    model_room = MODEL_BYTES - 1 - len(mark)
+    seen.value = (model or "").encode("ascii", errors="replace")[:model_room] + mark.encode("ascii")
 
 
 def read_seen(seen: SynchronizedString) -> str | None:
-    model = seen.value.decode("ascii", errors="replace")
+    model = seen.value.decode("ascii", errors="replace").split(NO_CARD_MARK[0])[0]
     return model or None
+
+
+def read_card(seen: SynchronizedString) -> bool | None:
+    """Whether the open camera has a card: True, False when it showed it has none, None with no
+    camera."""
+    if read_seen(seen) is None:
+        return None
+    return not seen.value.decode("ascii", errors="replace").endswith(NO_CARD_MARK)
+
+
+class SeenWriter:
+    """The child's side of the block: the camera's model and whether it has a card, kept
+    together, as the worker tells them one at a time."""
+
+    def __init__(self, seen: SynchronizedString) -> None:
+        self.seen = seen
+        self.model: str | None = None
+
+    def camera(self, model: str | None) -> None:
+        self.model = model
+        write_seen(self.seen, model)
+
+    def card(self, no_card: bool) -> None:
+        write_seen(self.seen, self.model, no_card)
 
 
 def send_up(connection: Connection, send_lock: threading.Lock, message: object) -> None:
@@ -99,8 +129,13 @@ def serve_camera(
         os.environ["XDG_CONFIG_HOME"] = profile
     start_logging()
     reply = partial(send_up, connection, threading.Lock())
+    writer = SeenWriter(seen)
     worker = CameraWorker(
-        open_first_usb_camera, partial(write_seen, seen), PictureShelf(), report_fault=reply
+        open_first_usb_camera,
+        writer.camera,
+        PictureShelf(),
+        report_fault=reply,
+        card_seen=writer.card,
     )
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)
     camera_thread.start()
@@ -196,6 +231,12 @@ class CameraProcess:
         if not self.child_alive():
             return None
         return read_seen(self.seen)
+
+    def camera_card(self) -> bool | None:
+        """Whether the open camera has a card, as the child last saw; None with no camera."""
+        if not self.child_alive():
+            return None
+        return read_card(self.seen)
 
     def child_alive(self) -> bool:
         return self.child is not None and self.child.is_alive()

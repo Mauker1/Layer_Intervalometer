@@ -14,6 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import FrameType
 
+from layer_intervalometer_usb.answers import CompanionCamera
 from layer_intervalometer_usb.camera_process import CameraProcess, serve_camera
 from layer_intervalometer_usb.line_server import (
     SOCKET_PATH,
@@ -51,9 +52,10 @@ def main(argv: Sequence[str]) -> int:
 
 def serve(socket_path: str, camera: CameraProcess) -> int:
     try:
-        server = LineServer(
-            socket_path, camera.fire, camera.camera_model, camera.fetch_picture, camera.faults
+        answering = CompanionCamera(
+            camera.fire, camera.camera_model, camera.fetch_picture, camera.camera_card
         )
+        server = LineServer(socket_path, answering, camera.faults)
     except CompanionAlreadyRunningError as refusal:
         _log.info("not starting: %s", refusal)
         return 1

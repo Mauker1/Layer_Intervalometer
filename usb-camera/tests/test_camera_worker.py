@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 from layer_intervalometer_usb.camera import Camera, CameraError
@@ -291,6 +291,69 @@ def test_a_refused_shot_is_its_miss_and_not_a_fault() -> None:
     try:
         assert camera_worker.fire(3, deadline_s=1.0) == "error-gphoto2-7"
         assert reported == []
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def wait_until(condition: Callable[[], bool], seconds: float = 2.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition() and time.monotonic() < deadline:
+        time.sleep(0.02)
+
+
+def test_a_file_kept_in_the_camera_memory_marks_it_as_having_no_card() -> None:
+    # A 1000D with no card, on Katana, 2026-12-11: `//capt0000.cr2` instead of a card's folder.
+    camera = PretendCamera()
+    told: list[bool] = []
+    camera_worker = CameraWorker(lambda: camera, card_seen=told.append, pictures=None)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(1, deadline_s=1.0) == "ok"
+        camera.files_to_add.extend(["//capt0000.cr2", "//capt0001.jpg"])
+        wait_until(lambda: told == [True])
+        assert told == [True]
+        assert camera_worker.fire(2, deadline_s=1.0) == "no-card"
+        assert camera.triggers == 2, "the camera is still fired, so a card put back is seen"
+        assert camera.fetched == [], "no thumbnail is asked of a file in the camera's memory"
+        camera.files_to_add.append("/store_00020001/DCIM/100CANON/_MG_4942.JPG")
+        wait_until(lambda: told == [True, False])
+        assert told == [True, False]
+        assert camera_worker.fire(3, deadline_s=1.0) == "ok"
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def test_a_camera_that_saves_where_the_trigger_says_is_answered_at_once() -> None:
+    class SavesInMemory(PretendCamera):
+        def trigger(self) -> str | None:
+            super().trigger()
+            return "/capt0000.jpg"
+
+    told: list[bool] = []
+    camera_worker = CameraWorker(SavesInMemory, card_seen=told.append)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(1, deadline_s=1.0) == "no-card"
+        assert told == [True]
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def test_the_files_of_a_card_never_mark_it_as_missing() -> None:
+    camera = PretendCamera()
+    told: list[bool] = []
+    camera_worker = CameraWorker(lambda: camera, card_seen=told.append)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(1, deadline_s=1.0) == "ok"
+        camera.files_to_add.append("/store_00020001/DCIM/100CANON/_MG_4808.CR2")
+        wait_until(lambda: camera.files_to_add == [])
+        time.sleep(0.1)
+        assert told == []
+        assert camera_worker.fire(2, deadline_s=1.0) == "ok"
     finally:
         camera_worker.stop()
         thread.join(timeout=2)

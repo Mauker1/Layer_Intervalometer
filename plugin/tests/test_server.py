@@ -7,6 +7,7 @@ from __future__ import annotations
 import http.client
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -524,3 +525,26 @@ def test_status_says_nothing_of_pictures_without_a_camera_on_usb(service_url: st
     with DIRECT.open(f"{service_url}/status", timeout=5) as reply:
         status = json.loads(reply.read().decode("utf-8"))
     assert "latest_picture" not in status
+
+
+def test_the_print_card_is_cleared_as_of_the_printers_clock(
+    service_url: str, settings_store: SettingsStore
+) -> None:
+    assert get_json(service_url, "/status")["print_card_cleared_at"] == 0.0
+    before = time.time()
+    status, cleared = post(service_url, "/print-card/clear", b"{}", "application/json")
+    assert status == HTTPStatus.OK
+    assert before - 1 <= cleared["print_card_cleared_at"] <= time.time() + 1
+    assert settings_store.current().print_card_cleared_at == cleared["print_card_cleared_at"]
+    assert get_json(service_url, "/status")["print_card_cleared_at"] == cleared[
+        "print_card_cleared_at"
+    ]
+
+
+def test_a_test_shot_clears_the_print_card_before_it_fires(
+    service_url: str, settings_store: SettingsStore, stand_in_box: StandInBox
+) -> None:
+    before = time.time()
+    post(service_url, "/test-shot", b"{}", "application/json")
+    assert settings_store.current().print_card_cleared_at >= before - 1
+    assert stand_in_box.shots_asked == 1

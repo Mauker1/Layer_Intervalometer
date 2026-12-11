@@ -20,6 +20,7 @@ is guarded by nginx, not here: the service only ever listens on loopback.
 
 from __future__ import annotations
 
+import time
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -44,6 +45,8 @@ HTML_CONTENT_TYPE = "text/html; charset=utf-8"
 JPEG_CONTENT_TYPE = "image/jpeg"
 PICTURE_SAVED = "saved"
 PRINTING = "printing"
+CLEARED_AT_SETTING = "print_card_cleared_at"
+
 # The print states in which the whole picture is not asked for: the camera is in use.
 PRINT_RUNNING_STATES = ("printing", "paused")
 
@@ -114,7 +117,17 @@ class IntervalometerRequestHandler(JsonRequestHandler):
         }
         if status.get("usb_camera"):
             status["latest_picture"] = latest_pictures(self.server.picture_directory)
+        status["print_card_cleared_at"] = self.print_card_cleared_at()
         self.respond_json(HTTPStatus.OK, status)
+
+    def print_card_cleared_at(self) -> float:
+        return float(self.server.sources.settings.report()["settings"].get(CLEARED_AT_SETTING, 0.0))
+
+    def clear_the_print_card(self) -> None:
+        """Leave a finished print and the pictures kept so far off the print card (since 0.6.1),
+        as of the printer's clock now. Recent prints keeps the print."""
+        self.server.sources.settings.change({CLEARED_AT_SETTING: round(time.time(), 3)})
+        self.respond_json(HTTPStatus.OK, {"print_card_cleared_at": self.print_card_cleared_at()})
 
     def serve_settings(self) -> None:
         """The settings in force, whether they are kept in a file, and any problem keeping them."""
@@ -130,7 +143,9 @@ class IntervalometerRequestHandler(JsonRequestHandler):
         self.respond_json(HTTPStatus.OK, self.server.sources.settings.report())
 
     def fire_test_shot(self) -> None:
-        """Ask the box to fire once, as soon as the minimum gap allows, and answer with it."""
+        """Ask the box to fire once, as soon as the minimum gap allows, and answer with it. Since
+        0.6.1 the print card is cleared first, so it shows this shot's picture alone."""
+        self.server.sources.settings.change({CLEARED_AT_SETTING: round(time.time(), 3)})
         shot = self.server.sources.box.fire_test_shot()
         status = SHOT_HTTP_STATUS.get(shot["outcome"], HTTPStatus.INTERNAL_SERVER_ERROR)
         self.respond_json(status, shot)
@@ -194,6 +209,7 @@ GET_ROUTES: dict[str, Route] = {
 
 POST_ROUTES: dict[str, Route] = {
     "/test-shot": IntervalometerRequestHandler.fire_test_shot,
+    "/print-card/clear": IntervalometerRequestHandler.clear_the_print_card,
     "/box/forget-phones": IntervalometerRequestHandler.forget_phones,
     "/box/faults/ask": IntervalometerRequestHandler.ask_faults_now,
     "/settings": IntervalometerRequestHandler.change_settings,

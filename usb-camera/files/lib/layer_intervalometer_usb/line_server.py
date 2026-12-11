@@ -16,13 +16,7 @@ import socket
 import socketserver
 from pathlib import Path
 
-from layer_intervalometer_usb.answers import (
-    CameraModel,
-    FetchPicture,
-    FireCamera,
-    answer_to,
-    no_pictures,
-)
+from layer_intervalometer_usb.answers import CompanionCamera, answer_to
 from layer_intervalometer_usb.fault_log import FaultLog, fault_of
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
@@ -59,14 +53,10 @@ class LineServer(socketserver.ThreadingUnixStreamServer):
     def __init__(
         self,
         socket_path: str,
-        fire_camera: FireCamera,
-        camera_model: CameraModel,
-        fetch_picture: FetchPicture = no_pictures,
+        camera: CompanionCamera,
         faults: FaultLog | None = None,
     ) -> None:
-        self.fire_camera = fire_camera
-        self.camera_model = camera_model
-        self.fetch_picture = fetch_picture
+        self.camera = camera
         self.faults = faults or FaultLog()
         self.socket_path = socket_path
         clear_stale_socket(socket_path)
@@ -75,9 +65,7 @@ class LineServer(socketserver.ThreadingUnixStreamServer):
     def answer(self, request_line: str) -> str:
         """Exactly one line back, even when answering raised, which is counted as a fault."""
         try:
-            return answer_to(
-                request_line, self.fire_camera, self.camera_model, self.fetch_picture, self.faults
-            )
+            return answer_to(request_line, self.camera, self.faults)
         except Exception as unexpected:
             _log.exception("answering %r failed", request_line)
             place = f"answering {request_line[:QUOTED_REQUEST_CHARACTERS]!r}"

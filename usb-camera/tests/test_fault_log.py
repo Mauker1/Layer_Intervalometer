@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from layer_intervalometer_usb.answers import answer_to
+from layer_intervalometer_usb.answers import CompanionCamera, answer_to
 from layer_intervalometer_usb.fault_log import Fault, FaultLog, fault_of
 
 
@@ -67,12 +67,13 @@ def test_the_traceback_comes_on_one_line_and_reads_back_exactly() -> None:
 def test_the_companion_answers_faults_and_fault_trace_on_its_socket() -> None:
     faults = FaultLog()
     faults.note(fault_of("firing shot 1", raised(KeyError("x"))))
-    answer = answer_to("faults", never_fired, no_camera, faults=faults)
+    answer = answer_to("faults", CompanionCamera(never_fired, no_camera), faults=faults)
     assert answer.startswith("faults count=1 name=KeyError at=")
-    assert answer_to("fault-trace", never_fired, no_camera, faults=faults).startswith(
+    no_camera_open = CompanionCamera(never_fired, no_camera)
+    assert answer_to("fault-trace", no_camera_open, faults=faults).startswith(
         "trace count=1 Traceback"
     )
 
 
 def test_with_no_fault_log_faults_is_unknown_as_before() -> None:
-    assert answer_to("faults", never_fired, no_camera) == "unknown"
+    assert answer_to("faults", CompanionCamera(never_fired, no_camera)) == "unknown"

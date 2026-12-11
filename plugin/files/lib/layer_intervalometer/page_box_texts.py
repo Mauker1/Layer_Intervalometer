@@ -5,7 +5,8 @@
 Placed at the top of the page script's own scope (`page_script.py`); the print view uses
 `outputResultWords` too, to word a missed shot's reason. Since box firmware 0.4.1 an output that
 raised answers `error-<name>`, worded here with the error's name. The USB camera companion
-(DESIGN.md section 4.8) answers with an output of its own, `usb`, and three reasons of its own.
+(DESIGN.md section 4.8) answers with an output of its own, `usb`, and three reasons of its own;
+since 0.6.1 a fourth, `no-card` (companion 0.4.1).
 Since box firmware 0.5.0 an output may be one infrared code (`infrared:canon`), worded by
 `outputLabel`, and an output the box lacks answers `not-on-this-board`.
 
@@ -69,6 +70,7 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     "radio-not-started": "the box's radio did not start",
     "still-sending": "the infrared light was still sending when the box answered",
     "no-camera": "no camera is connected to the printer by USB",
+    "no-card": "the camera on USB has no card, so the picture was not kept",
     "slow": "the camera had not confirmed the shot; check its card before trying again",
     "busy": "the camera was still busy with the shot before",
     "not-on-this-board": "this box does not have it"

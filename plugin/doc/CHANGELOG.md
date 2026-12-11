@@ -5,6 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.6.1
+
+**A Clear button on the print card.** Once a print is over, its counts, its per-output badges and
+the small picture from a camera on USB stayed on the print card until the next print started, so
+a test shot after it showed the old print's picture beside its own result. Clear empties the card
+of all three; the print stays under Recent prints. A test shot now clears the card first, so the
+picture that shows up is the test shot's. The time of the last clear is the printer's own, kept
+with the settings, so every browser shows the same card.
+
+**A camera on USB with no card is said so, and its shots count as missed.** A camera with its card
+left out still takes the picture, keeps it in its own memory, and loses it; until now every such
+shot counted as sent. With USB camera companion 0.4.1 the Camera on USB row says "no card: the
+pictures are not kept", with a hint to put one in, and each shot after the first counts as missed,
+"the camera on USB has no card". The first one counts as sent, because the camera says where it
+saved a picture only after the shot is answered. With an older companion nothing changes.
+
 ## 0.6.0
 
 **A tidier page.** The small picture from a camera on USB now sits in the print card, under the

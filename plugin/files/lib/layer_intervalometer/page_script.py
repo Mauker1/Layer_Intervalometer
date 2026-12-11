@@ -134,6 +134,7 @@ $next_step$guide_links$test_shot_view$folds\
   loadSettings();
   startFaults();
   startPicture();
+  startClearing();
   refresh();
   setInterval(refresh, $refresh_ms);
 })();

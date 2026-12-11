@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import ctypes
 import threading
 import time
+from multiprocessing.sharedctypes import SynchronizedString
+from typing import cast
 
 import pretend_children
 from layer_intervalometer_usb.camera_process import CRASHED, RESTARTING, CameraProcess
@@ -144,3 +147,25 @@ def test_a_fault_sent_between_shots_is_noted_by_the_watch() -> None:
     finally:
         camera.stop()
         watch.join(timeout=5)
+
+
+def test_the_shared_block_keeps_the_model_and_whether_there_is_a_card() -> None:
+    from multiprocessing import get_context
+
+    from layer_intervalometer_usb.camera_process import (
+        MODEL_BYTES,
+        SeenWriter,
+        read_card,
+        read_seen,
+    )
+
+    seen = cast(SynchronizedString, get_context("spawn").Array(ctypes.c_char, MODEL_BYTES))
+    writer = SeenWriter(seen)
+    assert (read_seen(seen), read_card(seen)) == (None, None)
+    writer.camera("Canon EOS 1000D")
+    assert (read_seen(seen), read_card(seen)) == ("Canon EOS 1000D", True)
+    writer.card(True)
+    assert (read_seen(seen), read_card(seen)) == ("Canon EOS 1000D", False)
+    writer.camera(None)
+    writer.camera("Canon EOS 1000D")
+    assert read_card(seen) is True, "a camera opened again starts with its card"
