@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from pathlib import Path
@@ -59,8 +60,10 @@ def test_the_page_says_plainly_what_it_does_and_that_it_starts_off() -> None:
     # Since 0.0.7 nothing fires during a print until Take pictures is switched on (your call,
     # 2026-11-25). Someone updating from 0.0.6 has to be able to read why it stopped.
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert layer_intervalometer.WHAT_IT_DOES in page
-    assert "It starts switched off." in layer_intervalometer.WHAT_IT_DOES
+    for point in layer_intervalometer.WHAT_IT_DOES:
+        assert f"<li>{html.escape(point)}</li>" in page
+    points = layer_intervalometer.WHAT_IT_DOES
+    assert any("Take pictures starts switched off." in point for point in points)
 
 
 def test_the_page_has_a_field_for_every_setting() -> None:
@@ -364,8 +367,10 @@ def test_the_usb_camera_hides_its_radio_and_folds_the_outputs() -> None:
     # 0.0.21: no radio. 0.0.22: the choice of outputs does not reach it, but stays reachable for a
     # box: folded, never hidden (his report, 2026-12-02).
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert '<div id="radio-part">' in page
-    assert 'document.getElementById("radio-part").hidden = isUsbCamera(box);' in page
+    # 0.6.0: the phone is a row of its own, shown only for a found box with a radio.
+    assert '<div id="radio-part" class="device-row" hidden>' in page
+    assert "return isCompanion(status.box) ? NO_BOX_REPORT : status.box;" in page
+    assert 'document.getElementById("radio-part").hidden = !hasRadio;' in page
     assert '<details id="outputs-fold" class="more" open><summary>What fires on each shot' in page
     assert 'document.getElementById("outputs-fold").open = !forCamera;' in page
     assert 'getElementById("outputs-part").hidden' not in page
@@ -386,19 +391,23 @@ def test_the_box_card_says_what_faults_the_box_got_past() -> None:
     # 0.0.27, box firmware 0.6.1: in place of reading faults.txt off the box with mpremote.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '<p id="box-faults" class="hint"></p>' in page
-    assert 'setText("box-faults", faultsText(box));' in page
-    assert '"No faults since the box started."' in page
+    assert 'setText("box-faults", faultsText(box, "the box"));' in page
+    assert 'return "No faults since " + since + " started.";' in page
+    # 0.6.0: the companion's faults have a line of their own, on its row.
+    assert 'setText("usb-faults", faultsText(companion, "the companion"));' in page
 
 
 def test_the_box_faults_card_shows_each_traceback_as_text() -> None:
     # 0.0.27: a traceback is whatever the box wrote, so it never becomes markup.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '<details id="faults-card" class="card guide">' in page
+    assert "<summary><h2>Faults</h2></summary>" in page
     assert "trace.textContent = fault.trace;" in page
     assert "innerHTML" not in page
     assert 'fetch("./box/faults", ' in page
     assert 'fetch("./box/faults/ask", {' in page
     assert button_tag(page, "ask-faults") == '<button id="ask-faults" class="btn" type="button">'
+    assert "Ask now</button>" in page
 
 
 def test_the_built_in_timelapse_line_is_hidden_unless_the_printer_has_one() -> None:
@@ -422,11 +431,11 @@ def test_a_camera_on_usb_beside_a_box_has_its_own_switch_and_line() -> None:
     # 0.4.0, his calls of 2026-12-09: both fire on every shot unless "Camera on USB" is off.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '["usb", "Camera on USB"]' in page
-    assert '<p id="usb-camera-beside" class="hint"></p>' in page
-    assert 'setText("usb-camera-beside", cameraBesideText(status));' in page
-    assert "The USB camera companion is installed too" in page
-    assert "The companion cannot tell whether a camera is plugged in until a shot" in page
-    assert 'if (cameraBesideTheBox(status)) { kinds.push("usb"); }' in page
+    # 0.6.0: a row of its own on the box card, shown while the companion is installed.
+    assert '<div id="usb-row" class="device-row" hidden>' in page
+    assert 'document.getElementById("usb-row").hidden = !companion;' in page
+    assert "Whether a camera is plugged in shows after a test shot." in page
+    assert 'if (companion && companion.state === "found") { kinds.push("usb"); }' in page
 
 
 def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line() -> None:
@@ -437,11 +446,11 @@ def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line()
     assert '"park_dwell_s", "builtin_settle_s"' in page
 
 
-def test_the_latest_picture_card_shows_only_with_a_camera_on_usb() -> None:
+def test_the_latest_picture_shows_only_with_a_camera_on_usb() -> None:
     # 0.5.0 (his call, 2026-12-10; the tester's ask): a box cannot send pictures back.
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert '<section id="picture-card" class="card picture" hidden>' in page
-    assert 'card.hidden = !(companion && companion.state === "found");' in page
+    assert '<div id="picture-row" class="picture-row" hidden>' in page
+    assert 'row.hidden = !(companion && companion.state === "found");' in page
     assert 'image.src = "./latest-picture/" + kind + ".jpg?at="' in page
     assert 'fetch("./latest-picture/fetch", {' in page
     assert 'document.getElementById("fetch-picture").disabled = isUnderway(status.print);' in page
@@ -450,9 +459,32 @@ def test_the_latest_picture_card_shows_only_with_a_camera_on_usb() -> None:
 def test_the_box_card_names_the_camera_on_usb_when_the_companion_says() -> None:
     # 0.5.0 with companion 0.3.0 (his call, 2026-12-10): no test shot needed to know.
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert 'return "Camera on USB: " + camera.model + ", plugged in and switched on.";' in page
-    assert '"Camera on USB: none found. Plug the camera into the printer\'s USB' in page
-    assert "if (isUsbCamera(status.box)) { return cameraOnUsbText(status.box); }" in page
+    assert 'return ["ok", camera.model + ", plugged in and switched on.", ""];' in page
+    assert 'return ["warn", "No camera found.", USB_ASLEEP_HINT];' in page
+    assert "showUsbRow(status.usb_camera);" in page
+
+
+def test_the_small_picture_is_a_row_of_the_print_card() -> None:
+    # 0.6.0 (his calls, 2026-12-11): the picture goes with the print's counts, on its own row.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    now_card = page.split('<section class="card now">')[1].split("</section>")[0]
+    assert '<div id="picture-row" class="picture-row" hidden>' in now_card
+    assert now_card.index('class="stats"') < now_card.index('id="picture-row"')
+    assert '<img id="latest-thumbnail"' in now_card
+
+
+def test_the_whole_picture_opens_under_the_first_two_cards_and_closes() -> None:
+    # 0.6.0 (his calls, 2026-12-11): across the page, shown when asked for, with a Close button.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    cards = page.split('<main class="cards">')[1]
+    assert cards.index('class="card fold box"') < cards.index('id="whole-picture-card"')
+    assert cards.index('id="whole-picture-card"') < cards.index('class="card plan"')
+    assert '<section id="whole-picture-card" class="card whole" hidden>' in page
+    assert " ".join(button_tag(page, "close-picture").split()) == (
+        '<button id="close-picture" class="btn" type="button">'
+    )
+    assert "wholeCard.hidden = !(wholePictureWanted && kept.picture);" in page
+    assert '.whole { grid-column: span 12; }' in page
 
 
 def test_each_print_shows_each_outputs_count_and_the_misses_of_one_output() -> None:

@@ -23,6 +23,7 @@ from layer_intervalometer_usb.answers import (
     answer_to,
     no_pictures,
 )
+from layer_intervalometer_usb.fault_log import FaultLog, fault_of
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
 
@@ -30,6 +31,8 @@ _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
 # user can write, and the socket is gone after a reboot anyway.
 SOCKET_PATH = "/tmp/layer-intervalometer-usb.sock"
 LIVE_CHECK_TIMEOUT_S = 0.5
+# What a fault's place quotes of the line being answered, as the box does (`fault_log.py` there).
+QUOTED_REQUEST_CHARACTERS = 40
 
 
 class CompanionAlreadyRunningError(Exception):
@@ -59,22 +62,26 @@ class LineServer(socketserver.ThreadingUnixStreamServer):
         fire_camera: FireCamera,
         camera_model: CameraModel,
         fetch_picture: FetchPicture = no_pictures,
+        faults: FaultLog | None = None,
     ) -> None:
         self.fire_camera = fire_camera
         self.camera_model = camera_model
         self.fetch_picture = fetch_picture
+        self.faults = faults or FaultLog()
         self.socket_path = socket_path
         clear_stale_socket(socket_path)
         super().__init__(socket_path, LineHandler)
 
     def answer(self, request_line: str) -> str:
-        """Exactly one line back, even when answering raised."""
+        """Exactly one line back, even when answering raised, which is counted as a fault."""
         try:
             return answer_to(
-                request_line, self.fire_camera, self.camera_model, self.fetch_picture
+                request_line, self.fire_camera, self.camera_model, self.fetch_picture, self.faults
             )
         except Exception as unexpected:
             _log.exception("answering %r failed", request_line)
+            place = f"answering {request_line[:QUOTED_REQUEST_CHARACTERS]!r}"
+            self.faults.note(fault_of(place, unexpected))
             return f"error {type(unexpected).__name__}"
 
     def server_close(self) -> None:

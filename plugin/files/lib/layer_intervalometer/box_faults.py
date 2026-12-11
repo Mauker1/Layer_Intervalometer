@@ -13,7 +13,11 @@ off the box with mpremote (his calls, 2026-11-30 and 2026-12-05).
 
 The box's count and last fault are lost when it is unplugged; the history the service writes
 (`fault_history.py`) is the record that stays, and the service's log has each one too. A box on
-an older firmware, and the USB camera companion, answer `unknown`, and nothing is shown or kept.
+an older firmware answers `unknown`, and nothing is shown or kept.
+
+Since 0.6.0 the USB camera companion answers both too (companion 0.4.0), with the faults it got
+past, and `box_watch.py` keeps a second watch for it, writing to the same history; its `at` is in
+milliseconds since the companion started. An older companion answers `unknown`.
 """
 
 from __future__ import annotations
@@ -170,7 +174,8 @@ class FaultsWatch:
         trace = ask_trace(line, faults.count)
         self.history.keep(seen_fault(faults, box, trace))
         _log.info(
-            "the box got past %d faults since it started; the last: %s; traceback: %s",
+            "%s got past %d faults since it started; the last: %s; traceback: %s",
+            box.get("board") or "the box",
             faults.count,
             faults.as_report(),
             trace,

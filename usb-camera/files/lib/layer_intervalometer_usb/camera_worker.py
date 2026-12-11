@@ -34,6 +34,12 @@ while one runs:
 - `no-picture`: no shot has made a file since the camera was opened.
 - `raw-only`: the latest shot made no JPEG (a camera saving RAW alone).
 - `no-camera`, `busy`, `slow`, `error-<reason>`: as for a shot.
+
+Since 0.4.0 an error the worker did not expect is a fault (`fault_log.py`), passed to
+`report_fault` with where it happened. One while firing or keeping a picture is that job's
+`error-<name>`, as before. One between shots, looking for the camera, reading its events or keeping
+a thumbnail, used to end the worker's thread, and with it every shot after: now it is reported and
+the next round goes on, as the box waits out a fault in a round of its loop.
 """
 
 from __future__ import annotations
@@ -46,6 +52,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from layer_intervalometer_usb.camera import Camera, CameraError, OpenCamera
+from layer_intervalometer_usb.fault_log import Fault, fault_of
 from layer_intervalometer_usb.latest_picture import PictureShelf, is_jpeg_name
 
 _log = logging.getLogger("bespok3d.layer_intervalometer_usb")
@@ -75,10 +82,16 @@ PICTURE_DEADLINE_S = 25.0
 
 # Told the open camera's model whenever the camera changes, or None when there is none.
 CameraSeen = Callable[[str | None], None]
+# Told each error the worker caught and went on after.
+ReportFault = Callable[[Fault], None]
 
 
 def nothing_to_tell(model: str | None) -> None:
     """The `camera_seen` of a worker nobody asks about its camera."""
+
+
+def no_one_to_tell(fault: Fault) -> None:
+    """The `report_fault` of a worker nobody asks about its faults."""
 
 
 def model_of(camera: Camera) -> str:
@@ -100,6 +113,12 @@ class PictureJob:
     result: str = SLOW
 
 
+def place_of(job: FireJob | PictureJob) -> str:
+    if isinstance(job, PictureJob):
+        return "keeping the whole picture"
+    return f"firing shot {job.shot_number}"
+
+
 class CameraWorker:
     """The open camera, if any, the shot being fired, and the last shot for the file log."""
 
@@ -108,10 +127,12 @@ class CameraWorker:
         open_camera: OpenCamera,
         camera_seen: CameraSeen = nothing_to_tell,
         pictures: PictureShelf | None = None,
+        report_fault: ReportFault = no_one_to_tell,
     ) -> None:
         self.open_camera = open_camera
         self.camera_seen = camera_seen
         self.pictures = pictures
+        self.report_fault = report_fault
         # The files the latest shot made, and a CHDK file whose thumbnail is still to be kept.
         self.latest_files: list[str] = []
         self.thumbnail_due: str | None = None
@@ -165,22 +186,34 @@ class CameraWorker:
         try:
             job = self.jobs.get(timeout=JOB_WAIT_S)
         except queue.Empty:
-            self.look_if_due()
-            self.read_events()
+            self.waiting_out_a_fault("looking after the camera between shots", self.between_shots)
             return
         self.handle(job)
+
+    def between_shots(self) -> None:
+        self.look_if_due()
+        self.read_events()
+
+    def waiting_out_a_fault(self, place: str, work: Callable[[], None]) -> None:
+        """Do the work; an error in it is reported, and the thread goes on to its next round."""
+        try:
+            work()
+        except Exception as unexpected:  # one round failing must not end the thread
+            _log.exception("%s failed", place)
+            self.report_fault(fault_of(place, unexpected))
 
     def handle(self, job: FireJob | PictureJob) -> None:
         try:
             job.result = self.run_job(job)
         except Exception as unexpected:  # one job failing must not end the thread
             _log.exception("%s failed", job)
+            self.report_fault(fault_of(place_of(job), unexpected))
             job.result = f"error-{type(unexpected).__name__}"
         finally:
             job.done.set()
             with self.lock:
                 self.shot_running = False
-        self.keep_thumbnail_if_due()
+        self.waiting_out_a_fault("keeping a thumbnail", self.keep_thumbnail_if_due)
 
     def run_job(self, job: FireJob | PictureJob) -> str:
         if isinstance(job, PictureJob):

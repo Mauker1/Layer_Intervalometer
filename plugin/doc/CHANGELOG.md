@@ -5,6 +5,35 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.6.0
+
+**A tidier page.** The small picture from a camera on USB now sits in the print card, under the
+shot counts, since the two go together; the "Latest picture" card is gone. "Show the whole
+picture" opens the whole picture in a card across the page, under the print and box cards, and
+its Close button puts it away when you are happy with the framing.
+
+**The box card is a row per device.** The box, the camera on USB (while the USB camera companion
+is installed) and the phone (while the box has Bluetooth) each get a row: the device's name on a
+label whose dot shows its state, then the state in words, a hint when there is one, and its
+faults. The board, firmware and port, which made the card's first lines long, are folded under
+"Details".
+
+**One Faults card for the box and the camera on USB.** With USB camera companion 0.4.0 the
+companion tells the faults it got past too: its camera process ending on its own, as a crash of
+the camera library does, and any error it caught and went on after. They are kept with the box's,
+marked Box or USB camera, and "Ask now" asks both. Without the companion the card says what it
+takes, and links to the Camera on USB guide. A fault is no longer kept twice when another came
+in between.
+
+**Parked prints no longer say their shots were due "while pictures were off".** With parked
+pictures on, every shot after the first was also counted on the Recent prints line as due while
+pictures were off (the cone of 2026-12-11: 134 shots sent, "133 due while pictures were off").
+Only that line was wrong, since 0.1.0: every shot was taken and counted as sent.
+
+**Plainer guides and help.** The guides no longer stop mid-sentence for which camera or servo a
+step was measured on: the tested hardware list holds that, and each guide links to it. The help
+card's long paragraph is a short list.
+
 ## 0.5.0
 
 **The box card names the camera on USB.** With the USB camera companion 0.3.0, the card says which

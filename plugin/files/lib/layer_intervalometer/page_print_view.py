@@ -6,7 +6,9 @@ for the timeline screen). Once that print is over its counts stay, under "Last p
 ended, until the next print starts: the picture at the end is counted after the printer already
 says complete, so a card that emptied then would never show it. The last few prints are
 `page_prints_view.py`. Since 0.4.2 the card shows that print's count per output too, the badges
-of the recent prints card, so they can be seen without scrolling (his call, 2026-12-10).
+of the recent prints card, so they can be seen without scrolling (his call, 2026-12-10). Since
+0.6.0 a camera on USB's latest picture is a row of this card, under the counts
+(`page_picture_view.py`; his calls, 2026-12-11).
 
 Function declarations only, placed inside the page script's own scope (`page_script.py`), which
 calls `showPrint` with every `/status` it reads. Like the rest of the page it writes text, never
@@ -14,6 +16,8 @@ markup: a file name is whatever the slicer or the person chose.
 """
 
 from __future__ import annotations
+
+from layer_intervalometer.page_picture_view import PICTURE_ROW
 
 NOW_CARD = """<section class="card now">
   <h2 id="now-title">Now printing</h2>
@@ -28,7 +32,7 @@ NOW_CARD = """<section class="card now">
   <p id="now-missed-why" class="notice" hidden></p>
   <p id="now-hint" class="hint">Counts of the print being followed. Sent means the box passed it
     on.</p>
-</section>
+""" + PICTURE_ROW + """</section>
 """
 
 PRINT_VIEW_SCRIPT = """  var moonrakerText = {

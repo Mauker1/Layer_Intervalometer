@@ -98,9 +98,11 @@ class FaultHistory:
         self.faults = [fault for fault in restored if fault is not None][-HISTORY_LENGTH:]
 
     def keep(self, fault: SeenFault) -> None:
-        """Add a fault unless it is the newest one already, and write the file."""
+        """Add a fault unless it is kept already, and write the file. Since 0.6.0 every kept fault
+        is compared, not the newest alone: the box and the companion add to the same list, so the
+        same fault told again after a restart may no longer be the newest."""
         with self.lock:
-            if self.faults and self.faults[-1].is_the_same_as(fault):
+            if any(kept.is_the_same_as(fault) for kept in self.faults):
                 return
             self.faults = [*self.faults, fault][-HISTORY_LENGTH:]
             self.write()

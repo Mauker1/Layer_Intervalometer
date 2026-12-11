@@ -185,11 +185,15 @@ class PrintFollower:
 
         A layer no reading saw costs no frame while the macro arms itself: it parks at that layer
         all the same, and a park with no picture is counted on its own (`note_parks_unseen`).
+        A shot due while pictures are off is counted as such, and only then: until 0.6.0 every
+        due layer was counted there too once the macro armed itself, pictures on or not.
         """
-        if settings.take_pictures and not self.parked.covers_every_due_layer:
+        if not settings.take_pictures:
+            if decision.due is not None:
+                self.record.skipped_while_off()
+            return
+        if not self.parked.covers_every_due_layer:
             self.record.frames_unseen(decision.frames_unseen)
-        elif decision.due is not None:
-            self.record.skipped_while_off()
 
     def note_parks_unseen(self) -> None:
         unseen = self.parked.take_parks_unseen()

@@ -78,11 +78,13 @@ until you switch it on.
   on a camera, nor are Pentax's and Sony's, and many Canon bodies have no infrared receiver.
 - **Faults** (since 0.0.27, with box firmware 0.6.1 or later): the box keeps firing through a
   fault rather than stopping, and the box card says how many it got past since it started and
-  what the last one was, or that there were none. The "Box faults" card lists every fault the
-  printer has seen, newest first (the last 20), each with its traceback, kept on the printer in
-  `box-faults.json` beside the settings, so they stay after the box is unplugged; "Ask the box
-  now" asks at once. `/layer-intervalometer/box/faults` is that list as JSON, behind the same
-  login. A box on older firmware shows nothing about faults.
+  what the last one was, or that there were none. Since 0.6.0 the USB camera companion's faults
+  are there too, with companion 0.4.0 or later, on its own row. The "Faults" card lists every
+  fault the printer has seen, newest first (the last 20), each marked Box or USB camera and with
+  its traceback when there is one, kept on the printer in `box-faults.json` beside the settings,
+  so they stay after either is unplugged; "Ask now" asks both at once.
+  `/layer-intervalometer/box/faults` is that list as JSON, behind the same login. A box on older
+  firmware, or an older companion, shows nothing about faults.
 - `/layer-intervalometer/health` answers with the service's name and version. It asks the printer
   nothing, so it is the thing to look at when something else is wrong.
 - `/layer-intervalometer/status` is what the page reads, `/layer-intervalometer/settings` is where

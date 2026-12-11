@@ -13,7 +13,8 @@ included). Since 0.0.25 a box on 0.5.2 or later says its radio is
 still starting for its first seconds.
 
 Hidden for the USB camera companion (0.0.21): it has no radio, and "this box's firmware does
-not say" was wrong for it.
+not say" was wrong for it. Since 0.6.0 it is a row of the box card, labelled "Phone"
+(`page_box_view.py`), shown while a box is found, so its line no longer starts "Bluetooth:".
 
 Forgetting is two presses, the second within a few seconds, because it cannot be undone from
 here: every paired phone has to pair again, after removing the box from its own Bluetooth list.
@@ -22,41 +23,48 @@ Function declarations only, placed inside the page script's own scope.
 
 from __future__ import annotations
 
-RADIO_LINES = """  <div id="radio-part">
-  <p id="box-radio"></p>
-  <div class="buttons"><button id="forget-phones" class="btn" type="button" disabled>Forget
-    paired phones</button><span id="forget-result" class="hint" aria-live="polite"></span></div>
-  </div>
+RADIO_LINES = """  <div id="radio-part" class="device-row" hidden><span id="phone-label"
+    class="pill idle">Phone</span><div>
+    <p id="box-radio"></p>
+    <div class="buttons"><button id="forget-phones" class="btn" type="button" disabled>Forget
+      paired phones</button><span id="forget-result" class="hint" aria-live="polite"></span></div>
+  </div></div>
 """
 
 RADIO_VIEW_SCRIPT = """  var CONFIRM_WINDOW_MS = 5000;
   var forgetArmedUntil = 0;
   function radioText(radio) {
-    if (!radio) { return "Bluetooth: this box's firmware does not say (0.4.0 and later do)."; }
+    if (!radio) {
+      return "This box's firmware does not say whether a phone is connected (0.4.0 and later do).";
+    }
     var listed = "\\u201c" + radio.name + "\\u201d";
-    if (radio.bluetooth === "encrypted") { return "Bluetooth: a paired phone is connected."; }
-    if (radio.bluetooth === "connected") { return "Bluetooth: a phone is connecting."; }
+    if (radio.bluetooth === "encrypted") { return "A paired phone is connected."; }
+    if (radio.bluetooth === "connected") { return "A phone is connecting."; }
     if (radio.bluetooth === "starting") {
-      return "Bluetooth: starting. The box switches its radio on a few seconds after it is "
+      return "Bluetooth is starting. The box switches its radio on a few seconds after it is "
         + "plugged in.";
     }
     if (radio.bluetooth === "not-started") {
-      return "Bluetooth: the box's radio did not start this time. Its other outputs still "
+      return "The box's radio did not start this time. Its other outputs still "
         + "fire. Unplug the box and plug it in again, on another USB port if it keeps "
         + "happening.";
     }
     if (radio.bluetooth === "silent") {
-      return "Bluetooth: not advertising. Unplug the box and plug it in again.";
+      return "Not advertising. Unplug the box and plug it in again.";
     }
     if (radio.paired) {
-      return "Bluetooth: waiting for its paired phone, listed as " + listed + ".";
+      return "Waiting for its paired phone, listed as " + listed + ".";
     }
-    return "Bluetooth: ready to pair, listed as " + listed + ".";
+    return "Ready to pair, listed as " + listed + ".";
   }
+  var PHONE_STATES = { "encrypted": "ok", "not-started": "warn", "silent": "warn" };
   function showRadio(box) {
-    document.getElementById("radio-part").hidden = isUsbCamera(box);
+    var hasRadio = box.state === "found"
+      && (Boolean(box.radio) || (box.outputs || []).indexOf("bluetooth") >= 0);
+    document.getElementById("radio-part").hidden = !hasRadio;
     var radio = box.state === "found" ? box.radio : null;
     setText("box-radio", box.state === "found" ? radioText(radio) : "");
+    showLabel("phone-label", (radio && PHONE_STATES[radio.bluetooth]) || "idle");
     var canForget = Boolean(radio) && (radio.paired || radio.bluetooth === "encrypted");
     document.getElementById("forget-phones").disabled = !canForget;
   }

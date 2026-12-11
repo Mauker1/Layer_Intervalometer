@@ -24,14 +24,20 @@ unplugging either leaves the other. Each shot goes to both at once, on two threa
 number, so neither waits for the other (the companion can take 9 s for a camera through CHDK);
 the two answers become one report, each output with its own result (`box_reports.py`). The
 companion is fired unless `usb` is switched off on the outputs card (`output_choice.py`).
-Rechecks, the radio and the faults are the box's alone. What the page shows as "the box" is the
-box when one is found, else the companion; the companion is also reported on its own, as
-`usb_camera`. (0.2.1 to 0.3.4: a box plugged in took the companion's place.)
+Rechecks and the radio are the box's alone; since 0.6.0 each has faults of its own. What the
+page shows as "the box" is the box when one is found, else the companion; the companion is also
+reported on its own, as `usb_camera`. (0.2.1 to 0.3.4: a box plugged in took the companion's
+place.)
 
 Since 0.5.0 a found companion is also asked `camera` every few seconds, and its answer, whether a
 camera is open and which, goes into the companion's report as `camera` (`companion_camera.py`).
 The page's "Show the whole picture" asks it `picture` (`latest_picture.py`); the pictures it
 keeps are read by the server, not here.
+
+Since 0.6.0 a found companion is asked `faults` every half minute too, and `fault-trace` when its
+count goes up, as a box is (companion 0.4.0, `box_faults.py`). Its faults go into the same
+history as the box's, marked by its board, `usb-camera`, and into its report as `faults`; the
+page's "Ask now" asks both. An older companion answers `unknown`, and nothing is shown for it.
 
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
@@ -148,7 +154,9 @@ class BoxWatch:
         self.last_companion_recheck = 0.0
         self.radio = RadioWatch()
         self.camera_on_usb = CameraOnUsbWatch()
-        self.faults = FaultsWatch(fault_history or FaultHistory(None))
+        history = fault_history or FaultHistory(None)
+        self.faults = FaultsWatch(history)
+        self.companion_faults = FaultsWatch(history)
         self.box: dict[str, Any] = {"state": NO_BOX}
         self.usb_camera: dict[str, Any] | None = None
         self.devices: list[SerialDevice] = []
@@ -164,7 +172,9 @@ class BoxWatch:
             faults = self.faults.report()
             if faults is not None:
                 box["faults"] = faults
-            usb_camera = with_camera(self.usb_camera, self.camera_on_usb.report())
+            usb_camera = with_camera(
+                self.usb_camera, self.camera_on_usb.report(), self.companion_faults.report()
+            )
             return {
                 "box": shown_device(box, usb_camera),
                 "usb_camera": usb_camera,
@@ -272,12 +282,24 @@ class BoxWatch:
             return self.radio.forget_phones(self.line)
 
     def ask_faults_now(self) -> dict[str, Any]:
-        """The page's "Ask the box now": its faults at once, and the history with them."""
+        """The page's "Ask now": the box's and the companion's faults at once, with the history."""
         with self.line_lock:
-            if self.line is None:
-                return {"outcome": NO_BOX, **self.faults.history.report()}
-            self.faults.look_now(self.line, self.found_box())
-        return {"outcome": ASKED, "box_faults": self.faults.report(), **self.fault_history()}
+            box_asked = self.line is not None
+            if self.line is not None:
+                self.faults.look_now(self.line, self.found_box())
+        with self.companion_lock:
+            companion_asked = self.companion_line is not None
+            if self.companion_line is not None:
+                self.companion_faults.look_now(self.companion_line, self.found_camera())
+        if not (box_asked or companion_asked):
+            return {"outcome": NO_BOX, **self.fault_history()}
+        # Only what was asked is in the answer; None in it is one that does not tell its faults.
+        answers = {
+            "box_faults": (box_asked, self.faults.report),
+            "usb_camera_faults": (companion_asked, self.companion_faults.report),
+        }
+        told = {key: report() for key, (asked, report) in answers.items() if asked}
+        return {"outcome": ASKED, **told, **self.fault_history()}
 
     def fault_history(self) -> dict[str, Any]:
         return self.faults.history.report()
@@ -326,9 +348,10 @@ class BoxWatch:
         search = try_line(self.companion_socket, SocketLine)
         self.companion_line = search.line
         self.last_companion_recheck = time.monotonic()
+        self.report_usb_camera(search.report)
         if search.line is not None:
             self.camera_on_usb.look_if_due(search.line)
-        self.report_usb_camera(search.report)
+            self.companion_faults.look_if_due(search.line, self.found_camera())
 
     def check_companion(self) -> None:
         line = self.companion_line
@@ -338,6 +361,7 @@ class BoxWatch:
             return
         if time.monotonic() - self.last_companion_recheck < RECHECK_INTERVAL_S:
             self.camera_on_usb.look_if_due(line)
+            self.companion_faults.look_if_due(line, self.found_camera())
             return
         self.last_companion_recheck = time.monotonic()
         greeting = greet_safely(line)
@@ -355,6 +379,7 @@ class BoxWatch:
             self.companion_line.close()
             self.companion_line = None
         self.camera_on_usb.clear()
+        self.companion_faults.clear()
         _log.info("USB camera companion dropped: %s", report or "its socket is gone")
         self.report_usb_camera(report)
 
@@ -388,14 +413,16 @@ class BoxWatch:
 
 
 def with_camera(
-    usb_camera: dict[str, Any] | None, camera: dict[str, Any] | None
+    usb_camera: dict[str, Any] | None,
+    camera: dict[str, Any] | None,
+    faults: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """The companion's report, with its camera when it said what it has open."""
+    """The companion's report, with its camera when it said what it has open, and its faults
+    when it told them."""
     if usb_camera is None:
         return None
-    if camera is None:
-        return dict(usb_camera)
-    return {**usb_camera, "camera": camera}
+    told = {"camera": camera, "faults": faults}
+    return {**usb_camera, **{key: value for key, value in told.items() if value is not None}}
 
 
 def shown_device(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:

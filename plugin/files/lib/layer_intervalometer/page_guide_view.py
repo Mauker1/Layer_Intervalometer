@@ -5,8 +5,13 @@
 "No" to "did your camera take it?", and a missed shot's warning (`page_next_step_view.py`).
 
 Every section is about one way of firing, or one moment, never one camera: the page cannot know
-which camera, or how many, are on the other end. What is said about a camera model is marked as
-measured on that model. Markup only; `page_guide_links.py` opens a section when a link asks.
+which camera, or how many, are on the other end. Markup only; `page_guide_links.py` opens a
+section when a link asks.
+
+Since 0.6.0 (his call, 2026-12-11) the page's guides say what to do, and leave which camera or
+servo it was measured on to `TESTED_HARDWARE.md` and the full guide, which each section links to.
+An aside that helps is a sentence of its own rather than a parenthesis inside another, so a step
+reads straight through.
 
 Since 0.4.2 (his calls, 2026-12-09) every way of firing has the same four parts, in the order
 someone does them: what you need, set it up, check it, and if it does not fire, each problem led
@@ -69,8 +74,8 @@ class FiringGuide:
 FIRST_SETUP = (
     """  <details id="guide-first-setup" class="guide-section"><summary>First setup</summary>
     <ol class="steps">
-      <li>Plug in what fires the camera: a box on the printer's USB (on its own, or through a
-        powered hub), a camera on the printer's USB with the USB camera companion, or both. The
+      <li>Plug in what fires the camera: a box on the printer's USB, directly or through a
+        powered hub, a camera on the printer's USB with the USB camera companion, or both. The
         box card says what it found within a few seconds.</li>
       <li>Connect each camera the way that suits it: the shutter cable, infrared, a servo on its
         own button, a phone over Bluetooth, or USB. Each has its guide below. Untick under "What
@@ -94,13 +99,13 @@ SHUTTER_CABLE = FiringGuide(
     "A box, and a shutter release cable with your camera's plug on one end and a 2.5 mm stereo"
     " plug on the other.",
     [
-        "Plug the cable into the box's socket (tip is the shutter, ring is focus) and into the"
-        " camera, both pushed fully home. Some cameras have a 2.5 mm port and take a plain stereo"
-        " cable; others need their maker's own plug.",
+        "Plug the cable into the box's socket and into the camera, both pushed fully home. Some"
+        " cameras have a 2.5 mm port and take a plain stereo cable; others need their maker's own"
+        " plug.",
         'Keep "Shutter cable" ticked under "What fires on each shot".',
     ],
     'Press Test shot. "Shutter cable: sent" means the box closed the circuit: focus first, for'
-    " 0.2 s, then the shutter. Focus also wakes a sleeping camera (measured on a Nikon D7000).",
+    " 0.2 s, then the shutter. Focus also wakes a sleeping camera.",
     [
         "<q>sent</q>, but no picture: a plug not fully home, or the camera off or in a menu. On"
         " autofocus a camera may wait for focus before it fires: try manual focus.",
@@ -116,17 +121,16 @@ INFRARED = FiringGuide(
     [
         "Put the camera on its remote release mode, and set the time it stays there to its"
         " longest: it leaves remote mode when no shot comes for a while.",
-        "Aim the box's light at the camera's receiver, within about 4 m (a Nikon D7000 fired up to"
-        " 3.8 m, front or rear receiver).",
+        "Aim the box's light at the camera's front or rear receiver, within about 4 m.",
         'Keep "Infrared light" ticked, and under "Infrared firing order" tick your camera\'s'
         " code. Ticked codes are sent in that order.",
     ],
     'Press Test shot. "infrared (nikon): sent" means the code was sent; only the camera shows'
     " whether it saw it.",
     [
-        "<q>sent</q>, but no picture: the camera left remote mode (each shot starts its wait"
-        " again; a cable plugged in as well brings remote mode back), or the light does not reach"
-        " the receiver.",
+        "<q>sent</q>, but no picture: the camera left remote mode, or the light does not reach the"
+        " receiver. Each shot starts the camera's wait again, and a cable plugged in as well"
+        " brings remote mode back.",
         "Only Nikon's code has been tried on a camera. Canon's, Pentax's and Sony's are sent the"
         " same way but not yet tried on one, and many Canon bodies have no receiver: if yours does"
         " not fire, tell us which camera it is.",
@@ -139,11 +143,11 @@ INFRARED = FiringGuide(
 SERVO = FiringGuide(
     "servo",
     "Servo",
-    "A box with the servo header, a small hobby servo (an MG90S was tried) on a mount by the"
-    " camera's shutter button, and a powered USB hub: the servo runs from the printer's USB, and on"
-    " a U1 with no powered hub it made the box restart on a shot.",
+    "A box with the servo header, a small hobby servo on a mount by the camera's shutter button,"
+    " and a powered USB hub. The servo runs from the printer's USB, and on a U1 with no powered"
+    " hub it made the box restart on a shot.",
     [
-        "Plug the servo into the box's servo header (signal, 5 V, ground).",
+        "Plug the servo into the box's servo header: signal, 5 V, ground.",
         "Mount it so its arm rests just off the shutter button.",
         'Tick "Servo" under "What fires on each shot": it stays off until ticked, as the box'
         " cannot tell whether a servo is plugged in.",
@@ -162,10 +166,10 @@ SERVO = FiringGuide(
 PHONE = FiringGuide(
     "phone",
     "Phone over Bluetooth",
-    "A box with Bluetooth, and a phone with its camera app (Android or iPhone).",
+    "A box with Bluetooth, and an Android phone or an iPhone with its camera app.",
     [
         'Pair once: in the phone\'s Bluetooth settings, choose "Layer shutter" and the box\'s own'
-        " letters (the box card shows the name). It reconnects by itself after that.",
+        " letters, the name the box card shows. It reconnects by itself after that.",
         "One phone at a time. Keep its camera app open and in front: the box presses volume up,"
         " which most camera apps take as the shutter.",
         'Keep "Phone over Bluetooth" ticked. If you do not use a phone, untick it: each print'
@@ -188,11 +192,11 @@ PHONE = FiringGuide(
 CAMERA_ON_USB = FiringGuide(
     "usb",
     "Camera on USB",
-    "No box: the USB camera companion, layer-intervalometer-usb (from the Bespok3d store, or the"
-    " standalone install on a U1), and a camera that can be fired over USB.",
+    "No box: the USB camera companion, layer-intervalometer-usb, from the Bespok3d store or the"
+    " standalone install on a U1, and a camera that can be fired over USB.",
     [
-        "Install the companion, plug the camera into the printer's USB, and switch it on (in its"
-        " PTP or PC mode, if it asks).",
+        "Install the companion, plug the camera into the printer's USB, and switch it on. If it"
+        " asks which USB mode, choose PTP or PC.",
         "Set the lens to manual focus, and the camera's auto power off to its longest. The card"
         " must be in, have room, and not be locked: the pictures stay on it.",
         'Keep "Camera on USB" ticked under "What fires on each shot". With a box as well, both'
@@ -204,8 +208,8 @@ CAMERA_ON_USB = FiringGuide(
     [
         "<q>no camera is connected to the printer by USB</q>: the camera is off, asleep, or not in"
         " PTP mode, or its cable is out.",
-        "<q>this camera does not take a picture when asked over USB (gphoto2-6)</q>: use a box,"
-        " or, on many Canon compacts, CHDK (start the camera from its CHDK card).",
+        "<q>this camera does not take a picture when asked over USB (gphoto2-6)</q>: use a box."
+        " Many Canon compacts take it through CHDK: start the camera from its CHDK card.",
         "<q>the camera had not confirmed the shot</q>: check its card before trying again. A"
         " camera through CHDK takes about 6 s a shot: set the park wait to match.",
     ],
@@ -226,8 +230,8 @@ PARKED_PICTURES = (
         LAYER={total_layer_count}</code> at the very top of "Machine end G-code".</li>
       <li>Keep the print sequence "by layer", and slice again.</li>
       <li>On the plan card, switch on "Move the head out of the way for each picture". The spot
-        is the back of the bed unless you type one (on a U1, X 135.5 and Y 267 keeps clear of the
-        tool docks); the lift is 2 mm and the wait 1.5 s. Changing them needs no reslice.</li>
+        is the back of the bed unless you type one; on a U1, X 135.5 and Y 267 keeps clear of the
+        tool docks. The lift is 2 mm and the wait 1.5 s. Changing them needs no reslice.</li>
     </ol>
     <h3>Check it</h3>
     <p>On the first due layer the head lifts, goes to the spot, waits, and comes back. Each park

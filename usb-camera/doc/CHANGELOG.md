@@ -5,6 +5,21 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.4.0
+
+**Its faults, on Layer Intervalometer's page.** The companion now counts the faults it got past
+since it started, and answers `faults` and `fault-trace` as a box does, so Layer Intervalometer
+0.6.0 keeps them in the same history as the box's and shows both on its Faults card. A fault is
+one of two things: the camera process ending without being asked to, which is how a crash inside
+the camera library shows (with its exit code and the signal that ended it), or an error the
+companion caught and went on after (with its traceback). A shot the camera refused is not a
+fault: it is that shot's miss, as before.
+
+**An error between shots no longer stops the camera for good.** One raised while looking for the
+camera, reading its events after a shot or keeping a thumbnail ended the thread that owns the
+camera, and every shot after it went unanswered until the companion was restarted. Now it is
+counted as a fault and the next round goes on.
+
 ## 0.3.0
 
 **Layer Intervalometer's page can now say whether a camera is plugged in.** Before, nothing could

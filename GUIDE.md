@@ -343,11 +343,13 @@ board.
 
 - Install **layer-intervalometer-usb** and plug the camera into the printer by its own USB cable.
   The box card then shows the board `usb-camera` and the output `usb`.
-- **The latest picture** (since plugin 0.5.0 with companion 0.3.0): a "Latest picture" card shows
-  the camera's small copy of every picture as it is taken, during a print too, enough to see the
-  head was out of the way. Between prints, **Show the whole picture** reads the latest shot's
-  whole JPEG off the card, for framing the bed. Save JPEG, or RAW and JPEG: a RAW alone has no
-  picture to show. A box cannot send pictures back, so only a camera on USB gets the card.
+- **The latest picture** (since plugin 0.5.0 with companion 0.3.0): the print card shows the
+  camera's small copy of every picture as it is taken, during a print too, enough to see the head
+  was out of the way. Between prints, **Show the whole picture** reads the latest shot's whole
+  JPEG off the card, for framing the bed, and opens it in a card of its own under the first two;
+  **Close** puts it away. Save JPEG, or RAW and JPEG: a RAW alone has no picture to show. A box
+  cannot send pictures back, so only a camera on USB gets it. (Until plugin 0.6.0 both were on a
+  "Latest picture" card of their own.)
 - **The box card names the camera** once the companion has it open, and says "none found" while
   it has none (since plugin 0.5.0 with companion 0.3.0; before, only a test shot could tell). A
   camera switched off or asleep leaves USB, so it reads as none within a few seconds: give it a
@@ -416,10 +418,12 @@ while another fired ("Missed by one output"): a shot counts as sent when any out
 second camera that keeps missing shows there. Since 0.4.2 the print card at the top shows the
 same counts per output for the print being followed, so you need not scroll to see them.
 
-**Box faults**: a box keeps firing through a fault rather than stopping. With box firmware 0.6.1
-or later, the box card says how many faults it got past since it started, and the **Box faults**
-card lists each one with its traceback, kept on the printer. If you report a problem, that card
-is what to copy into the report.
+**Faults**: a box keeps firing through a fault rather than stopping, and so does the USB camera
+companion. With box firmware 0.6.1 or later, and companion 0.4.0 or later, the box card says on
+each one's row how many faults it got past since it started, and the **Faults** card lists each
+one with its traceback, marked Box or USB camera, kept on the printer. If you report a problem,
+that card is what to copy into the report. (Until plugin 0.6.0 it was the "Box faults" card, for
+the box alone.)
 
 ## 9. Move the head out of the way (parked pictures)
 

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The "Latest picture" card (since 0.5.0): what a camera on USB last took, shown on the page.
+"""What a camera on USB last took, on the page (since 0.5.0).
 
 Shown only while the USB camera companion is found: a box has no way to send a picture back.
 The thumbnail of every new picture appears by itself, during a print too, small but enough to
@@ -9,28 +9,43 @@ JPEG, for framing the bed before a print, and is refused during one (`server.py`
 is read again only when the shot it came from changes, so the page does not pull the same file
 every few seconds (`latest_picture.py`; his call, 2026-12-10, the tester's ask of 2026-12-08).
 
+Since 0.6.0 (his calls, 2026-12-11) the small picture is a row of the print card, under its
+counts, rather than a card of its own: the two go together. The whole picture opens in a card of
+its own across the page, under the print and box cards, when "Show the whole picture" has read
+it, and its Close button hides it again until the next one is asked for. A whole picture kept
+from before the page was opened is not shown until asked for.
+
 Function declarations only, placed inside the page script's own scope; `startPicture` is called
 once when the script starts, and `showLatestPicture` with every `/status` read.
 """
 
 from __future__ import annotations
 
-PICTURE_CARD = """<section id="picture-card" class="card picture" hidden>
-  <h2>Latest picture</h2>
-  <p id="thumbnail-caption" class="hint">No picture yet: take a test shot.</p>
-  <img id="latest-thumbnail" class="thumbnail" alt="The latest picture, small" hidden>
-  <div class="buttons"><button id="fetch-picture" class="btn" type="button">Show the whole
-    picture</button><span id="fetch-picture-result" class="hint" aria-live="polite"></span></div>
-  <p class="hint">The small picture comes by itself after each shot. The whole picture is read
-    off the camera's card when you ask, between prints only: it takes the camera a few seconds.
-    A camera saving RAW alone has no JPEG to show.</p>
-  <a id="whole-picture-link" href="./latest-picture/picture.jpg" target="_blank" rel="noopener"
-    hidden><img id="whole-picture" class="whole-picture" alt="The latest picture, whole"></a>
+PICTURE_ROW = """  <div id="picture-row" class="picture-row" hidden>
+    <img id="latest-thumbnail" class="thumbnail" alt="The latest picture, small" hidden>
+    <div class="picture-side">
+      <p id="thumbnail-caption" class="hint">No picture yet: take a test shot.</p>
+      <div class="buttons"><button id="fetch-picture" class="btn" type="button">Show the whole
+        picture</button><span id="fetch-picture-result" class="hint"
+        aria-live="polite"></span></div>
+      <p class="hint">The small picture comes by itself after each shot. The whole picture is
+        read off the camera's card when you ask, between prints only, and takes a few seconds. A
+        camera saving RAW alone has no JPEG to show.</p>
+    </div>
+  </div>
+"""
+
+WHOLE_PICTURE_CARD = """<section id="whole-picture-card" class="card whole" hidden>
+  <div class="card-head"><h2>Whole picture</h2><button id="close-picture" class="btn"
+    type="button">Close</button></div>
   <p id="picture-caption" class="hint"></p>
+  <a id="whole-picture-link" href="./latest-picture/picture.jpg" target="_blank" rel="noopener"><img
+    id="whole-picture" class="whole-picture" alt="The latest picture, whole"></a>
 </section>
 """
 
 PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null };
+  var wholePictureWanted = false;
   var pictureResultText = {
     "saved": "",
     "printing": "Not during a print: the camera is busy taking its pictures.",
@@ -57,18 +72,20 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
   }
   function showLatestPicture(status) {
     var companion = status.usb_camera;
-    var card = document.getElementById("picture-card");
-    card.hidden = !(companion && companion.state === "found");
-    if (card.hidden) { return; }
+    var row = document.getElementById("picture-row");
+    var wholeCard = document.getElementById("whole-picture-card");
+    row.hidden = !(companion && companion.state === "found");
+    if (row.hidden) { wholeCard.hidden = true; return; }
     var kept = status.latest_picture || {};
     showKeptPicture("thumbnail", "latest-thumbnail", kept.thumbnail);
-    showKeptPicture("picture", "whole-picture", kept.picture);
-    document.getElementById("whole-picture-link").hidden = !kept.picture;
     setText("thumbnail-caption", kept.thumbnail
       ? pictureCaption(kept.thumbnail, "Small, from the camera")
       : "No picture yet: take a test shot.");
-    setText("picture-caption", pictureCaption(kept.picture, "Whole picture"));
     document.getElementById("fetch-picture").disabled = isUnderway(status.print);
+    wholeCard.hidden = !(wholePictureWanted && kept.picture);
+    if (wholeCard.hidden) { return; }
+    showKeptPicture("picture", "whole-picture", kept.picture);
+    setText("picture-caption", pictureCaption(kept.picture, "Off the camera's card"));
   }
   function fetchedText(answer) {
     if (answer.outcome in pictureResultText) { return pictureResultText[answer.outcome]; }
@@ -88,12 +105,18 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
       .then(jsonOf)
       .then(function (answer) {
         setText("fetch-picture-result", fetchedText(answer));
+        wholePictureWanted = answer.outcome === "saved" || wholePictureWanted;
         refresh();
       })
       .catch(function (problem) { setText("fetch-picture-result", problem.message); })
       .finally(function () { button.disabled = false; });
   }
+  function closeWholePicture() {
+    wholePictureWanted = false;
+    document.getElementById("whole-picture-card").hidden = true;
+  }
   function startPicture() {
     document.getElementById("fetch-picture").addEventListener("click", fetchPicture);
+    document.getElementById("close-picture").addEventListener("click", closeWholePicture);
   }
 """

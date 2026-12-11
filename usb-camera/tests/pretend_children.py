@@ -15,6 +15,7 @@ from multiprocessing.connection import Connection
 from multiprocessing.sharedctypes import SynchronizedString
 
 from layer_intervalometer_usb.camera_process import write_seen
+from layer_intervalometer_usb.fault_log import Fault
 
 
 def answer_ok(connection: Connection, seen: SynchronizedString) -> None:
@@ -39,6 +40,22 @@ def crash_on_shot_one(connection: Connection, seen: SynchronizedString) -> None:
         return "ok"
 
     serve(connection, fire)
+
+
+def a_fault_before_each_answer(connection: Connection, seen: SynchronizedString) -> None:
+    """Sends a fault up the pipe, then the answer, as the camera worker does after an error."""
+
+    def fire(shot_number: int) -> str:
+        connection.send(Fault(f"firing shot {shot_number}", "RuntimeError", "Traceback ..."))
+        return "error-RuntimeError"
+
+    serve(connection, fire)
+
+
+def a_fault_between_shots(connection: Connection, seen: SynchronizedString) -> None:
+    """Sends a fault up the pipe with no request waiting, then answers shots as usual."""
+    connection.send(Fault("looking after the camera between shots", "RuntimeError", None))
+    serve(connection, lambda shot_number: "ok")
 
 
 def answer_late(connection: Connection, seen: SynchronizedString) -> None:

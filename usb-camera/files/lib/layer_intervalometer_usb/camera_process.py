@@ -20,6 +20,12 @@ memory it shares with the companion (`CameraSeen`), whenever the camera changes.
 reads it to answer `camera` at once, even while a shot holds the pipe; with no child running it
 reads as no camera. A request on the pipe is `(number, kind, argument)`: `fire` with the shot
 number, or `picture` (the latest shot's whole JPEG for the page, `latest_picture.py`).
+
+Since 0.4.0 the companion keeps a fault log (`fault_log.py`). The child ending without being
+asked is a fault, with its exit code and the signal that ended it. An error the child's camera
+worker caught is sent up the pipe as a `Fault` record, between the answers, whenever it happens;
+the companion notes it when it reads the pipe for an answer, and every second besides, so a fault
+between shots is counted within a second. Sends from the child's two threads share a lock.
 """
 
 from __future__ import annotations
@@ -43,6 +49,7 @@ from layer_intervalometer_usb.camera_worker import (
     SLOW,
     CameraWorker,
 )
+from layer_intervalometer_usb.fault_log import Fault, FaultLog
 from layer_intervalometer_usb.gphoto_camera import open_first_usb_camera
 from layer_intervalometer_usb.latest_picture import PictureShelf
 from layer_intervalometer_usb.service_log import start_logging
@@ -77,6 +84,12 @@ def read_seen(seen: SynchronizedString) -> str | None:
     return model or None
 
 
+def send_up(connection: Connection, send_lock: threading.Lock, message: object) -> None:
+    """One message to the companion: an answer or a fault. The child's threads take turns."""
+    with send_lock:
+        connection.send(message)
+
+
 def serve_camera(
     connection: Connection, seen: SynchronizedString, *, profile: str | None = None
 ) -> None:
@@ -85,7 +98,10 @@ def serve_camera(
     if profile is not None:
         os.environ["XDG_CONFIG_HOME"] = profile
     start_logging()
-    worker = CameraWorker(open_first_usb_camera, partial(write_seen, seen), PictureShelf())
+    reply = partial(send_up, connection, threading.Lock())
+    worker = CameraWorker(
+        open_first_usb_camera, partial(write_seen, seen), PictureShelf(), report_fault=reply
+    )
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)
     camera_thread.start()
     while True:
@@ -94,9 +110,20 @@ def serve_camera(
         except EOFError:
             break
         result = worker.fetch_picture() if kind == PICTURE else worker.fire(argument)
-        connection.send((request_number, result))
+        reply((request_number, result))
     worker.stop()
     camera_thread.join(timeout=STOP_WAIT_S)
+
+
+def how_it_ended(exit_code: int | None) -> str:
+    """The child's end in words: its exit code, and the signal's name when a signal ended it."""
+    if exit_code is None or exit_code >= 0:
+        return f"exit code {exit_code}"
+    try:
+        signal_name = signal.Signals(-exit_code).name
+    except ValueError:
+        return f"exit code {exit_code}"
+    return f"exit code {exit_code}, {signal_name}"
 
 
 class CameraProcess:
@@ -107,8 +134,10 @@ class CameraProcess:
         child_target: ChildTarget = serve_camera,
         reply_timeout_s: float = FIRE_ANSWER_DEADLINE_S + REPLY_MARGIN_S,
         restart_gap_s: float = RESTART_GAP_S,
+        faults: FaultLog | None = None,
     ) -> None:
         self.child_target = child_target
+        self.faults = faults or FaultLog()
         self.reply_timeout_s = reply_timeout_s
         self.restart_gap_s = restart_gap_s
         self.context = multiprocessing.get_context("spawn")
@@ -147,10 +176,14 @@ class CameraProcess:
             try:
                 if not connection.poll(remaining_s):
                     break
-                answered_number, result = connection.recv()
+                message = connection.recv()
             except (EOFError, OSError):
                 self.note_ended()
                 return CRASHED
+            if isinstance(message, Fault):
+                self.faults.note(message)
+                continue
+            answered_number, result = message
             if answered_number == request_number:
                 return str(result)
         if not self.child_alive():
@@ -196,6 +229,7 @@ class CameraProcess:
         child.join(timeout=STOP_WAIT_S)
         write_seen(self.seen, None)
         _log.info("camera process ended (exit code %s)", child.exitcode)
+        self.faults.note(Fault(f"the camera process ended, {how_it_ended(child.exitcode)}"))
         if connection is not None:
             connection.close()
         self.child, self.connection = None, None
@@ -205,7 +239,19 @@ class CameraProcess:
         while not self.stopping.is_set():
             with self.lock:
                 self.running_connection()
+                self.read_faults()
             self.stopping.wait(WATCH_INTERVAL_S)
+
+    def read_faults(self) -> None:
+        """Note the faults the child sent while no request waited; an answer too late is dropped."""
+        connection = self.connection
+        try:
+            while connection is not None and connection.poll(0):
+                message = connection.recv()
+                if isinstance(message, Fault):
+                    self.faults.note(message)
+        except (EOFError, OSError):
+            self.note_ended()
 
     def stop(self) -> None:
         """Close the pipe, which ends the child; end it outright if it does not go."""

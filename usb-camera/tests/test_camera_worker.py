@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Iterator
 
 import pytest
 from layer_intervalometer_usb.camera import Camera, CameraError
 from layer_intervalometer_usb.camera_worker import LOOK_INTERVAL_S, CameraWorker
+from layer_intervalometer_usb.fault_log import Fault
 from pretend_camera import PretendCamera
 
 
@@ -227,3 +229,68 @@ def test_the_camera_is_not_checked_in_the_window_after_a_shot() -> None:
     worker.last_look = -LOOK_INTERVAL_S
     worker.look_if_due()
     assert worker.camera is camera
+
+
+class BrokenLook(PretendCamera):
+    """A camera whose check between shots raises an error nobody expected, once."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.looks = 0
+
+    def still_there(self) -> bool:
+        self.looks += 1
+        if self.looks == 1:
+            raise RuntimeError("an error nobody expected")
+        return True
+
+
+def test_an_error_between_shots_is_reported_and_the_next_shot_still_fires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("layer_intervalometer_usb.camera_worker.LOOK_INTERVAL_S", 0.0)
+    broken = BrokenLook()
+    reported: list[Fault] = []
+    camera_worker = CameraWorker(lambda: broken, report_fault=reported.append)
+    thread = running(camera_worker)
+    try:
+        deadline = time.monotonic() + 2.0
+        while not reported and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert [fault.place for fault in reported] == ["looking after the camera between shots"]
+        assert reported[0].name == "RuntimeError"
+        assert reported[0].trace is not None and "an error nobody expected" in reported[0].trace
+        assert thread.is_alive()
+        assert camera_worker.fire(1, deadline_s=1.0) == "ok"
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def test_an_error_while_firing_is_that_shots_answer_and_a_fault() -> None:
+    class BrokenTrigger(PretendCamera):
+        def trigger(self) -> str | None:
+            raise RuntimeError("an error nobody expected")
+
+    reported: list[Fault] = []
+    camera_worker = CameraWorker(BrokenTrigger, report_fault=reported.append)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(4, deadline_s=1.0) == "error-RuntimeError"
+        assert [fault.place for fault in reported] == ["firing shot 4"]
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def test_a_refused_shot_is_its_miss_and_not_a_fault() -> None:
+    failing = PretendCamera(trigger_fails_with="gphoto2-7")
+    reported: list[Fault] = []
+    camera_worker = CameraWorker(lambda: failing, report_fault=reported.append)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(3, deadline_s=1.0) == "error-gphoto2-7"
+        assert reported == []
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)

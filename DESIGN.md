@@ -306,6 +306,22 @@ the No answer and the missed shots; "Go through setup again" clears the Yes. His
 "what do you fire" setting for now (the question alone), Take pictures off is not a step (the
 header says it), the timelapse preview card later, a live preview card later as a full-width row
 between the print and box row and the plan row.
+**0.6.0 (written 2026-12-11, his calls that morning; not yet on a printer):** a tidy-up of the
+page. The small picture from a camera on USB is a row of the print card, under its counts, and
+the "Latest picture" card is gone; "Show the whole picture" opens a **Whole picture** card across
+the page, under the print and box row (the place kept for a live preview), with a Close button.
+The box card is a **row per device**: the box, the camera on USB while the companion is
+installed, and the phone while the box has a radio. Each row has the device's name on a label
+whose dot gives its state, then the state in words, at most a hint, and its faults. The board,
+firmware and port are folded under "Details". Two references shaped it: Carbon's status
+indicators (the label's words matter most, and colour is never alone) and SaaSFrame's note that
+"connected" and "last failed" are two facts, not one green dot, so the faults keep a line of
+their own. The **"Box faults" card became "Faults"**, one list for the box and the companion
+(companion 0.4.0), each fault marked with where it came from, and "Ask now" asks both; with no
+companion installed it says what it takes and links to the Camera on USB guide. The guides lost
+their "measured on" asides, which `TESTED_HARDWARE.md` holds, and their mid-sentence
+parentheses; the help card's paragraph became a list of points. Checked in Chrome against the
+real page with a stand-in status, wide and at 390 px: no script errors.
 
 | Path | Method | What it does | Guarded |
 | --- | --- | --- | --- |
@@ -454,7 +470,12 @@ camera, and the plugin's box watch found it and was answered `fired <n> usb=no-c
   Since companion 0.3.0 it also answers `camera` (section 5): whether a camera is open and which,
   checked every 5 s between shots, so the box card can name the camera, or say none is found,
   without a shot (plugin 0.5.0; his call, 2026-12-10). And `picture`: the latest shot's whole
-  JPEG for the page, beside the thumbnail it keeps of every new picture (section 5).
+  JPEG for the page, beside the thumbnail it keeps of every new picture (section 5). Since
+  companion 0.4.0 it answers `faults` and `fault-trace` too, as box firmware 0.6.1 does, with the
+  faults it got past (section 5): its camera process ending on its own, and any error it caught
+  and went on after. A shot the camera refused is not a fault but that shot's miss. An error
+  between shots used to end the thread that owns the camera, and every shot after went
+  unanswered until a restart; since 0.4.0 it is counted and the next round goes on.
 - **The plugin tries the socket after the serial candidates** (`box_finder.py`): a box plugged in
   wins. Only one box at a time is fired, as before; firing a box and a USB camera together is
   for later. Until plugin 0.2.1 that held only for a box already there when the search ran: a
@@ -1243,10 +1264,10 @@ box answers every line with exactly one line. Baud rate is irrelevant on USB.
 | `fire <number> <output>,<output>,...` | the same, for the outputs named, in their order | **Since box firmware 0.5.0** (his call, 2026-12-02). Fire exactly these, in this order; an output the board lacks answers `not-on-this-board`, a name given twice fires once. Two infrared releases in one shot are 100 ms apart (a proposal). A list that is not well formed (a name not starting with a lower-case letter, an empty name) makes the line no `fire`: answered `unknown`, nothing fired |
 | `status` | `status bluetooth=<silent, advertising, connected, encrypted, starting or not-started> paired=<yes or no> name=<the name a phone lists>` | For the page, asked every 5 s while a box is found. The name goes last, as the rest of the line, because it has a space. **Built in box firmware 0.4.0** (the planned button count was dropped). `not-started` **since 0.5.1**: the radio would not start and the box goes on without it, its phone output answering `radio-not-started`. `starting` **since 0.5.2**: the radio is tried a few seconds after the start, the phone output answering `radio-starting` meanwhile |
 | `forget` | the same as `status`, after the forgetting | Drop every paired phone and the one connected now. **Built in box firmware 0.4.0**, for the page's "Forget paired phones" |
-| `faults` | `faults count=<n>`, then when there was one `name=<exception name>` (absent for a fault with no exception), `at=<ms after the box started>` and, as the rest of the line, `where=<place>` | **Since box firmware 0.6.1** (written 2026-12-05; his call of 2026-11-30). The faults the box got past since it started and the last one, kept in memory; fires nothing. Takes the place of `faults.txt`. The plugin (0.0.27, `box_faults.py`) asks every 30 s, shows it on the box card, and on each rise in the count asks `fault-trace` and keeps the fault in its history (`fault_history.py`); a box that answers `unknown` shows nothing |
+| `faults` | `faults count=<n>`, then when there was one `name=<exception name>` (absent for a fault with no exception), `at=<ms after the box started>` and, as the rest of the line, `where=<place>` | **Since box firmware 0.6.1** (written 2026-12-05; his call of 2026-11-30). The faults the box got past since it started and the last one, kept in memory; fires nothing. Takes the place of `faults.txt`. The plugin (0.0.27, `box_faults.py`) asks every 30 s, shows it on the box card, and on each rise in the count asks `fault-trace` and keeps the fault in its history (`fault_history.py`); a box that answers `unknown` shows nothing. **Since USB camera companion 0.4.0** (written 2026-12-11) the companion answers it too, `at` being ms since the companion started; a crash of its camera process has no name and its place is `the camera process ended, exit code <n>, <signal>`. Plugin 0.6.0 asks it on the same schedule into the same history |
 | `camera` | `camera present=yes model=<model>`, the model as the rest of the line, or `camera present=no` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call). Whether its camera process has a camera open, and which; fires nothing and answers at once from a block of memory the camera process writes, so a shot in progress never holds it up. The camera process checks the camera is still on its USB port every 5 s between shots (gphoto2's detection, which never talks to the camera), so one switched off, asleep or unplugged reads as none within seconds. The plugin (0.5.0, `companion_camera.py`) asks every 5 s and names the camera on the box card; a box, or an older companion, answers `unknown` and the card says only a test shot can tell |
-| `picture` | `picture saved`, or `picture <reason>`: `no-camera`, `no-picture`, `raw-only`, `busy`, `slow`, `not-kept`, `error-<reason>` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call; the tester's ask of 2026-12-08). Reads the latest shot's whole JPEG off the card into `/tmp/layer-intervalometer-usb-pictures/picture.jpg`, up to 25 s; refused while a shot runs. Each new file's thumbnail is kept there unasked, read after the shot is answered. The plugin (0.5.0) asks it only between prints, serves both pictures behind the same authentication as `/status`, and shows them on a "Latest picture" card while the companion is found. Not yet measured: how long a whole D7000 or 1000D JPEG takes over the U1's USB, and whether every camera gives a JPEG thumbnail (one that does not is skipped) |
-| `fault-trace` | `trace count=<n> <traceback>`, the traceback on one line (each backslash doubled, each line ending a backslash and an `n`), or `trace count=<n>` when the last fault has none | **Since box firmware 0.6.1** (his call, 2026-12-05: keep the traces). The last fault's traceback, at most 1200 characters (its end), kept in memory; the count says which fault it belongs to |
+| `picture` | `picture saved`, or `picture <reason>`: `no-camera`, `no-picture`, `raw-only`, `busy`, `slow`, `not-kept`, `error-<reason>` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call; the tester's ask of 2026-12-08). Reads the latest shot's whole JPEG off the card into `/tmp/layer-intervalometer-usb-pictures/picture.jpg`, up to 25 s; refused while a shot runs. Each new file's thumbnail is kept there unasked, read after the shot is answered. The plugin (0.5.0) asks it only between prints, serves both pictures behind the same authentication as `/status`, and shows them on a "Latest picture" card while the companion is found (since plugin 0.6.0: the small one in the print card, the whole one in a card of its own). **Measured on Katana, 2026-12-10 (his timing, rough):** a whole 1000D JPEG, RAW and JPEG saved, was kept in a few seconds, under 7 s; the companion's log has the JPEG on the card at 21:14:22.9 and kept at 21:14:29.2, the click falling between. A 1000D on RAW alone answers `raw-only`, and the page says so. Not yet measured: a D7000 JPEG, and whether every camera gives a JPEG thumbnail (one that does not is skipped) |
+| `fault-trace` | `trace count=<n> <traceback>`, the traceback on one line (each backslash doubled, each line ending a backslash and an `n`), or `trace count=<n>` when the last fault has none | **Since box firmware 0.6.1** (his call, 2026-12-05: keep the traces). The last fault's traceback, at most 1200 characters (its end), kept in memory; the count says which fault it belongs to. **Since USB camera companion 0.4.0** the companion answers it the same way, with up to 4000 characters of a Python traceback, its end |
 | `exit-to-prompt` | `exiting` | **Since box firmware 0.4.2.** Ends the box's program and switches Ctrl-C back on, so mpremote can take the board. Never sent by the printer; a person sends it before copying files |
 | anything else | `unknown` | |
 | any request whose answer raised on the box | `error <name of the error>` | **Since box firmware 0.4.1.** Still exactly one line back. Inside a `fired` line an output that raised is `<output>=error-<name>`, and the other outputs still fire |
@@ -1458,7 +1479,9 @@ What it does:
   traceback is kept in memory too (at most 1200 characters, its end) and answered to
   `fault-trace`. Plugin 0.0.27 shows the count on the box card, and on each rise asks for the
   trace and keeps the fault in a history of the last 20 (`box-faults.json`, read by the page's
-  "Box faults" card and `/box/faults`; `/box/faults/ask` asks at once).
+  "Box faults" card and `/box/faults`; `/box/faults/ask` asks at once). Since plugin 0.6.0 the
+  USB camera companion's faults go into the same history, the card is "Faults", and a fault is
+  kept once even when another came in between (the history compares every kept fault).
   **Plugin 0.0.16** writes to its log whatever a box said unasked before clearing the line
   (`serial_line.py`), which is where 0.4.0's last words went on 2026-11-30. It also tells a box at its prompt apart (`box-at-prompt`: a traceback or `>>>` among
   the lines that answered `hello`) and says to unplug and plug the box back in.

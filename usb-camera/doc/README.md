@@ -59,6 +59,9 @@ Intervalometer, the box is the one fired.)
 - The camera runs in a process of its own. If the camera library crashes, the page says the
   camera crashed for that shot, the process is started again within a few seconds, and the next
   shot goes through. Between shots the camera is left alone.
+- It counts the faults it got past since it started: the camera process ending on its own, and any
+  error it caught and went on after. Layer Intervalometer 0.6.0 or newer shows them on its Faults
+  card, beside the box's, each with its traceback when there is one.
 
 ## Good to know
 

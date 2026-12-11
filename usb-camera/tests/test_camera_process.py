@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 
 import pretend_children
@@ -92,3 +93,54 @@ def test_a_crashed_child_leaves_no_camera_behind() -> None:
         assert camera.camera_model() is None
     finally:
         camera.stop()
+
+
+def test_a_crash_is_counted_as_a_fault_with_its_exit_code() -> None:
+    camera = CameraProcess(
+        pretend_children.crash_on_shot_one, reply_timeout_s=FIRST_REPLY_S, restart_gap_s=0.0
+    )
+    try:
+        assert camera.fire(1) == CRASHED
+    finally:
+        camera.stop()
+    assert camera.faults.count == 1
+    assert camera.faults.last is not None
+    assert camera.faults.last.place == "the camera process ended, exit code -9, SIGKILL"
+    assert camera.faults.last.trace is None
+
+
+def test_stopping_the_companion_is_no_fault() -> None:
+    camera = CameraProcess(pretend_children.answer_ok, reply_timeout_s=FIRST_REPLY_S)
+    try:
+        assert camera.fire(1) == "ok"
+    finally:
+        camera.stop()
+    assert camera.faults.count == 0
+
+
+def test_a_fault_sent_before_an_answer_is_noted_and_the_answer_still_comes() -> None:
+    camera = CameraProcess(
+        pretend_children.a_fault_before_each_answer, reply_timeout_s=FIRST_REPLY_S
+    )
+    try:
+        assert camera.fire(2) == "error-RuntimeError"
+    finally:
+        camera.stop()
+    assert camera.faults.count == 1
+    assert camera.faults.last is not None
+    assert camera.faults.last.place == "firing shot 2"
+
+
+def test_a_fault_sent_between_shots_is_noted_by_the_watch() -> None:
+    camera = CameraProcess(pretend_children.a_fault_between_shots, reply_timeout_s=FIRST_REPLY_S)
+    watch = threading.Thread(target=camera.watch, daemon=True)
+    watch.start()
+    try:
+        deadline = time.monotonic() + FIRST_REPLY_S
+        while camera.faults.count == 0 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert camera.faults.count == 1
+        assert camera.fire(1) == "ok"
+    finally:
+        camera.stop()
+        watch.join(timeout=5)

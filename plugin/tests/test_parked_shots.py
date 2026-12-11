@@ -337,6 +337,10 @@ def test_short_layers_each_get_their_park_once_the_macro_arms_itself() -> None:
     assert box.occasions == ["layer 0 shot", "layer 2 shot", "layer 3 shot", "last shot (complete)"]
     printed = follower.snapshot()["prints"][-1]
     assert printed["missed"] == {"park-unseen": 1}
+    # Pictures were on all along: no shot was due "while pictures were off" (0.6.0; until then
+    # every due layer was counted there once the macro armed itself, 133 of the cone's 134
+    # shots on 2026-12-11).
+    assert printed["pictures_off"] == 0
     # Disarmed when the print ended, so it parks nothing in a print the service does not follow.
     assert moonraker.scripts[-1] == DISARMING
 

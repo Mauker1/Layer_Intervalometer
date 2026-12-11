@@ -27,7 +27,7 @@ from layer_intervalometer.page_box_view import BOX_CARD
 from layer_intervalometer.page_faults_view import FAULTS_CARD
 from layer_intervalometer.page_guide_view import GUIDES_CARD
 from layer_intervalometer.page_next_step_view import NEXT_CARD
-from layer_intervalometer.page_picture_view import PICTURE_CARD
+from layer_intervalometer.page_picture_view import WHOLE_PICTURE_CARD
 from layer_intervalometer.page_print_view import NOW_CARD
 from layer_intervalometer.page_prints_view import PRINTS_CARD
 from layer_intervalometer.page_script import page_script
@@ -38,14 +38,18 @@ from layer_intervalometer.page_timer_view import TIMER_CARD
 PAGE_TITLE = "Layer Intervalometer"
 
 # What this version does, in the words the page shows. Kept as a constant so the test that guards
-# the page against promising more, or less, than it does has one sentence to hold it to.
+# the page against promising more, or less, than it does has its points to hold it to. Since 0.6.0
+# a list of short points rather than one paragraph (his call, 2026-12-11).
 WHAT_IT_DOES = (
-    "With Take pictures switched on, and a box found, every print gets a picture each new "
-    "layer, every few layers, or every few seconds, as you choose, the empty bed at layer 0 "
-    "included, and one more when the print is over, however it ended. It starts switched off. "
-    "A free-running timer takes pictures printing or not, for as long as you let it. This "
-    "version reads how the print is going and sends the printer no commands; it changes "
-    "nothing on it."
+    "Every print gets a picture each new layer, every few layers, or every few seconds, as you"
+    " choose.",
+    "The empty bed at layer 0 is one of them, and one more is taken when the print is over,"
+    " however it ended.",
+    "Pictures are taken while Take pictures is switched on and a box or a camera on USB is"
+    " found. Take pictures starts switched off.",
+    "A free-running timer takes pictures whether a print runs or not, for as long as you let it.",
+    "It reads how the print is going and sends the printer no commands: it changes nothing on"
+    " it.",
 )
 
 # Nothing comes back from the camera through any output, so "sent" is all it can ever report.
@@ -57,7 +61,8 @@ SENT_MEANS = (
 
 HELP_CARD = Template("""<details class="card fold help">
   <summary><h2>Help and diagnostics</h2></summary>
-  <p>$what_it_does</p>
+  <ul class="points">
+$what_it_does  </ul>
   <p class="hint">$sent_means</p>
   <h3>Serial devices on this printer</h3>
   <ul id="serial-devices" class="rows"></ul>
@@ -102,12 +107,11 @@ $script</script>
 
 def render_status_page(version: str) -> str:
     """The page as HTML, with the version it was asked to show."""
-    help_card = HELP_CARD.substitute(
-        what_it_does=html.escape(WHAT_IT_DOES), sent_means=html.escape(SENT_MEANS)
-    )
+    points = "".join(f"    <li>{html.escape(point)}</li>\n" for point in WHAT_IT_DOES)
+    help_card = HELP_CARD.substitute(what_it_does=points, sent_means=html.escape(SENT_MEANS))
     cards = (
-        NOW_CARD + BOX_CARD + PLAN_CARD + NEXT_CARD + PRINTS_CARD + TIMER_CARD + PICTURE_CARD
-        + FAULTS_CARD + GUIDES_CARD + help_card
+        NOW_CARD + BOX_CARD + WHOLE_PICTURE_CARD + PLAN_CARD + NEXT_CARD + PRINTS_CARD
+        + TIMER_CARD + FAULTS_CARD + GUIDES_CARD + help_card
     )
     return PAGE_TEMPLATE.substitute(
         title=html.escape(PAGE_TITLE),
