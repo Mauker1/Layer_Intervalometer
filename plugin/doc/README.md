@@ -30,7 +30,7 @@ until you switch it on.
   a large Test shot button, and the timer, the recent prints, the box and the help folded below.
   It shows the box (its board, firmware, the ways it fires, and with box firmware 0.4.0 what its
   Bluetooth is doing and the name a phone lists it under), a "Next step" card while there
-  is something left to set up or to look at, guides for each way of firing and for first setup,
+  is something left to set up or to look at, guides for each way of firing and for first setup (since 0.6.2 with drawings),
   and in its help every serial device on the printer by name.
 - **Take pictures**, the switch at the top: off until you switch it on, and saved the moment you
   flip it.

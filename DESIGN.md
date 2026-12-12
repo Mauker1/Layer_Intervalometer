@@ -322,6 +322,20 @@ companion installed it says what it takes and links to the Camera on USB guide. 
 their "measured on" asides, which `TESTED_HARDWARE.md` holds, and their mid-sentence
 parentheses; the help card's paragraph became a list of points. Checked in Chrome against the
 real page with a stand-in status, wide and at 390 px: no script errors.
+**0.6.2 (written 2026-12-12, his calls that evening):** drawings in the guides. Of the three ways
+offered (no pictures on the page, small inline SVG drawings, or photos shipped with a route of
+their own) he chose the drawings: they load nothing, follow the light and dark themes through the
+page's palette (the `gd-` classes), and show hardware and the printer, which do not go out of date
+when the page changes. Screenshots of the page stay out of the page, and few and cropped in
+GUIDE.md. Seven sections carry one, between what you need and how to set it up: the shutter cable
+(tip shutter, ring focus, sleeve common), infrared (remote release mode, about 4 m), the servo
+(a single-arm horn, round at the screw and tapering to its tip, his ask; resting just off the
+button and pressing it with its turn of about 45 degrees), the phone (pressing volume up), the
+camera on USB (the hub drawn dashed and marked optional, his correction: a camera alone plugs
+straight in), parked pictures (a U1's bed to scale from above, the docks at the back, the spot the
+service picks) and layer numbers (every layer, every 3 layers, a video length; layer 0 and the end
+picture in each). Each has a title read out by screen readers and at most a caption. Drafted in
+chat and reviewed by him first; checked in Chrome, light and dark, wide and at 390 px.
 
 | Path | Method | What it does | Guarded |
 | --- | --- | --- | --- |

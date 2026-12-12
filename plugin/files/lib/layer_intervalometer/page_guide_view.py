@@ -19,11 +19,24 @@ by the page's own words for it. Each ends with links to the full guide's section
 tested hardware (`TESTED_HARDWARE.md`), which the page no longer lists itself. Parked pictures and
 the U1's own timelapse have sections of their own. Links out are plain links: the page works with
 no internet, and a link loads nothing until followed.
+
+Since 0.6.2 (his call, 2026-12-12) seven sections carry a drawing, between what you need and how
+to set it up: the five ways of firing (`page_guide_firing_drawings.py`), parked pictures and layer
+numbers (`page_guide_print_drawings.py`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from layer_intervalometer.page_guide_firing_drawings import (
+    CABLE_DRAWING,
+    INFRARED_DRAWING,
+    PHONE_DRAWING,
+    SERVO_DRAWING,
+    USB_DRAWING,
+)
+from layer_intervalometer.page_guide_print_drawings import LAYER_DRAWING, PARKED_DRAWING
 
 REPOSITORY_FILES = "https://github.com/Mauker1/Layer_Intervalometer/blob/main/"
 GUIDE_ADDRESS = REPOSITORY_FILES + "GUIDE.md"
@@ -58,12 +71,14 @@ class FiringGuide:
     check: str
     problems: list[str]
     more: str
+    drawing: str
 
     def html(self) -> str:
         return (
             f'  <details id="guide-{self.name}" class="guide-section"><summary>{self.title}'
             "</summary>\n"
             f"    <h3>What you need</h3>\n    <p>{self.need}</p>\n"
+            f"{self.drawing}"
             f"    <h3>Set it up</h3>\n{items('ol', self.steps)}"
             f"    <h3>Check it</h3>\n    <p>{self.check}</p>\n"
             f"    <h3>If it does not fire</h3>\n{items('ul', self.problems)}"
@@ -112,6 +127,7 @@ SHUTTER_CABLE = FiringGuide(
         "<q>this box does not have it</q>: this box's board has no cable output.",
     ],
     more_links("71-shutter-cable", "7.1", "cameras"),
+    CABLE_DRAWING,
 ).html()
 
 INFRARED = FiringGuide(
@@ -138,6 +154,7 @@ INFRARED = FiringGuide(
         " camera's code.",
     ],
     more_links("72-infrared", "7.2", "cameras"),
+    INFRARED_DRAWING,
 ).html()
 
 SERVO = FiringGuide(
@@ -161,6 +178,7 @@ SERVO = FiringGuide(
         "The box restarts when the servo moves: not enough power. Use a powered hub.",
     ],
     more_links("73-servo", "7.3", "boxes"),
+    SERVO_DRAWING,
 ).html()
 
 PHONE = FiringGuide(
@@ -187,6 +205,7 @@ PHONE = FiringGuide(
         " on the box card, then remove the box from the old phone's Bluetooth list.",
     ],
     more_links("74-phone-over-bluetooth", "7.4", "phones"),
+    PHONE_DRAWING,
 ).html()
 
 CAMERA_ON_USB = FiringGuide(
@@ -204,7 +223,7 @@ CAMERA_ON_USB = FiringGuide(
     ],
     'The box card names the camera once the companion has it open. Then press Test shot. "USB'
     ' camera: sent" means the camera took the trigger; through CHDK, that it saved the picture.'
-    ' The Latest picture card then shows what it took.',
+    " The print card's small picture then shows what it took.",
     [
         "<q>no camera is connected to the printer by USB</q>: the camera is off, asleep, or not in"
         " PTP mode, or its cable is out.",
@@ -217,6 +236,7 @@ CAMERA_ON_USB = FiringGuide(
         " camera through CHDK takes about 6 s a shot: set the park wait to match.",
     ],
     more_links("75-a-camera-on-the-printers-usb-with-no-box", "7.5", "cameras"),
+    USB_DRAWING,
 ).html()
 
 PARKED_PICTURES = (
@@ -224,7 +244,9 @@ PARKED_PICTURES = (
     <h3>What you need</h3>
     <p>The park macro, layer-intervalometer-park: from the Bespok3d store, or the standalone
       install's park question answered yes. Installing it restarts Klipper once.</p>
-    <h3>Set it up</h3>
+"""
+    + PARKED_DRAWING
+    + """    <h3>Set it up</h3>
     <ol class="steps">
       <li>In the slicer's printer settings, in "Timelapse G-code", the one line
         <code>LI_PARK_SHOT LAYER={layer_num}</code>: the same line for Snapmaker Orca and
@@ -287,14 +309,18 @@ BUILTIN_TIMELAPSE = (
     + "  </details>\n"
 )
 
-LAYER_NUMBERS = """  <details id="guide-layer-numbers" class="guide-section">
+LAYER_NUMBERS = (
+    """  <details id="guide-layer-numbers" class="guide-section">
     <summary>Layer numbers</summary>
     <p>Pictures by layer need the slicer to tell the printer each new layer. Most Klipper printer
       profiles already do. If not, add to the slicer's layer change G-code, for example in Orca:
       <code>SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}</code>. Pictures by time do not
       need it.</p>
-  </details>
+    <p>Which layers then get a picture is the plan card's choice:</p>
 """
+    + LAYER_DRAWING
+    + "  </details>\n"
+)
 
 BEFORE_EACH_PRINT = """  <details id="guide-before-each-print" class="guide-section">
     <summary>Before each print</summary>

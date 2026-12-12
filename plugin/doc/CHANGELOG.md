@@ -5,6 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.6.2
+
+**Drawings in the guides.** Seven of the page's guides now carry a small drawing, between what you
+need and how to set it up: the shutter cable from the box's jack to the camera, the infrared light
+aimed at the camera's receiver, a servo's arm resting by the shutter button and pressing it, the
+box paired with a phone and pressing volume up, a camera on the printer's USB with a hub only if
+the port is shared, a U1's bed from above with the park spot in front of the tool docks, and which
+layers get a picture for each plan. They are drawn by the page itself in its own colours, light or
+dark, and load nothing, so they work with no internet like the rest of the page.
+
+**The Camera on USB guide points at the right card.** It still sent you to the "Latest picture"
+card, which became a row of the print card in 0.6.0; it now says the print card's small picture.
+
 ## 0.6.1
 
 **A Clear button on the print card.** Once a print is over, its counts, its per-output badges and

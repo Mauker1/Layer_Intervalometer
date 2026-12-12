@@ -7,7 +7,8 @@ one gets one column in the order of mockup B: the test shot as a large round but
 "Next step" card when there is one, the plan and the print, with the rest folded below (the
 folds are `details.fold`, opened by the page script on a wide screen; the guides stay folded on
 both). The "Next step" card is hidden when all is well, and the plan card beside it takes the row.
-System fonts only and nothing fetched: the printer serves this page offline.
+System fonts only and nothing fetched: the printer serves this page offline. The guides'
+drawings (0.6.2) take their colours from the same palette through the `gd-` classes.
 """
 
 from __future__ import annotations
@@ -97,6 +98,25 @@ details.card > * + * { margin-top: 10px; }
   margin-top: 8px; }
 .guide-section ul { display: flex; flex-direction: column; gap: 6px; padding-left: 20px; }
 .guide-section > h3 { margin: 12px 0 4px; font-size: 13px; color: var(--ink-3); }
+.guide-drawing { margin: 10px 0 4px; }
+.guide-drawing svg { display: block; width: 100%; max-width: 360px; height: auto; }
+.guide-drawing figcaption { margin-top: 4px; max-width: 360px; }
+.gd-part { fill: var(--bg-sunken); stroke: var(--ink-3); }
+.gd-ours { fill: var(--accent-tint); stroke: var(--accent); }
+.gd-optional { fill: none; stroke: var(--ink-3); stroke-dasharray: 5 4; }
+.gd-empty { fill: none; stroke: var(--line-strong); }
+.gd-end { fill: var(--warn-bg); stroke: var(--warn); }
+.gd-line, .gd-leader { fill: none; stroke: var(--ink-3); }
+.gd-leader { stroke-dasharray: 2 3; }
+.gd-cable { fill: none; stroke: var(--ink-2); stroke-width: 2; }
+.gd-arm { fill: var(--bg-elev); stroke: var(--ink-2); }
+.gd-hole { fill: var(--ink-2); }
+.gd-signal { fill: none; stroke: var(--warn); stroke-dasharray: 4 3; }
+.gd-signal-fill { fill: var(--warn); }
+.gd-wave { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.gd-docks { fill: var(--line-strong); } .gd-print { fill: var(--ink-3); }
+.gd-spot { fill: var(--accent); }
+.gd-text { fill: var(--ink-2); font-size: 12px; }
 code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); padding: 1px 4px;
   border-radius: 4px; }
 .fold > summary::after, .guide > summary::after { content: "\\203A"; color: var(--ink-3);
