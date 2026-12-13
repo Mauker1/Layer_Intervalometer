@@ -45,8 +45,8 @@ WHAT_IT_DOES = (
     " choose.",
     "The empty bed at layer 0 is one of them, and one more is taken when the print is over,"
     " however it ended.",
-    "Pictures are taken while Take pictures is switched on and a box or a camera on USB is"
-    " found. Take pictures starts switched off.",
+    "Pictures are taken while Take pictures is switched on and a box, a camera on USB or a"
+    " ticked webcam is found. Take pictures starts switched off.",
     "A free-running timer takes pictures whether a print runs or not, for as long as you let it.",
     "It reads how the print is going and sends the printer no commands: it changes nothing on"
     " it.",

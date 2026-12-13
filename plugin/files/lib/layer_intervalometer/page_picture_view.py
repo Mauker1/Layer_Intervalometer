@@ -25,6 +25,10 @@ Since 0.6.4 a camera that sends no pictures says so in the row's place (companio
 cannot read after the first. The row keeps its place and its caption; the small picture, the
 notice, the button and the hint give way to one line saying the pictures are on the camera's card.
 
+Since 0.7.0, with no USB camera companion found, the row shows the webcam's latest picture
+instead (`page_webcam_view.py`): kept on the printer whole, so it is shown at the row's size, with
+no button, since the whole picture is the one kept.
+
 Function declarations only, placed inside the page script's own scope; `startPicture` is called
 once when the script starts, and `showLatestPicture` with every `/status` read.
 """
@@ -55,7 +59,7 @@ WHOLE_PICTURE_CARD = """<section id="whole-picture-card" class="card whole" hidd
 </section>
 """
 
-PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null };
+PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null, webcam: null };
   // Seconds a shot may take to send its small picture before the one shown counts as behind.
   var THUMBNAIL_WAIT_S = 20;
   var wholePictureWanted = false;
@@ -123,7 +127,7 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     var row = document.getElementById("picture-row");
     var wholeCard = document.getElementById("whole-picture-card");
     row.hidden = !(companion && companion.state === "found");
-    if (row.hidden) { wholeCard.hidden = true; return; }
+    if (row.hidden) { showWebcamPicture(status, row, wholeCard); return; }
     var noPictures = noPicturesReason(companion);
     showPicturesSent(noPictures === "");
     if (noPictures !== "") { setText("thumbnail-caption", noPictures); return; }
@@ -140,6 +144,23 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     if (wholeCard.hidden) { return; }
     showKeptPicture("picture", "whole-picture", kept.picture);
     setText("picture-caption", pictureCaption(kept.picture, "Off the camera's card"));
+  }
+  function showWebcamPicture(status, row, wholeCard) {
+    var latest = status.webcam ? status.webcam.latest : null;
+    wholeCard.hidden = true;
+    row.hidden = !latest || latest.at < (status.print_card_cleared_at || 0);
+    if (row.hidden) { return; }
+    showPicturesSent(false);
+    var image = document.getElementById("latest-thumbnail");
+    image.hidden = false;
+    if (pictureShown.webcam !== latest.at) {
+      pictureShown.webcam = latest.at;
+      image.src = "./webcam/latest.jpg?at=" + encodeURIComponent(latest.at);
+    }
+    setText("thumbnail-caption", pictureCaption(
+      { shot: latest.shot, file: latest.folder + "/" + latest.file, at: latest.at },
+      "From the webcam"
+    ));
   }
   function fetchedText(answer) {
     if (answer.outcome in pictureResultText) { return pictureResultText[answer.outcome]; }

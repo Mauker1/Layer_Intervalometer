@@ -62,7 +62,8 @@ SETTINGS_VIEW_SCRIPT = """  var picturesSwitch = document.getElementById("take-p
     timer_interval_s: "number", timer_stop_after_h: "number", timer_during_a_print: "text",
     park_for_shots: "checkbox", park_x: "number", park_y: "number", park_lift_mm: "number",
     park_dwell_s: "number", builtin_settle_s: "number", builtin_frames: "text",
-    outputs_off: "list", outputs_on: "list", infrared_codes: "list"
+    outputs_off: "list", outputs_on: "list", infrared_codes: "list",
+    webcam_snapshot_url: "text"
   };
   var PLAN_SETTINGS = [
     "shot_mode", "every_n_layers", "print_interval_s", "frame_at_print_end", "minimum_gap_s",

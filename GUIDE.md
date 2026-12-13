@@ -381,6 +381,29 @@ board.
   6 s). Before 0.4.0, a box plugged in took over from the camera on USB.
 - Tested on a computer with a Canon EOS 1000D, a Nikon D7000 and a Nikon D3100; on a Snapmaker U1 with the 1000D, installed by hand.
 
+### 7.6 A webcam (since plugin 0.7.0)
+
+- Plug a USB webcam into the printer and tick **Webcam** under "What fires on each shot", then
+  **Save the outputs**. The box card gets a Webcam row with its name. It takes no pictures until
+  ticked: they are kept on the printer and fill its disk (a 1080p picture is about 300 KB, so a
+  450-layer print is about 140 MB).
+- **Its pictures stay on the printer**, a folder per print (its start and its file's name), the
+  test shots in `test-shots`, the timer's by day. The Recent prints card lists them: **Download**
+  gives a folder as a zip for the video tool, **Delete** asks once more, then deletes it. Nothing
+  is kept below 200 MB of free disk: the shot counts as missed (`disk-full`).
+- **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
+  - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.
+  - A program streams it: it is never taken away. On a U1 with Camera HW Accel, and on printers
+    with crowsnest, Layer Intervalometer knows where that program's snapshot is and uses it. The
+    picture is then the size the stream is set to: raise crowsnest's resolution for a sharper
+    timelapse.
+  - Any other program: the row names it, and every shot is missed until you choose its snapshot
+    under **Webcam pictures from**, below the outputs: the printer's own list of webcams, or an
+    address of your own (a camera on your network). A chosen address is used for every shot, and
+    the webcam is not opened.
+- **On a U1 with Camera HW Accel:** plug the webcam in before switching the printer on. Camera
+  HW Accel 0.1.11 starts its stream for a webcam only at boot, not when one is plugged in later.
+
 ## 8. Use it
 
 1. **Find the box.** Plug it into the printer's USB. Within a few seconds the box card says

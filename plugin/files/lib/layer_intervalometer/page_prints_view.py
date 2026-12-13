@@ -12,6 +12,8 @@ Function declarations only, placed inside the page script's own scope after the 
 
 from __future__ import annotations
 
+from layer_intervalometer.page_webcam_view import WEBCAM_PICTURES_PART
+
 # Where the video tool is published (`video-tool/` in this repository, since 0.0.28). It is linked
 # rather than served from the printer: browsers make videos only on an https page or on the
 # computer's own, and this page is plain http on the printer's address, where the tool would have
@@ -23,7 +25,7 @@ PRINTS_CARD = f"""<details class="card fold prints">
   <summary><h2>Recent prints</h2></summary>
   <ul id="prints" class="rows"></ul>
   <p id="record-problem" class="hint"></p>
-  <p class="hint">Pictures copied off the camera? <a id="video-tool-link"
+{WEBCAM_PICTURES_PART}  <p class="hint">Pictures copied off the camera? <a id="video-tool-link"
     href="{VIDEO_TOOL_ADDRESS}" target="_blank" rel="noopener">Make the video</a> on your own
     computer, with nothing uploaded.</p>
 </details>
@@ -52,8 +54,9 @@ PRINTS_VIEW_SCRIPT = """  function offSummary(picturesOff) {
   }
   function outputsInOrder(byOutput) {
     var outputs = Object.keys(byOutput || {});
-    return outputs.filter(function (output) { return output !== "usb"; })
-      .concat(outputs.filter(function (output) { return output === "usb"; }));
+    var last = ["usb", "webcam"];
+    return outputs.filter(function (output) { return last.indexOf(output) < 0; })
+      .concat(last.filter(function (output) { return outputs.indexOf(output) >= 0; }));
   }
   function tallyOf(output, counts) {
     var tally = document.createElement("span");

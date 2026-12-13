@@ -47,6 +47,9 @@ def test_pictures_start_off_and_the_rest_as_designed() -> None:
         "camera_confirmed_on_port": "",
         "misses_acknowledged_for": 0.0,
         "print_card_cleared_at": 0.0,
+        "webcam_snapshot_url": "",
+        "box_faults_cleared": "",
+        "usb_camera_faults_cleared": "",
     }
 
 
@@ -108,6 +111,10 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
         ({"outputs_off": ["cable", "cable"]}, "outputs_off must name each of"),
         ({"infrared_codes": ["fuji"]}, "infrared_codes must be a list of nikon, canon, pentax"),
         ({"infrared_codes": ["canon", "canon"]}, "infrared_codes must name each of"),
+        ({"webcam_snapshot_url": "webcam/snap"}, "must start with /, http:// or https://"),
+        ({"webcam_snapshot_url": "/a b"}, "one address of printable text with no spaces"),
+        ({"webcam_snapshot_url": 5}, "webcam_snapshot_url must be text"),
+        ({"box_faults_cleared": "three"}, "box_faults_cleared must be <count>:<milliseconds>"),
         ({"shutter_hold_ms": 150}, "no such setting: shutter_hold_ms"),
         ({}, "the post names no setting to change"),
     ],
@@ -209,3 +216,14 @@ def test_outputs_saved_before_the_servo_leave_it_off() -> None:
     # A file from 0.0.20 to 0.0.25 names no servo in outputs_off; the servo must stay off.
     settings = settings_from_saved({"outputs_off": [], "infrared_codes": ["nikon"]})
     assert settings.outputs_on == ()
+
+
+def test_a_snapshot_address_and_a_cleared_faults_line_are_kept_as_posted() -> None:
+    # 0.7.0: a path on the printer's web server, a full address, or nothing for the webcam itself.
+    for address in ("/webcam/?action=snapshot", "http://192.0.2.10:8082/snapshot.jpg", ""):
+        assert changed_settings(DEFAULTS, {"webcam_snapshot_url": address}).webcam_snapshot_url == (
+            address
+        )
+    cleared = changed_settings(DEFAULTS, {"usb_camera_faults_cleared": "3:35120"})
+    assert cleared.usb_camera_faults_cleared == "3:35120"
+    assert changed_settings(DEFAULTS, {"box_faults_cleared": "1:"}).box_faults_cleared == "1:"

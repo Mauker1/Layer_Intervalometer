@@ -10,6 +10,8 @@
   park macro through Moonraker for parked shots (its one write, DESIGN.md 4.3).
 - The free-running timer, which fires on its own clock and asks the follower whether a print is
   being followed.
+- Since 0.7.0 the webcam, held by the box watch and fired beside the box, with its pictures in
+  the folder given on the command line and filed under the print being followed.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from layer_intervalometer.free_running_timer import FreeRunningTimer
 from layer_intervalometer.job_history import ending_from_history
 from layer_intervalometer.moonraker import read_print_status
 from layer_intervalometer.moonraker_script import run_gcode_script
-from layer_intervalometer.output_choice import chosen_for
+from layer_intervalometer.output_choice import chosen_for, webcam_is_chosen
 from layer_intervalometer.print_follower import PrintFollower
 from layer_intervalometer.printer_reach import read_reach
 from layer_intervalometer.route_sources import RouteSources
@@ -36,6 +38,8 @@ from layer_intervalometer.serial_devices import SERIAL_BY_ID_DIRECTORY
 from layer_intervalometer.settings import IntervalometerSettings
 from layer_intervalometer.settings_store import SettingsStore
 from layer_intervalometer.shot_spacing import ShotSpacer
+from layer_intervalometer.webcam_output import WebcamOutput
+from layer_intervalometer.webcam_pictures import WebcamPictures
 
 
 @dataclass(frozen=True)
@@ -85,11 +89,26 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         partial(run_gcode_script, arguments.moonraker)
     ).send
     print_follower.parked.read_reach = partial(read_reach, arguments.moonraker)
+    box_watch.webcam = WebcamOutput(
+        WebcamPictures(arguments.webcam_pictures_dir),
+        lambda: settings_store.current().webcam_snapshot_url,
+        print_follower.followed_print,
+    )
+    box_watch.webcam_wanted = lambda: webcam_is_chosen(
+        settings_store.current().outputs_off, settings_store.current().outputs_on
+    )
     timer = FreeRunningTimer(
         spaced_box, settings_store.current, lambda: print_follower.tracker.active
     )
     start_thread(box_watch.run, "box")
     start_thread(print_follower.run, "print")
     start_thread(timer.run, "timer")
-    sources = RouteSources(spaced_box, print_follower, settings_store, timer)
+    sources = RouteSources(
+        spaced_box,
+        print_follower,
+        settings_store,
+        timer,
+        box_watch.webcam.pictures,
+        arguments.moonraker,
+    )
     return ServiceParts(box_watch, print_follower, timer, sources)

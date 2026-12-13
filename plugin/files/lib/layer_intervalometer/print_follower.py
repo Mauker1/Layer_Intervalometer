@@ -217,6 +217,15 @@ class PrintFollower:
                 _log.warning("shot record not saved: %s", problem)
             self.record_problem = problem
 
+    def followed_print(self) -> tuple[str, float] | None:
+        """The print being followed, its file's name and when it was seen to start; None between
+        prints. For the webcam's folder (0.7.0). Safe to call from any thread."""
+        with self.lock:
+            if not self.tracker.active or not self.record.prints:
+                return None
+            newest = self.record.prints[-1]
+            return None if newest.ended else (newest.filename, newest.started_at)
+
     def snapshot(self) -> dict[str, Any]:
         """What `/status` reports about the print. Safe to call from any thread."""
         plan = plan_for_print(self.settings(), self.total_layers())

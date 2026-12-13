@@ -182,7 +182,12 @@ G-code, with one exception since 0.0.14: when parked pictures are on, it sets th
 own park macro (`SET_GCODE_VARIABLE` for `LI_PARK_SHOT`, through Moonraker), and nothing else; the
 macro itself comes in the companion package. It keeps two small files of its own, the settings and the shot record, in the plugin's data
 directory under `var/lib/layer-intervalometer`. It asks Moonraker, over the printer's own loopback interface, how the print is going, and
-asks it to do nothing but that one kind of line. It opens the box's USB serial port, and no other. Installing it restarts the web server so
+asks it to do nothing but that one kind of line. It opens the box's USB serial port, and no other. Since 0.7.0, once **Webcam** is ticked, it also
+reads a webcam: a USB video device whose driver is `uvcvideo`, never the printer's own cameras,
+for one picture at a time in a process of its own, and never one another program is streaming
+(it asks that program for its snapshot instead). The webcam's pictures are kept in
+`var/lib/layer-intervalometer/webcam`, a folder per print, and never below 200 MB of free disk;
+delete them from the page. Installing it restarts the web server so
 the new page is served, and restarts neither Klipper nor Moonraker. Uninstalling it removes the service and the page and leaves the printer as it was.
 
 ## What is coming

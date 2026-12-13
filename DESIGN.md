@@ -1310,6 +1310,70 @@ on USB took (`last_shot`), and the page says when the small picture it shows is 
 shot, 20 s after that shot; the print card says when the built-in timelapse records and links to
 Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
 
+### 4.11 A webcam (plugin 0.7.0, his calls of 2026-12-14; step 0 measured, the plugin not yet on a printer)
+
+**The story:** as someone with a USB webcam and no camera with a remote, I want the webcam to take
+the picture at each shot, so that I can make the timelapse with what I have.
+
+**Step 0, measured on The Engineer (a U1 with Camera HW Accel and Camera Controls) and the Ender
+2 Pro, 2026-12-14, with a Logitech C920 and a C270:**
+
+- **Where a webcam shows up.** The U1's own camera pipeline is `video0` to `video17` (MIPI, CIF,
+  ISP); the C920 took `video18` (index 0, the picture) and `video19` (index 1, metadata). The U1
+  has no `/dev/v4l/by-id`. On the Pi the C270 was `video0`, with a by-id link. So a webcam is found
+  by its driver, `uvcvideo`, and index 0, in `/sys/class/video4linux`, never by number.
+- **What a webcam sends.** The C920: MJPG at every size up to 1920 x 1080 at 30 frames a second,
+  H.264 likewise, YUYV only up to 1080p at 5. An MJPG frame is already a JPEG.
+- **ffmpeg (4.4.4, on the U1):** a cold open and one 1080p frame in 0.62 s, but about 141 MB
+  resident while it runs. Too much for a printer with 256 MB (an Elegoo Centauri Carbon) or 512
+  MB (some QIDI printers), his call: not this way.
+- **The kernel's video interface from Python's standard library** (a probe,
+  `b3_shared/layer-intervalometer/webcam-step0/v4l2_one_frame.py`): 17.9 MB peak, of which 9.1 MB
+  is Python itself and about 8 MB the two mapped buffers (`sizeimage` 4,147,200 each at 1080p);
+  open and set up 0.25 s, ten frames 0.54 s, close 0.10 s. Every frame a whole JPEG with its
+  Huffman tables, 303 to 316 KB, flat from the first frame (the camera had streamed a minute
+  before; a camera cold for hours is still to be seen).
+- **A webcam another program streams:** with HW Accel's capture on `video18`, the probe's first
+  claiming call (setting the format) failed with EBUSY, and HW Accel's snapshot went on answering
+  200 in 11 to 25 ms. So we can never break another program's stream by trying.
+- **HW Accel's snapshot** `/webcam2/snapshot.jpg` through the U1's nginx on loopback: 200, about
+  305 KB, 12 to 25 ms, no login needed from loopback.
+- **crowsnest on the Pi:** `ustreamer.bin --host 127.0.0.1 -p 8080 -d /dev/video0 -r 640x480`.
+  Its picture is the stream's size.
+- **Found on the way (Camera HW Accel 0.1.11, reported to Lucio):** its udev rule runs
+  `/userdata/bespok3d/etc/init.d/s65camera-usb`, but the manifest links the script into
+  `.../init.d/autostart/`, so plugging a webcam in, or out, while the printer runs does nothing;
+  at boot the autostart folder starts it with `/dev/video18`. Started by hand, it streamed at once.
+
+**The shape (his calls):**
+
+- **In the plugin, not a companion**: standard library only and light, so one package installs
+  everywhere, the standalone install included. If it grows, it is extracted then.
+- **Each shot decides the way:** a snapshot address chosen on the page is always used, and the
+  webcam is not opened (a camera on the network, or whatever streams the webcam); otherwise the
+  webcam is read directly in a process of its own (`webcam_frame.py`, run once per shot, ended
+  after 10 s, so a driver that hangs costs that process only); on EBUSY the program holding it is
+  found under `/proc` (read only) and, when it is HW Accel or ustreamer, its snapshot is used;
+  any other program is named and the shot is missed (`webcam-busy`) until an address is chosen.
+  Nothing here ever stops, restarts or reconfigures another program.
+- **It is an output like the others**, `webcam`, fired on its own thread beside a box and the
+  camera on USB, counted per output in the shot record, and, with neither found, shown as "the
+  box" (board `webcam`) so the test shot and the header work as they do for the companion.
+- **Off until ticked** (`outputs_on`, as the servo): it writes to the printer's disk.
+- **The pictures stay on the printer:** `var/lib/layer-intervalometer/webcam/<folder>/00001.jpg`,
+  a folder per print (its start in the printer's time, then its file's name), `test-shots`, and
+  `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
+  folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
+  one when asked twice, never during a print.
+- **Not yet:** a camera that leaves out the Huffman tables (the C920 does not); choosing which of
+  several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
+  to 1080p); a stand-alone webcam picture on the page beyond the latest.
+
+*To measure:* the plugin on The Engineer with the C920 plugged in at boot (HW Accel streaming:
+pictures from its snapshot), then with HW Accel's USB stream stopped (read directly); on the
+Ender 2 Pro through crowsnest; a print's folder downloaded and made into a video; memory on the
+printer while it shoots.
+
 ## 5. The line protocol (proposal)
 
 Plain text, one line per message, newline ended, ASCII only. The printer always speaks first. The

@@ -5,6 +5,30 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.0
+
+**A webcam takes the pictures.** Plug a USB webcam into the printer and tick **Webcam** under
+"What fires on each shot": it takes a picture at every shot, beside a box and a camera on USB, or
+on its own with neither. A webcam has no card, so its pictures are kept on the printer, a folder
+per print, and the Recent prints card lists them with their size, a **Download** as a zip, and
+**Delete**. The print card shows the latest one. It takes no pictures until ticked, because they
+fill the printer's disk (about 140 MB for a 450-layer print at 1080p), and it stops keeping them
+when the disk is nearly full.
+
+**A webcam that is already streaming is used as it is.** On a U1 with Camera HW Accel, or on a
+printer with crowsnest, the webcam is held by the program that streams it. Layer Intervalometer
+never takes it away: it asks that program for its snapshot instead, the same picture at no cost.
+For any other program, or a camera on your network, choose its snapshot address from the
+printer's own list of webcams, or type one, under the outputs.
+
+**Light on the printer.** A free webcam is read directly, with nothing installed: about 9 MB for
+the moment it takes the picture, in a process of its own that ends after each one, so a printer
+with 256 MB is fine.
+
+**The faults line under a device can be cleared.** A fault the box or the USB camera companion got
+past stayed under its name for good. Clear hides it until a new fault comes; the Faults card still
+lists every one.
+
 ## 0.6.4
 
 **A camera on CHDK says its pictures are on its card**, instead of showing a small picture that

@@ -19,6 +19,11 @@ companion says which camera it has open (companion 0.3.0, `companion_camera.py`)
 companion only a test shot can tell. The faults are `box_faults.py`, the companion's since
 companion 0.4.0; the Faults card lists them (`page_faults_view.py`).
 
+Since 0.7.0 the webcam has a row of its own (`page_webcam_view.py`), and the faults line under a
+device can be cleared (his ask, 2026-12-14): Clear keeps what the device had counted
+(`box_faults_cleared`, `usb_camera_faults_cleared`, `<count>:<at_ms>`), and the line stays away
+until a fault after it. The Faults card keeps every fault all the same.
+
 The script part is function declarations only, placed inside the page script's own scope
 (`page_script.py`), which calls `showBox` with every `/status` it reads. A device's name is
 whatever its maker chose, so all of it is written as text.
@@ -28,21 +33,24 @@ from __future__ import annotations
 
 from layer_intervalometer.page_outputs_view import OUTPUT_ROWS
 from layer_intervalometer.page_radio_view import RADIO_LINES
+from layer_intervalometer.page_webcam_view import WEBCAM_ROW
 
 BOX_CARD = """<details class="card fold box">
   <summary><h2>Box and outputs <span id="box-pill" class="pill idle">Asking...</span></h2></summary>
   <div class="device-rows">
   <div class="device-row"><span id="box-label" class="pill idle">Box</span><div>
     <p id="box-state">Asking the service...</p>
-    <p id="box-faults" class="hint"></p>
+    <p class="hint"><span id="box-faults"></span> <button id="box-faults-clear"
+      class="link-button" type="button" hidden>Clear</button></p>
   </div></div>
   <div id="usb-row" class="device-row" hidden><span id="usb-label" class="pill idle">Camera on
     USB</span><div>
     <p id="usb-state"></p>
     <p id="usb-hint" class="hint"></p>
-    <p id="usb-faults" class="hint"></p>
+    <p class="hint"><span id="usb-faults"></span> <button id="usb-faults-clear"
+      class="link-button" type="button" hidden>Clear</button></p>
   </div></div>
-""" + RADIO_LINES + """  </div>
+""" + WEBCAM_ROW + RADIO_LINES + """  </div>
   <p class="hint">Fires through, each with its guide:</p>
   <p id="box-outputs" class="links"></p>
 """ + OUTPUT_ROWS + """  <details class="more"><summary>Details</summary>
@@ -53,12 +61,43 @@ BOX_CARD = """<details class="card fold box">
 """
 
 BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
+  var WEBCAM_BOARD = "webcam";
   var NO_BOX_REPORT = { state: "no-box" };
   function lastFaultText(faults) {
     return [faults.name, faults.place].filter(Boolean).join(", ");
   }
+  function faultsMark(faults) {
+    var at = faults.at_ms === null || faults.at_ms === undefined ? "" : faults.at_ms;
+    return faults.count + ":" + at;
+  }
+  function faultsOf(device) {
+    return device && device.state === "found" ? device.faults : null;
+  }
+  function faultsAreCleared(faults, clearedSetting) {
+    return Boolean(faults) && faults.count > 0
+      && savedSettings[clearedSetting] === faultsMark(faults);
+  }
+  function showFaultsLine(lineId, device, since, clearedSetting) {
+    var faults = faultsOf(device);
+    var cleared = faultsAreCleared(faults, clearedSetting);
+    setText(lineId, cleared ? "" : faultsText(device, since));
+    document.getElementById(lineId + "-clear").hidden = cleared || !faults || faults.count === 0;
+  }
+  function clearFaultsLine(device, clearedSetting) {
+    var faults = faultsOf(device);
+    if (!faults) { return; }
+    var posted = {};
+    posted[clearedSetting] = faultsMark(faults);
+    postSettings(posted)
+      .then(function (answer) {
+        if (answer.error) { return; }
+        rememberSaved(answer.settings, [clearedSetting]);
+        if (lastStatus) { showBox(lastStatus); }
+      })
+      .catch(function (problem) { setText("state-line", problem.message); });
+  }
   function faultsText(device, since) {
-    var faults = device && device.state === "found" ? device.faults : null;
+    var faults = faultsOf(device);
     if (!faults) { return ""; }
     if (faults.count === 0) { return "No faults since " + since + " started."; }
     var counted = faults.count === 1 ? "1 fault" : faults.count + " faults";
@@ -80,12 +119,18 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
   function isUsbCamera(device) {
     return isCompanion(device) && device.state === "found";
   }
+  function isWebcamDevice(device) {
+    return Boolean(device) && device.board === WEBCAM_BOARD;
+  }
+  function webcamCanFire(status) {
+    return webcamCanShoot(status.webcam);
+  }
   function cameraBesideTheBox(status) {
     return isUsbCamera(status.usb_camera) && !isCompanion(status.box)
       && status.box.state === "found";
   }
   function boxOf(status) {
-    return isCompanion(status.box) ? NO_BOX_REPORT : status.box;
+    return isCompanion(status.box) || isWebcamDevice(status.box) ? NO_BOX_REPORT : status.box;
   }
   function boxStateText(box, status) {
     if (box.state === "found") {
@@ -95,12 +140,16 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     if (box.state === "no-box" && companionFound) {
       return "None plugged in. The camera on USB fires on its own.";
     }
+    if (box.state === "no-box" && webcamCanFire(status)) {
+      return "None plugged in. The webcam takes the pictures on its own.";
+    }
     return stateText[box.state] || box.state;
   }
   function boxLabelState(box, status) {
     if (box.state === "found") { return "ok"; }
     var companionFound = status.usb_camera && status.usb_camera.state === "found";
-    return box.state === "no-box" && companionFound ? "idle" : "warn";
+    var otherFires = companionFound || webcamCanFire(status);
+    return box.state === "no-box" && otherFires ? "idle" : "warn";
   }
   function showLabel(labelId, state) {
     document.getElementById(labelId).className = "pill " + state;
@@ -108,7 +157,7 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
   function showBoxRow(box, status) {
     showLabel("box-label", boxLabelState(box, status));
     setText("box-state", boxStateText(box, status));
-    setText("box-faults", faultsText(box, "the box"));
+    showFaultsLine("box-faults", box, "the box", "box_faults_cleared");
   }
   var NO_CARD_HINT = "Put a card in, with room and its write lock off. Until then each shot "
     + "counts as missed.";
@@ -138,7 +187,7 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     showLabel("usb-label", parts[0]);
     setText("usb-state", parts[1]);
     setText("usb-hint", parts[2]);
-    setText("usb-faults", faultsText(companion, "the companion"));
+    showFaultsLine("usb-faults", companion, "the companion", "usb_camera_faults_cleared");
   }
   function outputKinds(outputs) {
     var kinds = [];
@@ -151,16 +200,20 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
   function deviceText(device) {
     return device.name + ": " + (kindText[device.kind] || device.kind);
   }
-  function showBoxPill(box, companion) {
+  function showBoxPill(box, status) {
+    var companion = status.usb_camera;
     var pill = document.getElementById("box-pill");
-    var found = box.state === "found" || (Boolean(companion) && companion.state === "found");
+    var found = box.state === "found" || (Boolean(companion) && companion.state === "found")
+      || webcamCanFire(status);
     pill.className = "pill " + (found ? "ok" : "warn");
     pill.textContent = found ? "Found" : "Not found";
   }
-  function showOutputLinks(box, companion) {
+  function showOutputLinks(box, status) {
+    var companion = status.usb_camera;
     var outputsList = document.getElementById("box-outputs");
     var kinds = box.state === "found" ? outputKinds(box.outputs || []) : [];
     if (companion && companion.state === "found") { kinds.push("usb"); }
+    if (webcamCanFire(status)) { kinds.push("webcam"); }
     outputsList.replaceChildren.apply(outputsList, kinds.map(function (kind) {
       return OUTPUT_GUIDES[kind] ? guideLink(OUTPUT_GUIDES[kind]) : outputLabel(kind);
     }));
@@ -178,11 +231,19 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     showBoxRow(box, status);
     showUsbRow(status.usb_camera);
     showRadio(box);
-    showBoxPill(box, status.usb_camera);
-    showOutputLinks(box, status.usb_camera);
+    showBoxPill(box, status);
+    showOutputLinks(box, status);
     showDetails(box, status);
     followFaults(status);
     var devices = status.serial_devices.map(deviceText);
     listItems("serial-devices", devices.length ? devices : ["None listed by name here."]);
+  }
+  function startFaultLines() {
+    document.getElementById("box-faults-clear").addEventListener("click", function () {
+      if (lastStatus) { clearFaultsLine(boxOf(lastStatus), "box_faults_cleared"); }
+    });
+    document.getElementById("usb-faults-clear").addEventListener("click", function () {
+      if (lastStatus) { clearFaultsLine(lastStatus.usb_camera, "usb_camera_faults_cleared"); }
+    });
   }
 """

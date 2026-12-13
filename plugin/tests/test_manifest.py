@@ -228,7 +228,13 @@ def test_the_settings_and_the_record_live_in_the_plugins_own_data_directory() ->
     # The daemon creates $BESPOK3D/var/lib/<name> for each name under install.data.
     data_directory = f"$BESPOK3D/var/lib/{layer_intervalometer.SERVICE_NAME}/"
     assert MANIFEST["install"]["data"] == [layer_intervalometer.SERVICE_NAME]
-    for option in ("--settings-file", "--shot-record-file", "--fault-history-file"):
+    options = (
+        "--settings-file",
+        "--shot-record-file",
+        "--fault-history-file",
+        "--webcam-pictures-dir",
+    )
+    for option in options:
         assert SERVICE_ARGS[SERVICE_ARGS.index(option) + 1].startswith(data_directory), option
 
 
@@ -248,3 +254,10 @@ def test_the_latest_pictures_are_behind_the_authentication_subrequest(picture: s
     # 0.5.0: a picture shows the inside of someone's room.
     location = nginx_block(f"= {ENDPOINT_PATH}latest-picture/{picture}")
     assert "auth_request /layer-intervalometer-auth;" in location
+
+
+def test_the_webcams_pictures_are_guarded_and_streamed() -> None:
+    # 0.7.0: a picture shows the inside of a room; a zip of a print's pictures is hundreds of MB.
+    webcam_block = nginx_block(f"{ENDPOINT_PATH}webcam/ ")
+    assert "auth_request /layer-intervalometer-auth;" in webcam_block
+    assert "proxy_buffering off;" in webcam_block

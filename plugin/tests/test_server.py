@@ -203,9 +203,13 @@ def test_the_page_is_served_at_the_root(service_url: str) -> None:
 
 
 def test_nothing_the_service_serves_may_be_cached(service_url: str) -> None:
+    # A refusal too: since 0.7.0 the webcam's routes answer 404 with nothing kept here.
     for path in layer_intervalometer.GET_ROUTES:
-        with DIRECT.open(f"{service_url}{path}", timeout=5) as reply:
-            assert reply.headers.get("Cache-Control") == "no-store", path
+        try:
+            with DIRECT.open(f"{service_url}{path}", timeout=5) as reply:
+                assert reply.headers.get("Cache-Control") == "no-store", path
+        except urllib.error.HTTPError as refused:
+            assert refused.headers.get("Cache-Control") == "no-store", path
 
 
 def test_an_unknown_path_is_refused_and_named(service_url: str) -> None:
