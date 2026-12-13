@@ -371,7 +371,9 @@ board.
 - **Canon PowerShot ELPH 170 IS (IXUS 170):** reports "No Image Capture" and refuses with
   `gphoto2-6` as it comes, but fires over USB with CHDK: boot from the prepared card before
   connecting USB. See the [USB companion instructions](usb-camera/doc/README.md) for the tested
-  setup.
+  setup. Through CHDK the page shows no small or whole picture (since plugin 0.6.4
+  with companion 0.4.2 it says so): the camera library can read only the first one after the
+  camera is opened. Every picture is on the camera's card as usual.
 - **A box and the camera on USB fire together** (since plugin 0.4.0): with both plugged in, every
   shot fires both at once, and the box card says the companion is installed too. To fire only the
   box, switch off **Camera on USB** under "What fires on each shot". Unplugging either leaves the

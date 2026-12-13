@@ -493,6 +493,19 @@ def test_the_latest_picture_shows_only_with_a_camera_on_usb() -> None:
     assert 'document.getElementById("fetch-picture").disabled = isUnderway(status.print);' in page
 
 
+def test_a_camera_that_sends_no_pictures_says_so_in_the_pictures_place() -> None:
+    # 0.6.4 with companion 0.4.2: a camera on CHDK, whose pictures cannot be read after the first
+    # (Cameron's ELPH 170 IS, 2026-12-13). The caption says where the pictures are instead.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '"chdk-no-pictures": "This camera runs CHDK, which cannot send its pictures' in page
+    assert "Every picture is on the camera's card as usual." in page
+    assert "return noPicturesText[camera.pictures] || \"\";" in page
+    assert 'if (noPictures !== "") { setText("thumbnail-caption", noPictures); return; }' in page
+    assert '<div id="picture-actions" class="buttons">' in page
+    assert '<p id="picture-hint" class="hint">' in page
+    assert '"chdk-no-pictures": noPicturesText["chdk-no-pictures"]' in page
+
+
 def test_the_box_card_names_the_camera_on_usb_when_the_companion_says() -> None:
     # 0.5.0 with companion 0.3.0 (his call, 2026-12-10): no test shot needed to know.
     page = layer_intervalometer.render_status_page("0.0.0")

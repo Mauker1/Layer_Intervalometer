@@ -16,7 +16,7 @@ The child is started with `spawn`, a fresh interpreter, never `fork`: the compan
 and forking a process with threads can leave the child holding a lock nobody will release.
 
 Since 0.3.0 the child also writes the open camera's model, or nothing, into a small block of
-memory it shares with the companion (`CameraSeen`), whenever the camera changes. The companion
+memory it shares with the companion (`SeenWriter`), whenever the camera changes. The companion
 reads it to answer `camera` at once, even while a shot holds the pipe; with no child running it
 reads as no camera. A request on the pipe is `(number, kind, argument)`: `fire` with the shot
 number, or `picture` (the latest shot's whole JPEG for the page, `latest_picture.py`).
@@ -26,6 +26,9 @@ asked is a fault, with its exit code and the signal that ended it. An error the 
 worker caught is sent up the pipe as a `Fault` record, between the answers, whenever it happens;
 the companion notes it when it reads the pipe for an answer, and every second besides, so a fault
 between shots is counted within a second. Sends from the child's two threads share a lock.
+
+Since 0.4.2 the block also says when the open camera sends no pictures to the page, a camera on
+libgphoto2's CHDK driver (`camera_worker.py`), with a mark of its own beside the no-card mark.
 """
 
 from __future__ import annotations
@@ -44,8 +47,10 @@ from multiprocessing.process import BaseProcess
 from multiprocessing.sharedctypes import SynchronizedString
 
 from layer_intervalometer_usb.camera_worker import (
+    CHDK_NO_PICTURES,
     FIRE_ANSWER_DEADLINE_S,
     PICTURE_DEADLINE_S,
+    PICTURES_SENT,
     SLOW,
     CameraWorker,
 )
@@ -76,17 +81,28 @@ ChildTarget = Callable[[Connection, SynchronizedString], None]
 
 # Since 0.4.1 the block also says when the open camera has no card: this mark after the model.
 NO_CARD_MARK = "\x1fno-card"
+# Since 0.4.2, when the open camera sends no pictures to the page because it is on CHDK.
+CHDK_MARK = "\x1fchdk"
 
 
-def write_seen(seen: SynchronizedString, model: str | None, no_card: bool = False) -> None:
-    """The camera's model into the shared block, marked when it has no card; nothing for none."""
-    mark = NO_CARD_MARK if model and no_card else ""
-    model_room = MODEL_BYTES - 1 - len(mark)
-    seen.value = (model or "").encode("ascii", errors="replace")[:model_room] + mark.encode("ascii")
+def write_seen(
+    seen: SynchronizedString, model: str | None, no_card: bool = False, chdk: bool = False
+) -> None:
+    """The camera's model into the shared block, with its marks; nothing for no camera."""
+    marks = {CHDK_MARK: chdk, NO_CARD_MARK: no_card}
+    marked = "".join(mark for mark, applies in marks.items() if model and applies)
+    model_room = MODEL_BYTES - 1 - len(marked)
+    seen.value = (model or "").encode("ascii", errors="replace")[:model_room] + marked.encode(
+        "ascii"
+    )
+
+
+def seen_text(seen: SynchronizedString) -> str:
+    return seen.value.decode("ascii", errors="replace")
 
 
 def read_seen(seen: SynchronizedString) -> str | None:
-    model = seen.value.decode("ascii", errors="replace").split(NO_CARD_MARK[0])[0]
+    model = seen_text(seen).split(NO_CARD_MARK[0])[0]
     return model or None
 
 
@@ -95,23 +111,42 @@ def read_card(seen: SynchronizedString) -> bool | None:
     camera."""
     if read_seen(seen) is None:
         return None
-    return not seen.value.decode("ascii", errors="replace").endswith(NO_CARD_MARK)
+    return NO_CARD_MARK not in seen_text(seen)
+
+
+def read_pictures(seen: SynchronizedString) -> str | None:
+    """Whether the open camera sends pictures to the page: `yes`, `chdk-no-pictures`, or None
+    with no camera."""
+    if read_seen(seen) is None:
+        return None
+    return CHDK_NO_PICTURES if CHDK_MARK in seen_text(seen) else PICTURES_SENT
 
 
 class SeenWriter:
-    """The child's side of the block: the camera's model and whether it has a card, kept
-    together, as the worker tells them one at a time."""
+    """The child's side of the block, the worker's `CameraNews`: the camera's model, whether it
+    has a card and whether it sends pictures, kept together, as the worker tells them one at a
+    time."""
 
     def __init__(self, seen: SynchronizedString) -> None:
         self.seen = seen
         self.model: str | None = None
+        self.no_card = False
+        self.chdk = False
 
     def camera(self, model: str | None) -> None:
-        self.model = model
-        write_seen(self.seen, model)
+        self.model, self.no_card, self.chdk = model, False, False
+        self.write()
 
     def card(self, no_card: bool) -> None:
-        write_seen(self.seen, self.model, no_card)
+        self.no_card = no_card
+        self.write()
+
+    def pictures(self, pictures_word: str) -> None:
+        self.chdk = pictures_word == CHDK_NO_PICTURES
+        self.write()
+
+    def write(self) -> None:
+        write_seen(self.seen, self.model, self.no_card, self.chdk)
 
 
 def send_up(connection: Connection, send_lock: threading.Lock, message: object) -> None:
@@ -130,13 +165,7 @@ def serve_camera(
     start_logging()
     reply = partial(send_up, connection, threading.Lock())
     writer = SeenWriter(seen)
-    worker = CameraWorker(
-        open_first_usb_camera,
-        writer.camera,
-        PictureShelf(),
-        report_fault=reply,
-        card_seen=writer.card,
-    )
+    worker = CameraWorker(open_first_usb_camera, writer, PictureShelf(), report_fault=reply)
     camera_thread = threading.Thread(target=worker.run, name="camera", daemon=True)
     camera_thread.start()
     while True:
@@ -237,6 +266,13 @@ class CameraProcess:
         if not self.child_alive():
             return None
         return read_card(self.seen)
+
+    def camera_pictures(self) -> str | None:
+        """Whether the open camera sends pictures to the page, as the child last saw; None with
+        no camera."""
+        if not self.child_alive():
+            return None
+        return read_pictures(self.seen)
 
     def child_alive(self) -> bool:
         return self.child is not None and self.child.is_alive()

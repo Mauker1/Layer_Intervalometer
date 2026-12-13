@@ -21,7 +21,9 @@ class CameraError(Exception):
 
 
 class Camera(Protocol):
-    """One open camera."""
+    """One open camera. `chdk` says it speaks through libgphoto2's CHDK driver (since 0.4.2)."""
+
+    chdk: bool
 
     def trigger(self) -> str | None:
         """Return the saved path for synchronous capture, or None for an accepted trigger."""

@@ -169,3 +169,32 @@ def test_the_shared_block_keeps_the_model_and_whether_there_is_a_card() -> None:
     writer.camera(None)
     writer.camera("Canon EOS 1000D")
     assert read_card(seen) is True, "a camera opened again starts with its card"
+
+
+def test_the_shared_block_says_when_a_chdk_camera_sends_no_pictures() -> None:
+    from multiprocessing import get_context
+
+    from layer_intervalometer_usb.camera_process import (
+        MODEL_BYTES,
+        SeenWriter,
+        read_card,
+        read_pictures,
+        read_seen,
+    )
+
+    seen = cast(SynchronizedString, get_context("spawn").Array(ctypes.c_char, MODEL_BYTES))
+    writer = SeenWriter(seen)
+    assert read_pictures(seen) is None, "no camera, nothing known"
+    writer.camera("Canon PowerShot ELPH 170 IS")
+    writer.pictures("chdk-no-pictures")
+    assert read_pictures(seen) == "chdk-no-pictures"
+    writer.card(True)
+    assert (read_seen(seen), read_card(seen), read_pictures(seen)) == (
+        "Canon PowerShot ELPH 170 IS",
+        False,
+        "chdk-no-pictures",
+    ), "both marks kept together, the model unchanged"
+    writer.camera("Nikon DSC D7000")
+    writer.pictures("yes")
+    nikon = (read_seen(seen), read_card(seen), read_pictures(seen))
+    assert nikon == ("Nikon DSC D7000", True, "yes")

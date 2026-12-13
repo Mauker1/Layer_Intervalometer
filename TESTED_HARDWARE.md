@@ -18,7 +18,7 @@ Tried something not listed here, or got a different result? Tell us, good or bad
 | Nikon D7000 | yes | yes, Nikon's code, up to 3.8 m, front or rear receiver | not tried | yes, on a computer and on a U1 | On autofocus it can hold a shot for up to a minute: use manual focus. Its remote mode times out (setting c5). |
 | Nikon D3100 | yes (the Christmas tree timelapse) | no receiver on this body | not tried | yes on a computer; on a U1 not confirmed (one try did not fire, card not checked) | |
 | Canon EOS 1000D (Rebel XS) | yes | not tried | not tried | yes, on a computer and on a U1 | |
-| Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. |
+| Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. No picture on the page through CHDK (companion 0.4.2): the camera library loses each new file, so reads after the first fail with `gphoto2-108`; the pictures are on its card. |
 
 Infrared codes for Canon, Pentax and Sony are sent the same way as Nikon's, but none has been tried
 on one of their cameras yet.

@@ -28,6 +28,9 @@ camera answers once the picture is saved, about 4.5 to 6 s, and the companion wa
 it (Layer Intervalometer 0.3.4 or newer waits 9 s), so the picture counts as sent. A picture saved
 later still counts as missed, though it is on the card: the companion's log names each file. If
 the page says `gphoto2-6`, the camera was started without CHDK: start it from its CHDK card.
+Through CHDK the page shows no small or whole picture (0.4.2 and Layer Intervalometer 0.6.4 or
+newer say so): the camera library loses track of each new picture, so only the first one after
+opening could be read. The pictures are on the camera's card as usual.
 
 If the camera is switched off and on, or unplugged and plugged in again, the companion notices
 within a few seconds, or before the next shot at the latest, and opens it again. A camera that
@@ -42,7 +45,8 @@ Intervalometer, the box is the one fired.)
 
 - It keeps the latest picture for Layer Intervalometer's page (0.5.0 or newer): the small copy
   each picture carries, read right after the shot, and the latest shot's whole JPEG when the page
-  asks, between prints. A camera saving RAW alone has no JPEG to show.
+  asks, between prints. A camera saving RAW alone has no JPEG to show, and a camera on CHDK sends
+  none (0.4.2).
 - It looks for a camera every few seconds, and checks every few seconds that an open one is still
   on its USB port, through gphoto2, which knows a very long list of
   cameras (the gphoto project lists them). It only opens a camera gphoto2 lists on a USB port,

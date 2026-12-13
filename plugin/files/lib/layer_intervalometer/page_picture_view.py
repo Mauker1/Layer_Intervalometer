@@ -20,6 +20,11 @@ that shot is some seconds old (`last_shot` in the companion's report, `box_watch
 picture stayed at his print's first shot while 22 were taken, and the page did not say so
 (2026-12-13). Why the camera did not send it is in the companion's log.
 
+Since 0.6.4 a camera that sends no pictures says so in the row's place (companion 0.4.2's
+`sends-pictures`, `companion_camera.py`): a camera on CHDK, whose pictures the camera library
+cannot read after the first. The row keeps its place and its caption; the small picture, the
+notice, the button and the hint give way to one line saying the pictures are on the camera's card.
+
 Function declarations only, placed inside the page script's own scope; `startPicture` is called
 once when the script starts, and `showLatestPicture` with every `/status` read.
 """
@@ -31,12 +36,12 @@ PICTURE_ROW = """  <div id="picture-row" class="picture-row" hidden>
     <div class="picture-side">
       <p id="thumbnail-caption" class="hint">No picture yet: take a test shot.</p>
       <p id="thumbnail-behind" class="notice" hidden></p>
-      <div class="buttons"><button id="fetch-picture" class="btn" type="button">Show the whole
-        picture</button><span id="fetch-picture-result" class="hint"
+      <div id="picture-actions" class="buttons"><button id="fetch-picture" class="btn"
+        type="button">Show the whole picture</button><span id="fetch-picture-result" class="hint"
         aria-live="polite"></span></div>
-      <p class="hint">The small picture comes by itself after each shot. The whole picture is
-        read off the camera's card when you ask, between prints only, and takes a few seconds. A
-        camera saving RAW alone has no JPEG to show.</p>
+      <p id="picture-hint" class="hint">The small picture comes by itself after each shot. The
+        whole picture is read off the camera's card when you ask, between prints only, and takes a
+        few seconds. A camera saving RAW alone has no JPEG to show.</p>
     </div>
   </div>
 """
@@ -54,6 +59,11 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
   // Seconds a shot may take to send its small picture before the one shown counts as behind.
   var THUMBNAIL_WAIT_S = 20;
   var wholePictureWanted = false;
+  // Why a camera sends no pictures to the page, as the companion says (`sends-pictures`).
+  var noPicturesText = {
+    "chdk-no-pictures": "This camera runs CHDK, which cannot send its pictures over USB here. "
+      + "Every picture is on the camera's card as usual."
+  };
   var pictureResultText = {
     "saved": "",
     "printing": "Not during a print: the camera is busy taking its pictures.",
@@ -63,7 +73,8 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
       + "take a test shot, then try again in a few seconds.",
     "raw-only": "The latest picture is RAW only: set the camera to save a JPEG too.",
     "busy": "The camera is busy with a shot: try again in a moment.",
-    "not-supported": "This USB camera companion is older than 0.3.0: update it."
+    "not-supported": "This USB camera companion is older than 0.3.0: update it.",
+    "chdk-no-pictures": noPicturesText["chdk-no-pictures"]
   };
   function pictureCaption(kept, words) {
     if (!kept) { return ""; }
@@ -93,12 +104,29 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     });
     return since;
   }
+  function noPicturesReason(companion) {
+    var camera = companion.camera;
+    if (!camera || !camera.present) { return ""; }
+    return noPicturesText[camera.pictures] || "";
+  }
+  function showPicturesSent(sent) {
+    ["picture-actions", "picture-hint"].forEach(function (id) {
+      document.getElementById(id).hidden = !sent;
+    });
+    if (sent) { return; }
+    document.getElementById("latest-thumbnail").hidden = true;
+    document.getElementById("thumbnail-behind").hidden = true;
+    document.getElementById("whole-picture-card").hidden = true;
+  }
   function showLatestPicture(status) {
     var companion = status.usb_camera;
     var row = document.getElementById("picture-row");
     var wholeCard = document.getElementById("whole-picture-card");
     row.hidden = !(companion && companion.state === "found");
     if (row.hidden) { wholeCard.hidden = true; return; }
+    var noPictures = noPicturesReason(companion);
+    showPicturesSent(noPictures === "");
+    if (noPictures !== "") { setText("thumbnail-caption", noPictures); return; }
     var kept = keptSinceCleared(status);
     showKeptPicture("thumbnail", "latest-thumbnail", kept.thumbnail);
     setText("thumbnail-caption", kept.thumbnail

@@ -8,12 +8,14 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 from layer_intervalometer_usb.camera import Camera, CameraError
 from layer_intervalometer_usb.camera_worker import LOOK_INTERVAL_S, CameraWorker
 from layer_intervalometer_usb.fault_log import Fault
-from pretend_camera import PretendCamera
+from layer_intervalometer_usb.latest_picture import PictureShelf
+from pretend_camera import PretendCamera, ToldNews
 
 
 def running(worker: CameraWorker) -> threading.Thread:
@@ -208,15 +210,15 @@ def test_a_camera_that_left_usb_and_came_back_is_opened_again_and_its_old_handle
 
 def test_a_camera_found_or_gone_between_shots_is_told(monkeypatch: pytest.MonkeyPatch) -> None:
     # 0.3.0: switched off, asleep or unplugged, a camera leaves USB; the page hears so at once.
-    seen: list[str | None] = []
+    told = ToldNews()
     camera = PretendCamera()
-    worker = CameraWorker(lambda: camera if camera.on_its_port else None, seen.append)
+    worker = CameraWorker(lambda: camera if camera.on_its_port else None, told)
     worker.look_if_due()
-    assert seen == ["a camera"]
+    assert told.models == ["a camera"]
     camera.on_its_port = False
     worker.last_look = -LOOK_INTERVAL_S
     worker.look_if_due()
-    assert seen == ["a camera", None]
+    assert told.models == ["a camera", None]
     assert worker.camera is None
     assert not camera.used_after_it_left
 
@@ -305,20 +307,20 @@ def wait_until(condition: Callable[[], bool], seconds: float = 2.0) -> None:
 def test_a_file_kept_in_the_camera_memory_marks_it_as_having_no_card() -> None:
     # A 1000D with no card, on Katana, 2026-12-11: `//capt0000.cr2` instead of a card's folder.
     camera = PretendCamera()
-    told: list[bool] = []
-    camera_worker = CameraWorker(lambda: camera, card_seen=told.append, pictures=None)
+    told = ToldNews()
+    camera_worker = CameraWorker(lambda: camera, told, pictures=None)
     thread = running(camera_worker)
     try:
         assert camera_worker.fire(1, deadline_s=1.0) == "ok"
         camera.files_to_add.extend(["//capt0000.cr2", "//capt0001.jpg"])
-        wait_until(lambda: told == [True])
-        assert told == [True]
+        wait_until(lambda: told.cards == [True])
+        assert told.cards == [True]
         assert camera_worker.fire(2, deadline_s=1.0) == "no-card"
         assert camera.triggers == 2, "the camera is still fired, so a card put back is seen"
         assert camera.fetched == [], "no thumbnail is asked of a file in the camera's memory"
         camera.files_to_add.append("/store_00020001/DCIM/100CANON/_MG_4942.JPG")
-        wait_until(lambda: told == [True, False])
-        assert told == [True, False]
+        wait_until(lambda: told.cards == [True, False])
+        assert told.cards == [True, False]
         assert camera_worker.fire(3, deadline_s=1.0) == "ok"
     finally:
         camera_worker.stop()
@@ -331,12 +333,12 @@ def test_a_camera_that_saves_where_the_trigger_says_is_answered_at_once() -> Non
             super().trigger()
             return "/capt0000.jpg"
 
-    told: list[bool] = []
-    camera_worker = CameraWorker(SavesInMemory, card_seen=told.append)
+    told = ToldNews()
+    camera_worker = CameraWorker(SavesInMemory, told)
     thread = running(camera_worker)
     try:
         assert camera_worker.fire(1, deadline_s=1.0) == "no-card"
-        assert told == [True]
+        assert told.cards == [True]
     finally:
         camera_worker.stop()
         thread.join(timeout=2)
@@ -344,16 +346,66 @@ def test_a_camera_that_saves_where_the_trigger_says_is_answered_at_once() -> Non
 
 def test_the_files_of_a_card_never_mark_it_as_missing() -> None:
     camera = PretendCamera()
-    told: list[bool] = []
-    camera_worker = CameraWorker(lambda: camera, card_seen=told.append)
+    told = ToldNews()
+    camera_worker = CameraWorker(lambda: camera, told)
     thread = running(camera_worker)
     try:
         assert camera_worker.fire(1, deadline_s=1.0) == "ok"
         camera.files_to_add.append("/store_00020001/DCIM/100CANON/_MG_4808.CR2")
         wait_until(lambda: camera.files_to_add == [])
         time.sleep(0.1)
-        assert told == []
+        assert told.cards == []
         assert camera_worker.fire(2, deadline_s=1.0) == "ok"
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+class ChdkCamera(PretendCamera):
+    """A camera on libgphoto2's CHDK driver as a tester's ELPH 170 IS behaves (2026-12-13): the
+    trigger names the saved file, and only the first file read after opening succeeds; every
+    later one is gphoto2-108, the captured file missing from libgphoto2's list."""
+
+    def __init__(self) -> None:
+        super().__init__(chdk=True)
+        self.picture_number = 1431
+
+    def trigger(self) -> str | None:
+        super().trigger()
+        self.picture_number += 1
+        return f"/DCIM/120___01/IMG_{self.picture_number}.JPG"
+
+    def fetch(self, camera_path: str, whole: bool) -> bytes:
+        if self.fetched:
+            self.fetched.append((camera_path, whole))
+            raise CameraError("gphoto2-108")
+        return super().fetch(camera_path, whole)
+
+
+def test_a_chdk_camera_is_asked_for_no_pictures_and_says_so(tmp_path: Path) -> None:
+    camera = ChdkCamera()
+    told = ToldNews()
+    camera_worker = CameraWorker(lambda: camera, told, PictureShelf(tmp_path))
+    thread = running(camera_worker)
+    try:
+        assert [camera_worker.fire(shot, deadline_s=1.0) for shot in (1, 2, 3)] == ["ok"] * 3
+        assert told.pictures_words == ["chdk-no-pictures"]
+        assert camera_worker.fetch_picture(deadline_s=1.0) == "chdk-no-pictures"
+        assert camera.fetched == [], "no small picture nor whole one is read off a CHDK camera"
+        assert not (tmp_path / "thumbnail.jpg").exists()
+    finally:
+        camera_worker.stop()
+        thread.join(timeout=2)
+
+
+def test_a_camera_off_the_chdk_driver_is_said_to_send_pictures() -> None:
+    camera = PretendCamera()
+    told = ToldNews()
+    camera_worker = CameraWorker(lambda: camera, told)
+    thread = running(camera_worker)
+    try:
+        assert camera_worker.fire(1, deadline_s=1.0) == "ok"
+        assert told.pictures_words == ["yes"]
     finally:
         camera_worker.stop()
         thread.join(timeout=2)

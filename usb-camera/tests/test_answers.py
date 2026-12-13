@@ -83,3 +83,17 @@ def test_card_is_answered_from_what_the_camera_process_last_saw() -> None:
     ]
     without_card = CompanionCamera(fire, model)
     assert answer_to("card", without_card) == "unknown", "with no card source, as before"
+
+
+def test_sends_pictures_says_whether_the_open_camera_sends_any() -> None:
+    def sends_pictures_answer(pictures_word: str | None) -> str:
+        asking = CompanionCamera(never_fired, no_camera, pictures=lambda: pictures_word)
+        return answer_to("sends-pictures", asking)
+
+    assert [sends_pictures_answer(word) for word in ("yes", "chdk-no-pictures", None)] == [
+        "sends-pictures yes",
+        "sends-pictures chdk-no-pictures",
+        "sends-pictures unknown",
+    ]
+    without_source = CompanionCamera(never_fired, no_camera)
+    assert answer_to("sends-pictures", without_source) == "unknown", "as a 0.4.1 companion answers"

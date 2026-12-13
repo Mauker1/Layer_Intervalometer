@@ -5,6 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog: Layer Intervalometer, camera on USB
 
+## 0.4.2
+
+**A camera on CHDK no longer sends a picture that turns out to be the first one.** Through CHDK,
+the camera library loses track of each new picture right after taking it, so only the first one
+after the camera is opened could be read, and every later read failed with `gphoto2-108`: the
+page kept showing the print's first shot while the camera took twenty more, and "Show the whole
+picture" failed. The pictures themselves were always on the card. Now the companion asks a CHDK
+camera for no pictures at all, answers "Show the whole picture" with `chdk-no-pictures`, and says
+so to a new question, `sends-pictures`, so Layer Intervalometer 0.6.4 can say on its page that this
+camera's pictures are on its card. The fix in the camera library itself has been offered to the
+gphoto project; once a release carrying it is in this package, CHDK cameras can send pictures
+again.
+
 ## 0.4.1
 
 **A camera with no card is noticed.** A camera with its card left out still takes the picture,

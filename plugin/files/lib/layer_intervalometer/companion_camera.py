@@ -14,6 +14,11 @@ Since 0.6.1 a camera that is there is asked `card` too (companion 0.4.1): `card 
 when its pictures land in its own memory rather than on a card, and are lost (a 1000D with its
 card left in a computer, 2026-12-11). The report's `card` is then true or false; an older
 companion answers `unknown`, and `card` is null: not known, never guessed.
+
+Since 0.6.4 it is asked `sends-pictures` too (companion 0.4.2): `sends-pictures yes`, or
+`sends-pictures chdk-no-pictures` for a camera on CHDK, whose pictures the camera library cannot
+read after the first (DESIGN.md section 4.8). The report's `pictures` is that word; an older
+companion answers `unknown`, and `pictures` is null, and the page is as it was.
 """
 
 from __future__ import annotations
@@ -33,6 +38,8 @@ PRESENT_NO = "present=no"
 MODEL_FIELD = " model="
 CARD_REQUEST = "card"
 CARD_ANSWERS = {"card yes": True, "card no": False}
+SENDS_PICTURES_REQUEST = "sends-pictures"
+PICTURES_WORDS = ("yes", "chdk-no-pictures")
 
 CAMERA_REPLY_TIMEOUT_S = 2.0
 # As often as the box's radio: soon enough that a camera switched on shows while someone looks.
@@ -44,14 +51,29 @@ class CameraOnUsb:
     present: bool
     model: str
     card: bool | None = None
+    pictures: str | None = None
 
     def as_report(self) -> dict[str, Any]:
-        return {"present": self.present, "model": self.model, "card": self.card}
+        return {
+            "present": self.present,
+            "model": self.model,
+            "card": self.card,
+            "pictures": self.pictures,
+        }
 
 
 def card_in(answer_line: str) -> bool | None:
     """Whether a `card` answer says the camera has a card; None when it does not say."""
     return CARD_ANSWERS.get(answer_line.strip())
+
+
+def pictures_in(answer_line: str) -> str | None:
+    """`yes` or why the camera sends no pictures, from a `sends-pictures` answer; None when it
+    does not say."""
+    request, _, pictures_word = answer_line.strip().partition(" ")
+    if request != SENDS_PICTURES_REQUEST or pictures_word not in PICTURES_WORDS:
+        return None
+    return pictures_word
 
 
 def camera_in(answer_line: str) -> CameraOnUsb | None:
@@ -84,7 +106,8 @@ class CameraOnUsbWatch:
         camera = ask_box(line, CAMERA_REQUEST, camera_in, CAMERA_REPLY_TIMEOUT_S)
         if camera is not None and camera.present:
             card = ask_box(line, CARD_REQUEST, card_in, CAMERA_REPLY_TIMEOUT_S)
-            camera = CameraOnUsb(camera.present, camera.model, card)
+            pictures = ask_box(line, SENDS_PICTURES_REQUEST, pictures_in, CAMERA_REPLY_TIMEOUT_S)
+            camera = CameraOnUsb(camera.present, camera.model, card, pictures)
         self.keep(camera)
 
     def clear(self) -> None:

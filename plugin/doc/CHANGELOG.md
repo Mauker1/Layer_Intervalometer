@@ -5,6 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.6.4
+
+**A camera on CHDK says its pictures are on its card**, instead of showing a small picture that
+never changes. Through CHDK, the camera library on the printer can read only the first picture
+after the camera is opened, so the page kept the print's first shot while the camera took twenty
+more, and "Show the whole picture" failed with `gphoto2-108`. With layer-intervalometer-usb 0.4.2
+the picture row now says the camera runs CHDK and that every picture is on its card as usual, and
+the button and the stale-picture notice are not shown for it. Shots are counted as before.
+
 ## 0.6.3
 
 **Choose which of the printer's own timelapse frames are parked** (Snapmaker U1). With parked

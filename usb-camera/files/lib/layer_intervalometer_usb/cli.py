@@ -53,7 +53,11 @@ def main(argv: Sequence[str]) -> int:
 def serve(socket_path: str, camera: CameraProcess) -> int:
     try:
         answering = CompanionCamera(
-            camera.fire, camera.camera_model, camera.fetch_picture, camera.camera_card
+            camera.fire,
+            camera.camera_model,
+            camera.fetch_picture,
+            camera.camera_card,
+            camera.camera_pictures,
         )
         server = LineServer(socket_path, answering, camera.faults)
     except CompanionAlreadyRunningError as refusal:
