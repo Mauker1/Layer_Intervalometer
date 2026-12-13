@@ -5,6 +5,28 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.6.3
+
+**Choose which of the printer's own timelapse frames are parked** (Snapmaker U1). With parked
+pictures on, the head used to park at every layer for the U1's built-in timelapse, whatever the
+plan said, so a picture every 5 layers still parked every layer and looked like a bug. The plan
+card now has a choice beside the wait for those frames: park for every frame (as before, and still
+the default: the built-in video has the head at the same spot throughout), park only on the layers
+parked for a picture (the other frames are taken where the head is, and the print is not slowed
+for them), or never park for them (every built-in frame where the head is, as without this
+plugin). "Never" needs layer-intervalometer-park 0.3.4; with an older one the frames on picture
+layers are still parked, and the page says to update.
+
+**The print card says when the printer's own timelapse is recording**, and how its frames are
+being parked. On a printer that has one, the card also links to Fluidd's Timelapse page, where
+its videos are, so you do not have to go looking for them.
+
+**A small picture left from an earlier shot is said to be one.** When the camera on USB takes a
+shot but does not send its small picture, the page kept showing the last one it had, with no word
+that it was old (a tester's picture stayed at his print's first shot for 22 shots). It now says
+which shot the picture is from and which shot the camera took last, and that the USB camera
+companion's log says why.
+
 ## 0.6.2
 
 **Drawings in the guides.** Seven of the page's guides now carry a small drawing, between what you

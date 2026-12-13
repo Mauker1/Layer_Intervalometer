@@ -19,6 +19,8 @@ from layer_intervalometer.park_arming import (
     acknowledgement_script,
     arming_script,
     builtin_parks_script,
+    builtin_settle_script,
+    frames_in_place_script,
     no_builtin_parks_script,
     no_calls_yet_script,
 )
@@ -215,35 +217,40 @@ def test_the_built_in_frame_is_only_named_while_the_printers_own_timelapse_recor
         '{% set builtin_recording = "timelapse" in printer and printer.timelapse.is_active %}'
         in GCODE
     )
+    # Since park 0.3.4 three places name it: the frame kept in place at the top of the call, the
+    # parked frame, and the frame in place on a call that does not park. Each of the two tests it
+    # sits under is true only while the built-in timelapse records.
+    assert "{% set frame_in_place = builtin_recording and builtin_in_place > 0 %}" in GCODE
+    assert "{% set frame_at_park = builtin_recording and not frame_in_place %}" in GCODE
     frames = [index for index, line in enumerate(GCODE_LINES) if line == STOCK_FRAME]
-    assert len(frames) == 2
-    parked_frame, in_place_frame = frames
+    assert len(frames) == 3
+    kept_in_place, parked_frame, in_place_frame = frames
+    assert line_before(kept_in_place) == "{% if frame_in_place %}"
     assert GCODE_LINES[parked_frame - 3 : parked_frame] == [
-        "{% if builtin_recording %}",
+        "{% if frame_at_park %}",
         "G4 P{builtin_settle_ms}",
         "M400",
     ]
-    assert line_before(in_place_frame) == "{% elif builtin_recording %}"
+    assert line_before(in_place_frame) == "{% elif frame_at_park %}"
 
 
 def test_the_built_in_frame_with_no_park_is_taken_in_place_as_the_stock_line_takes_it() -> None:
     # Plugin off, stopped or absent: the same frame, at the same moment, as the stock
     # "Before layer change G-code" line, with no wait for the moves (no M400) and no move.
-    in_place = GCODE_LINES[GCODE_LINES.index("{% elif builtin_recording %}") + 1 :]
+    in_place = GCODE_LINES[GCODE_LINES.index("{% elif frame_at_park %}") + 1 :]
     assert in_place[:2] == [STOCK_FRAME, "{% endif %}"]
 
 
 def test_the_park_for_the_built_in_frame_needs_the_services_flag_and_a_spot() -> None:
     assert (
-        "{% set builtin_park = builtin_recording and park_for_builtin > 0 and spot_given %}"
-        in GCODE
+        "{% set builtin_park = frame_at_park and park_for_builtin > 0 and spot_given %}" in GCODE
     )
     assert "{% if shot_due or builtin_park %}" in GCODE
     assert "variable_park_for_builtin: 0" in MACRO_TEXT
 
 
 def test_a_parked_built_in_frame_is_taken_once_the_head_is_there() -> None:
-    parked_frame = GCODE.index(STOCK_FRAME)
+    parked_frame = GCODE.index(STOCK_FRAME, GCODE.index("G4 P{builtin_settle_ms}"))
     assert GCODE.index("M400") < parked_frame < GCODE.index("G4 P{dwell_ms}")
     assert parked_frame < GCODE.index("RESTORE_GCODE_STATE")
 
@@ -341,3 +348,63 @@ def test_a_print_start_puts_the_noted_call_back_to_none() -> None:
     assert no_calls_yet_script() == (
         "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=called_layer VALUE=-1"
     )
+
+
+# Since park 0.3.4 (his calls, 2026-12-13, on a tester's report): the built-in frames can all be
+# kept where the head is, and the End G-code's call does not take the head back to the print.
+
+
+def test_a_frame_kept_in_place_is_taken_before_any_move() -> None:
+    # Before the park's first line, so the frame shows the print as the stock line would.
+    kept_in_place = GCODE.index(STOCK_FRAME)
+    assert GCODE.index("{% if frame_in_place %}") < kept_in_place
+    assert kept_in_place < GCODE.index("{% if shot_due or builtin_park %}")
+    assert kept_in_place < GCODE.index("SAVE_GCODE_STATE")
+    assert "variable_builtin_in_place: 0" in MACRO_TEXT
+
+
+def test_the_frames_kept_in_place_are_never_parked() -> None:
+    # Kept in place, a frame is neither parked for (builtin_park) nor taken again at a picture's
+    # park or in the call's last branch: both of those sit under frame_at_park.
+    assert "{% set builtin_park = frame_at_park and" in GCODE
+    assert GCODE.count("{% if builtin_recording %}") == 0
+    assert GCODE.count("{% elif builtin_recording %}") == 0
+
+
+def test_the_end_call_puts_the_state_back_without_moving_the_head_back() -> None:
+    assert (
+        '{% set layer_count = (printer.print_stats.info.total_layer if "print_stats" in printer '
+        "else 0)|default(0, true)|int %}" in GCODE
+    )
+    assert "{% set print_ends = layer_count > 0 and layer >= layer_count %}" in GCODE
+    restore = GCODE_LINES.index("{% if print_ends %}")
+    assert GCODE_LINES[restore + 1 : restore + 5] == [
+        "RESTORE_GCODE_STATE NAME=li_park_shot",
+        "{% else %}",
+        "RESTORE_GCODE_STATE NAME=li_park_shot MOVE=1 MOVE_SPEED={park_speed}",
+        "{% endif %}",
+    ]
+    # The limits are put back either way, after the state.
+    assert GCODE.index("{% if print_ends %}") < GCODE.index("SET_VELOCITY_LIMIT VELOCITY={held")
+
+
+def test_the_frames_in_place_switch_sets_a_variable_the_macro_declares() -> None:
+    declared = set(re.findall(r"^variable_(\w+):", MACRO_TEXT, flags=re.MULTILINE))
+    assert frames_in_place_script(True) == (
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=builtin_in_place VALUE=1"
+    )
+    assert frames_in_place_script(False).endswith("VARIABLE=builtin_in_place VALUE=0")
+    assert set(re.findall(r"VARIABLE=(\w+)", frames_in_place_script(True))) <= declared
+    assert builtin_settle_script(2.0) == (
+        "SET_GCODE_VARIABLE MACRO=LI_PARK_SHOT VARIABLE=builtin_settle_ms VALUE=2000"
+    )
+
+
+def test_a_macro_from_0_3_4_reads_as_one_that_can_keep_the_frames_in_place() -> None:
+    newer = park_macro_in(
+        answer_with({"park_at_layer": -1, "shot_requests": 0, "builtin_in_place": 1})
+    )
+    older = park_macro_in(answer_with({"park_at_layer": -1, "shot_requests": 0}))
+    assert newer is not None and newer.can_take_frames_in_place and newer.takes_frames_in_place
+    assert older is not None and not older.can_take_frames_in_place
+    assert not older.takes_frames_in_place

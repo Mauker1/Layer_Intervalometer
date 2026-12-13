@@ -53,12 +53,18 @@ BUILTIN_SETTLE_MS = "builtin_settle_ms"
 # the printer's layer number, and one slicer line works in both (DESIGN.md 4.10). The service
 # puts it back to -1 when a print starts.
 CALLED_LAYER = "called_layer"
+# Since park 0.3.4: at 1, the built-in timelapse's frame is taken where the head is, before any
+# park, even on a layer parked for a picture. The service sets it for a print with parked pictures
+# on when the page's choice for the printer's own timelapse is "never park for it", and puts it
+# back to 0 when the print ends (`parked_shots.py`; his call, 2026-12-13, after a tester asked why
+# the head parked at every layer when he had asked for a picture every 5).
+BUILTIN_IN_PLACE = "builtin_in_place"
 
 # The variables the service sets; the macro declares these and the two it keeps itself.
 SET_BY_THE_SERVICE = (PARK_AT_LAYER, PARK_X, PARK_Y, LIFT_MM, DWELL_MS, PARK_EVERY, SHOTS_TAKEN)
 # Set by the service apart from any arming, and only on a macro that declares it (park 0.3.0):
 # Klipper refuses a script that sets a variable the macro does not have.
-SET_FOR_THE_BUILTIN_TIMELAPSE = (PARK_FOR_BUILTIN, BUILTIN_SETTLE_MS)
+SET_FOR_THE_BUILTIN_TIMELAPSE = (PARK_FOR_BUILTIN, BUILTIN_SETTLE_MS, BUILTIN_IN_PLACE)
 KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER, CALLED_LAYER)
 # Declared by the macro and no longer set by this service: since plugin 0.0.16 and park 0.0.2 the
 # park goes at the printer's own top speed, the macro's default. Kept declared so that 0.0.14
@@ -69,7 +75,7 @@ LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS)
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
     f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN},"
-    f"{CALLED_LAYER}"
+    f"{CALLED_LAYER},{BUILTIN_IN_PLACE}"
 )
 
 DISARMED = -1
@@ -86,6 +92,8 @@ class ParkMacroState:
     and parks once per arming. `park_for_builtin` is None for a macro older than park 0.3.0,
     which neither declares it nor takes the built-in timelapse's frames. `called_layer` is None
     for a macro older than park 0.3.3, which is armed by the printer's layer number.
+    `builtin_in_place` is None for a macro older than park 0.3.4, which takes a built-in frame
+    parked whenever it parks.
     """
 
     park_at_layer: int
@@ -95,6 +103,7 @@ class ParkMacroState:
     shots_taken: int | None = None
     park_for_builtin: int | None = None
     called_layer: int | None = None
+    builtin_in_place: int | None = None
 
     @property
     def armed(self) -> bool:
@@ -114,6 +123,16 @@ class ParkMacroState:
     def parks_for_builtin(self) -> bool:
         """Whether the macro is set to park at every call for the built-in timelapse now."""
         return bool(self.park_for_builtin)
+
+    @property
+    def can_take_frames_in_place(self) -> bool:
+        """Whether this macro can keep every built-in frame where the head is (park 0.3.4 on)."""
+        return self.builtin_in_place is not None
+
+    @property
+    def takes_frames_in_place(self) -> bool:
+        """Whether the macro is set to take the built-in frames where the head is now."""
+        return bool(self.builtin_in_place)
 
     @property
     def notes_its_calls(self) -> bool:
@@ -154,4 +173,5 @@ def park_macro_in(answer: object) -> ParkMacroState | None:
         whole_number(variables.get(SHOTS_TAKEN)),
         whole_number(variables.get(PARK_FOR_BUILTIN)),
         whole_number(variables.get(CALLED_LAYER)),
+        whole_number(variables.get(BUILTIN_IN_PLACE)),
     )

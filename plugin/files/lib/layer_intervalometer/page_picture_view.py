@@ -15,6 +15,11 @@ its own across the page, under the print and box cards, when "Show the whole pic
 it, and its Close button hides it again until the next one is asked for. A whole picture kept
 from before the page was opened is not shown until asked for.
 
+Since 0.6.3 a small picture older than the latest shot the camera took is said to be one, once
+that shot is some seconds old (`last_shot` in the companion's report, `box_watch.py`): a tester's
+picture stayed at his print's first shot while 22 were taken, and the page did not say so
+(2026-12-13). Why the camera did not send it is in the companion's log.
+
 Function declarations only, placed inside the page script's own scope; `startPicture` is called
 once when the script starts, and `showLatestPicture` with every `/status` read.
 """
@@ -25,6 +30,7 @@ PICTURE_ROW = """  <div id="picture-row" class="picture-row" hidden>
     <img id="latest-thumbnail" class="thumbnail" alt="The latest picture, small" hidden>
     <div class="picture-side">
       <p id="thumbnail-caption" class="hint">No picture yet: take a test shot.</p>
+      <p id="thumbnail-behind" class="notice" hidden></p>
       <div class="buttons"><button id="fetch-picture" class="btn" type="button">Show the whole
         picture</button><span id="fetch-picture-result" class="hint"
         aria-live="polite"></span></div>
@@ -45,6 +51,8 @@ WHOLE_PICTURE_CARD = """<section id="whole-picture-card" class="card whole" hidd
 """
 
 PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null };
+  // Seconds a shot may take to send its small picture before the one shown counts as behind.
+  var THUMBNAIL_WAIT_S = 20;
   var wholePictureWanted = false;
   var pictureResultText = {
     "saved": "",
@@ -70,6 +78,12 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     pictureShown[kind] = kept.at;
     image.src = "./latest-picture/" + kind + ".jpg?at=" + encodeURIComponent(kept.at);
   }
+  function thumbnailBehindText(lastShot, thumbnail) {
+    if (!lastShot || !thumbnail || thumbnail.shot === null) { return ""; }
+    if (thumbnail.shot >= lastShot.shot || lastShot.seconds_ago < THUMBNAIL_WAIT_S) { return ""; }
+    return "The camera took shot " + lastShot.shot + " but has not sent its small picture: this "
+      + "one is from shot " + thumbnail.shot + ". The USB camera companion's log says why.";
+  }
   function keptSinceCleared(status) {
     var cleared = status.print_card_cleared_at || 0;
     var kept = status.latest_picture || {};
@@ -90,6 +104,9 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null }
     setText("thumbnail-caption", kept.thumbnail
       ? pictureCaption(kept.thumbnail, "Small, from the camera")
       : "No picture yet: take a test shot.");
+    var behind = thumbnailBehindText(companion.last_shot, kept.thumbnail);
+    document.getElementById("thumbnail-behind").hidden = behind === "";
+    setText("thumbnail-behind", behind);
     document.getElementById("fetch-picture").disabled = isUnderway(status.print);
     wholeCard.hidden = !(wholePictureWanted && kept.picture);
     if (wholeCard.hidden) { return; }

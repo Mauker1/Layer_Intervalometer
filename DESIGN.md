@@ -1268,6 +1268,33 @@ layers, built-in timelapse off):** the mainline cube (`Cube_PLA_1.8g_3m16sv2.gco
 pictures labelled layers 0, 2 ... 14 and a parked end frame (`last shot (complete)`), with no
 "without parking" in the log.
 
+**Which built-in frames are parked, and the end park (plugin 0.6.3 and park 0.3.4, written
+2026-12-13; the macro rendered with Jinja2 against pretend printers in a scratch check, the
+service tested with pretend readings; not yet on a printer).** *Why:* a tester (2026-12-13) set a
+picture every 5 layers with parking on and the U1's timelapse on, saw the head park at every layer,
+and reported it as a bug; the page said so only in its park rows. He also saw the head go back to
+the finished part after the End G-code's park, for nothing. *The choice* (his call, 2026-12-13): a
+plan setting, `builtin_frames`, of three values. `every-frame`, the default, is the rule above.
+`picture-layers` leaves `park_for_builtin` at 0: on a layer parked for a picture the macro is at
+the spot anyway and takes the built-in frame there, after the settle (sent once a print, since only
+`builtin_parks_script` sent it before); on the others the frame is taken in place, so the print is
+not slowed. `in-place` sets a new variable, `builtin_in_place`, to 1: the macro takes the frame at
+the top of the call, before any park, and never at a park, so the built-in video is the stock one.
+The service holds both variables to the choice at every reading while a print with parked
+pictures is active, and puts them back to 0 otherwise, as it does `park_for_builtin`. A macro
+older than 0.3.4 does not declare `builtin_in_place`, and Klipper would refuse the script, so the
+service never sends it there: `in-place` is followed as `picture-layers`, and the page asks for
+the update. *The end park:* the macro knows the End G-code's call by `LAYER` reaching
+`print_stats.info.total_layer` (the count the service reads too, so no new variable); after its
+park it runs `RESTORE_GCODE_STATE` without `MOVE`, so the G-code state is put back and the head
+stays at the spot. Klipper leaves the G-code position where the head is then, so the End G-code's
+moves start from there. A file with no layer count (0) is never taken for one that ended, and the
+calls at layer changes are all below the count in both slicers (read above), so only the End
+G-code's call matches. *Also in 0.6.3:* the companion's report carries the latest shot the camera
+on USB took (`last_shot`), and the page says when the small picture it shows is from an earlier
+shot, 20 s after that shot; the print card says when the built-in timelapse records and links to
+Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
+
 ## 5. The line protocol (proposal)
 
 Plain text, one line per message, newline ended, ASCII only. The printer always speaks first. The

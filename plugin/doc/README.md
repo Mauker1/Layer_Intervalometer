@@ -142,6 +142,13 @@ off or this plugin is stopped or absent, exactly as the stock line did. Each lay
 more while it records (300 layers, about 23 minutes); the plan card says so. On any other printer
 nothing changes.
 
+Since 0.6.3 the plan card lets you choose which of those frames are parked: every frame (the
+default, as above), only the frames on the layers parked for a picture (the others are taken where
+the head is, and cost no time), or none (every frame where the head is; needs
+layer-intervalometer-park 0.3.4). While the built-in timelapse records, the print card says so and
+how its frames are parked, and on a U1 it links to Fluidd's Timelapse page, where the built-in
+videos are.
+
 **A camera on the printer's USB, with no box** (since 0.0.19): install
 the companion package **layer-intervalometer-usb** and plug the camera into the printer by its own
 USB cable. The companion speaks to the camera through gphoto2 and answers this plugin as a box

@@ -13,6 +13,12 @@ a finished print and of the pictures kept so far, and a test shot clears it too,
 picture is never taken for the test shot's (his call, 2026-12-11). The server keeps the time
 (`print_card_cleared_at`, the printer's clock); Recent prints keeps the print.
 
+Since 0.6.3 (his calls, 2026-12-13, on a tester's report) the card says when the printer's own
+timelapse is recording the print too, and how its frames are parked (the choice in the plan card,
+`page_park_view.py`), and on a printer that has one it links to Fluidd's Timelapse page, where its
+videos are (Fluidd routes by hash, so the page is `/#/timelapse`, reached as `../#/timelapse`
+from this page's own `/layer-intervalometer/`: the page never names an absolute path).
+
 Function declarations only, placed inside the page script's own scope (`page_script.py`), which
 calls `showPrint` with every `/status` it reads. Like the rest of the page it writes text, never
 markup: a file name is whatever the slicer or the person chose.
@@ -32,9 +38,12 @@ NOW_CARD = """<section class="card now">
     <div class="stat"><b id="now-missed">0</b><span>missed</span></div>
   </div>
   <div id="now-tallies" class="tallies" hidden></div>
+  <p id="now-builtin" class="hint" hidden></p>
   <p id="now-missed-why" class="notice" hidden></p>
   <p id="now-hint" class="hint">Counts of the print being followed. Sent means the box passed it
     on.</p>
+  <p id="builtin-videos" class="hint" hidden>The printer's own timelapse videos are in Fluidd:
+    <a href="../#/timelapse" target="_blank" rel="noopener">open its Timelapse page</a>.</p>
   <div id="clear-row" class="buttons" hidden><button id="clear-print-card" class="btn"
     type="button">Clear</button><span id="clear-result" class="hint"
     aria-live="polite"></span></div>
@@ -180,9 +189,31 @@ PRINT_VIEW_SCRIPT = """  var moonrakerText = {
   function startClearing() {
     document.getElementById("clear-print-card").addEventListener("click", clearPrintCard);
   }
+  var builtinNowSaid = {
+    "every-frame": "parked for every one of its frames",
+    "picture-layers": "its frames parked only on the layers parked for a picture",
+    "in-place": "its frames taken where the head is"
+  };
+  function builtinNowText(status, builtin) {
+    if (!builtin.recording || !isUnderway(status.print)) { return ""; }
+    if (!savedSettings.park_for_shots || !builtin.macro_takes_its_frames) {
+      return "The printer's own timelapse is recording this print too.";
+    }
+    return "The printer's own timelapse is recording this print too, "
+      + builtinNowSaid[builtinChoiceFollowed(builtin)] + ".";
+  }
+  function showBuiltinTimelapse(status) {
+    var builtin = status.builtin_timelapse;
+    var hasOne = Boolean(builtin) && builtin.recording !== null;
+    var said = hasOne ? builtinNowText(status, builtin) : "";
+    document.getElementById("builtin-videos").hidden = !hasOne;
+    document.getElementById("now-builtin").hidden = said === "";
+    setText("now-builtin", said);
+  }
   function showPrint(status) {
     setText("print-state", printStateText(status));
     showNow(status);
+    showBuiltinTimelapse(status);
     listPrints(status.prints || []);
     setText("record-problem", status.record_problem
       ? "This record could not be saved, so a restart will lose it: " + status.record_problem

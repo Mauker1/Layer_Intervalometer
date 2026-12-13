@@ -206,6 +206,7 @@ def test_the_snapshot_says_how_the_printer_answered() -> None:
             "recording": None,
             "macro_takes_its_frames": False,
             "parks_for_it": False,
+            "can_keep_frames_in_place": False,
         },
     }
     follower.follow_once()

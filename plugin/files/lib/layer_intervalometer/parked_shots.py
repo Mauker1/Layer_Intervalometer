@@ -37,6 +37,15 @@ right by the next reading. At 1 the macro parks at every call while the printer'
 records, and takes that frame parked; those parks are not counted, so no picture is fired for
 them. Whether the built-in timelapse records is read here for the page only: the macro decides.
 
+**Which built-in frames are parked** (plugin 0.6.3, park 0.3.4; his call of 2026-12-13, after a
+tester saw the head park at every layer with a picture every 5 and took it for a bug): the page
+chooses, and the same hold applies. Every frame (`park_for_builtin` at 1, the default, as above);
+only the frames on a layer parked for a picture (`park_for_builtin` at 0: on such a layer the
+head is at the spot anyway, so its frame is taken there, and the settle is sent once a print for
+it); or none (`builtin_in_place` at 1, a macro from park 0.3.4 on: every frame where the head is,
+before any park). An older macro asked for none gets the frames on picture layers, the nearest it
+can do, and the page asks for the update.
+
 **Armed by the macro's calls** (park 0.3.3, plugin 0.3.3; DESIGN.md 4.10): the slicers number the
 macro's call differently. Snapmaker Orca calls it inside the layer change with the layer about to
 start, so the call between the printer's layers k and k+1 says `LAYER=k`; mainline OrcaSlicer
@@ -64,12 +73,19 @@ from layer_intervalometer.park_arming import (
     acknowledgement_script,
     arming_script,
     builtin_parks_script,
+    builtin_settle_script,
     disarming_script,
+    frames_in_place_script,
     no_builtin_parks_script,
     no_calls_yet_script,
 )
 from layer_intervalometer.park_macro import DISARMED, END_LINE, ParkMacroState
 from layer_intervalometer.printer_reach import PrinterReach, park_spot
+from layer_intervalometer.setting_checks import (
+    FRAMES_ALL_PARKED,
+    FRAMES_IN_PLACE,
+    FRAMES_ON_PICTURE_LAYERS,
+)
 from layer_intervalometer.settings import IntervalometerSettings
 from layer_intervalometer.shot_policy import LAST_SHOT, LAYER_SHOT, TIME_SHOT, DueShot
 
@@ -132,8 +148,13 @@ class ParkedShots:
         # Whether the macro takes those frames (park 0.3.0), and is set to park for them now.
         self.macro_takes_builtin_frames = False
         self.macro_parks_for_builtin = False
+        # Whether the macro can take every built-in frame where the head is (park 0.3.4).
+        self.macro_can_take_frames_in_place = False
         # Klipper refused to set it during this print: not asked again until the print is over.
         self.builtin_parks_refused = False
+        # The settle for the frames on picture layers, sent once a print: put back between prints
+        # by `keep_builtin_parks`, not by `print_started`, which comes after the first reading.
+        self.builtin_settle_sent = False
 
     @property
     def armed(self) -> bool:
@@ -298,6 +319,9 @@ class ParkedShots:
             self.builtin_timelapse = reading.builtin_timelapse
             self.macro_takes_builtin_frames = macro is not None and macro.takes_builtin_frames
             self.macro_parks_for_builtin = macro is not None and macro.parks_for_builtin
+            self.macro_can_take_frames_in_place = (
+                macro is not None and macro.can_take_frames_in_place
+            )
             self.keep_builtin_parks(reading, settings)
         armed = self.armed_due
         if reading.status is None or armed is None:
@@ -311,7 +335,7 @@ class ParkedShots:
     def keep_builtin_parks(
         self, reading: MoonrakerReading, settings: IntervalometerSettings
     ) -> None:
-        """Hold the macro's `park_for_builtin` at 1 during a print with parked pictures on."""
+        """Hold the macro to the page's choice for the built-in frames during a parked print."""
         macro = reading.park_macro
         status = reading.status
         if status is None or macro is None or not macro.takes_builtin_frames:
@@ -319,13 +343,42 @@ class ParkedShots:
         if not status.active:
             # Between prints: the next print may ask again after a refusal.
             self.builtin_parks_refused = False
-        wanted = status.active and wants_parked_pictures(settings)
+            self.builtin_settle_sent = False
+        parked_print = status.active and wants_parked_pictures(settings)
+        choice = builtin_choice_for(settings, macro) if parked_print else None
+        self.hold_builtin_parks(macro, choice == FRAMES_ALL_PARKED, settings)
+        self.hold_frames_in_place(macro, choice == FRAMES_IN_PLACE)
+        if choice == FRAMES_ON_PICTURE_LAYERS:
+            self.send_builtin_settle(settings)
+
+    def hold_builtin_parks(
+        self, macro: ParkMacroState, wanted: bool, settings: IntervalometerSettings
+    ) -> None:
+        """Hold `park_for_builtin` at 1 while every built-in frame is to be parked, else at 0."""
         if wanted == macro.parks_for_builtin:
             return
         if wanted:
             self.park_for_builtin(settings)
         else:
             self.run_script(no_builtin_parks_script())
+
+    def hold_frames_in_place(self, macro: ParkMacroState, wanted: bool) -> None:
+        """Hold `builtin_in_place` at 1 while no built-in frame is to be parked (park 0.3.4)."""
+        if not macro.can_take_frames_in_place or wanted == macro.takes_frames_in_place:
+            return
+        if wanted and self.builtin_parks_refused:
+            return
+        outcome, detail = self.run_script(frames_in_place_script(wanted))
+        if outcome == SCRIPT_REFUSED and wanted:
+            self.builtin_parks_refused = True
+            _log.warning("the printer refused to keep the built-in frames in place: %s", detail)
+
+    def send_builtin_settle(self, settings: IntervalometerSettings) -> None:
+        """The wait before a built-in frame at a picture's park, once a print."""
+        if self.builtin_settle_sent:
+            return
+        self.builtin_settle_sent = True
+        self.run_script(builtin_settle_script(settings.builtin_settle_s))
 
     def park_for_builtin(self, settings: IntervalometerSettings) -> None:
         """Set the macro to park for every built-in frame, at the spot the pictures park at.
@@ -403,7 +456,16 @@ class ParkedShots:
             "recording": self.builtin_timelapse,
             "macro_takes_its_frames": self.macro_takes_builtin_frames,
             "parks_for_it": self.macro_parks_for_builtin,
+            "can_keep_frames_in_place": self.macro_can_take_frames_in_place,
         }
+
+
+def builtin_choice_for(settings: IntervalometerSettings, macro: ParkMacroState) -> str:
+    """The page's choice for the built-in frames, as far as this macro can follow it: a macro
+    older than park 0.3.4 cannot keep every frame in place, so it parks only on picture layers."""
+    if settings.builtin_frames == FRAMES_IN_PLACE and not macro.can_take_frames_in_place:
+        return FRAMES_ON_PICTURE_LAYERS
+    return settings.builtin_frames
 
 
 def self_armed_into(layer: int, macro: ParkMacroState, total_layers: int) -> bool:

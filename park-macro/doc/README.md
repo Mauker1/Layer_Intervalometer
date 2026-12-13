@@ -70,13 +70,22 @@ While the print has the built-in timelapse switched on:
   it has arrived (during a print the U1's camera shows the head as it was up to about a second
   earlier); a park the plugin did not ask for fires no picture of your camera and waits half a
   second instead of the page's wait;
+- with Layer Intervalometer 0.6.3 or newer, its page chooses: that (every frame parked, the
+  default), only the frames on a layer it parks for a picture, or, with this package at 0.3.4 or
+  newer, none: every built-in frame where the head is, taken before any park;
 - otherwise (parking off, the plugin stopped or not installed) it takes the frame where the head
   is, with no move and no wait, exactly as the stock `TIMELAPSE_TAKE_FRAME` line does, so the
   built-in video is as it was.
 
 **It makes the print longer:** while the built-in timelapse records, every layer parks, about
 4.5 s a layer (300 layers, about 23 minutes). To skip it for one print, switch parking off on
-Layer Intervalometer's page, or start the print with the built-in timelapse off; no reslice.
+Layer Intervalometer's page, choose to park only on picture layers or never (plugin 0.6.3), or
+start the print with the built-in timelapse off; no reslice.
+
+**After the last picture the head stays where it is** (since 0.3.4). The End G-code's call,
+`LAYER={total_layer_count}`, is known by its layer reaching the print's layer count; after its
+park the macro puts the G-code state back without taking the head back to the print, since the
+End G-code moves it away next.
 
 **Before you uninstall this package**, put `TIMELAPSE_TAKE_FRAME` back in the slicer's "Before
 layer change G-code", take the `LI_PARK_SHOT` lines out, and slice again: without the macro the

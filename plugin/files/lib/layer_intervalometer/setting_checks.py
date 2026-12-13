@@ -56,6 +56,13 @@ OUTPUT_KINDS = ("bluetooth", "cable", "infrared", "usb")
 # names no servo, and would switch it on.
 OPT_IN_OUTPUT_KINDS = ("servo",)
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
+# The printer's own timelapse during a print with parked pictures (0.6.3, his call 2026-12-13):
+# every frame parked, as since 0.3.0; only the frames on a layer parked for a picture; or none,
+# every frame where the head is (needs park 0.3.4). `parked_shots.py` holds the macro to it.
+FRAMES_ALL_PARKED = "every-frame"
+FRAMES_ON_PICTURE_LAYERS = "picture-layers"
+FRAMES_IN_PLACE = "in-place"
+BUILTIN_FRAME_CHOICES = (FRAMES_ALL_PARKED, FRAMES_ON_PICTURE_LAYERS, FRAMES_IN_PLACE)
 
 
 def switch_value(name: str, value: object) -> bool:
@@ -178,6 +185,7 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "park_lift_mm": park_lift_value,
     "park_dwell_s": park_dwell_value,
     "builtin_settle_s": builtin_settle_value,
+    "builtin_frames": choice_of(BUILTIN_FRAME_CHOICES),
     "timer_interval_s": interval_value,
     "timer_stop_after_h": run_limit_value,
     "timer_during_a_print": choice_of(TIMER_DURING_A_PRINT),

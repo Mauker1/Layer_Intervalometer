@@ -1,5 +1,20 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.3.4
+
+**The head stays put after the last picture.** The End G-code's call, `LI_PARK_SHOT
+LAYER={total_layer_count}`, parked the head for the picture of the finished part and then took it
+back to the print, where there is nothing left to print, before the End G-code moved it away
+again. The macro now knows that call by its layer reaching the print's layer count, and after it
+puts the G-code state back without moving the head (a tester's report). Every other park is as
+before.
+
+**The printer's own timelapse frames can all be kept where the head is** (Snapmaker U1). With
+Layer Intervalometer 0.6.3 and its plan set to never park for the built-in timelapse, the macro
+takes each built-in frame where the head is, before any park, even on a layer it parks for a
+picture. With the plugin's other two choices, or an older plugin, nothing changes. Installing it
+restarts Klipper once.
+
 ## 0.3.3
 
 **Each call now notes its layer**, so that Layer Intervalometer 0.3.3 arms the park for the

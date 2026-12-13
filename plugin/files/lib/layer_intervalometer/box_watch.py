@@ -42,6 +42,11 @@ page's "Ask now" asks both. An older companion answers `unknown`, and nothing is
 Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs chosen on the
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
 With every output switched off nothing is sent, and the shot is answered `nothing-chosen`.
+
+Since 0.6.3 the companion's report also carries its `last_shot`: the number of the latest shot the
+camera on USB took, and how many seconds ago. The page holds the small picture it shows to it, so a
+picture left from an earlier shot is said to be one (a tester's report, 2026-12-13: the picture
+stayed at the print's first shot while 22 were taken, and nothing on the page said so).
 """
 
 from __future__ import annotations
@@ -99,6 +104,8 @@ OutputChoice = Callable[[dict[str, Any]], list[str] | None]
 
 # The companion's one output, and its ask for the latest whole picture.
 USB_OUTPUT = "usb"
+# What an output answers when it did its part: for the companion, the camera took the picture.
+OUTPUT_DID_ITS_PART = "ok"
 PICTURE_REQUEST = "picture"
 # One device's firing for a shot, run on a thread of its own when both are fired.
 Firing = Callable[[], ShotPart]
@@ -159,6 +166,8 @@ class BoxWatch:
         self.companion_faults = FaultsWatch(history)
         self.box: dict[str, Any] = {"state": NO_BOX}
         self.usb_camera: dict[str, Any] | None = None
+        # The latest shot the camera on USB took, and when (the monotonic clock).
+        self.last_usb_shot: tuple[int, float] | None = None
         self.devices: list[SerialDevice] = []
         self.stopping = threading.Event()
 
@@ -175,6 +184,8 @@ class BoxWatch:
             usb_camera = with_camera(
                 self.usb_camera, self.camera_on_usb.report(), self.companion_faults.report()
             )
+            if usb_camera is not None and self.last_usb_shot is not None:
+                usb_camera["last_shot"] = last_shot_report(self.last_usb_shot, time.monotonic())
             return {
                 "box": shown_device(box, usb_camera),
                 "usb_camera": usb_camera,
@@ -262,6 +273,9 @@ class BoxWatch:
             if shot.outcome == SHOT_NOT_ANSWERED:
                 silence = Greeting(NOT_ANSWERING, unexpected_lines=shot.unexpected_lines)
                 self.drop_companion(report_of(silence, line.port_path))
+        if shot.output_results.get(USB_OUTPUT) == OUTPUT_DID_ITS_PART:
+            with self.lock:
+                self.last_usb_shot = (shot_number, time.monotonic())
         return shot_report_of(shot), [USB_OUTPUT]
 
     def fetch_picture(self) -> dict[str, Any]:
@@ -423,6 +437,12 @@ def with_camera(
         return None
     told = {"camera": camera, "faults": faults}
     return {**usb_camera, **{key: value for key, value in told.items() if value is not None}}
+
+
+def last_shot_report(last_shot: tuple[int, float], now: float) -> dict[str, Any]:
+    """The latest shot the camera on USB took, for the page: its number, and seconds since."""
+    shot_number, taken_at = last_shot
+    return {"shot": shot_number, "seconds_ago": round(now - taken_at, 1)}
 
 
 def shown_device(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:

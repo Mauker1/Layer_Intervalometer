@@ -467,6 +467,8 @@ back of the bed unless you type X and Y (on a Snapmaker U1, X 135.5 and Y 267 ke
 Good to know:
 
 - **Keep the print sequence "by layer"** (the slicer's default). "By object" is not supported.
+- **After the last picture the head stays at the spot** (park package 0.3.4 and newer): the End
+  G-code moves it away from there, so it does not go back over the finished part first.
 - **Each park adds a few seconds per layer** (on a U1 about 0.8 s out, the wait, and 0.8 s back).
   On a 450-layer print that is 15 to 30 minutes.
 - **The empty bed is taken where the head is.**
@@ -486,12 +488,27 @@ print has the built-in timelapse switched on, the head parks at **every layer** 
 the layers your camera skips too, so the built-in video shows the head at the same spot in every
 frame. Your camera still fires only on its own layers.
 
+**Which frames are parked is your choice** (since plugin 0.6.3): on the plan card, under the
+parking rows, "For the printer's own timelapse, park":
+
+| Choice | The built-in video | The print |
+| --- | --- | --- |
+| for every frame, all at the same spot (the default) | the head at the spot in every frame | about 4.5 s longer a layer |
+| only on the layers parked for a picture | the head at the spot on your camera's layers, where it is on the others | only your camera's parks |
+| never: its frames are taken where the head is | as with the stock profile | only your camera's parks |
+
+"Never" needs layer-intervalometer-park **0.3.4**; with an older park package the frames on your
+camera's layers are still parked, and the plan card says to update.
+
 The printer's video always comes first: with parking off, the plugin stopped, or the plugin not
 installed, the macro takes the built-in frame where the head is, exactly as the stock profile
 does, so the built-in video is as it was.
 
-**It makes the print longer.** While the built-in timelapse records, every layer parks, about
-4.5 s a layer:
+While the built-in timelapse records, the print card says so, and how its frames are parked. On a
+U1 the print card also links to Fluidd's Timelapse page, where the printer keeps its own videos.
+
+**Parking every frame makes the print longer.** While the built-in timelapse records, every layer
+parks, about 4.5 s a layer:
 
 | Part of a park | About |
 | --- | --- |
@@ -528,7 +545,7 @@ the next print.
 3. On the plugin's page, switch on **Take pictures** and **Move the head out of the way for each
    picture**.
 4. Start the print with the printer's own timelapse on, as you always would (the option when you
-   start the print on the U1). The plan card then says the head parks at every layer.
+   start the print on the U1). The plan card then says how its frames are parked.
 
 #### Turn it off for one print
 
@@ -539,6 +556,8 @@ Nothing to reslice; the same file works either way.
   the next layer.
 - **The printer's own timelapse off** for that print: no built-in frames and no parks for them.
   Your camera's parked pictures go on as set on the page.
+- **"Only on the layers parked for a picture" or "never"** on the plan card: only your camera's
+  layers park. A change counts from the next reading, mid-print too.
 
 #### Turn it off for good, or remove the park package
 

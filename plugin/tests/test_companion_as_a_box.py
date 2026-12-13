@@ -65,6 +65,40 @@ def test_a_shot_fires_the_companion(tmp_path: Path, companion: CompanionOnASocke
     assert companion.heard[-1] == "fire 1"
 
 
+def test_the_companions_report_carries_the_latest_shot_its_camera_took(
+    tmp_path: Path, companion: CompanionOnASocket
+) -> None:
+    # 0.6.3: the page holds the small picture it shows to it (a tester's report, 2026-12-13).
+    watch = BoxWatch(tmp_path / "no-by-id-here", None, companion.socket_path)
+    watch.look_once()
+    assert "last_shot" not in watch.snapshot()["usb_camera"]
+    watch.fire_test_shot()
+    watch.fire_test_shot()
+    last_shot = watch.snapshot()["usb_camera"]["last_shot"]
+    assert last_shot["shot"] == 2
+    assert 0 <= last_shot["seconds_ago"] < 5
+
+
+def test_a_shot_the_camera_did_not_take_is_not_the_latest(tmp_path: Path) -> None:
+    def no_camera(request_line: str) -> str:
+        if request_line.startswith("fire "):
+            return f"fired {request_line.split()[1]} usb=no-camera"
+        return answer_as_the_companion(request_line)
+
+    cameraless = CompanionOnASocket(no_camera)
+    try:
+        watch = BoxWatch(tmp_path / "no-by-id-here", None, cameraless.socket_path)
+        watch.look_once()
+        watch.fire_test_shot()
+        assert "last_shot" not in watch.snapshot()["usb_camera"]
+    finally:
+        cameraless.close()
+
+
+def test_the_last_shot_is_said_in_whole_tenths_of_a_second() -> None:
+    assert box_watch.last_shot_report((7, 100.0), 112.345) == {"shot": 7, "seconds_ago": 12.3}
+
+
 def test_a_box_and_the_companion_are_both_kept_and_both_fired(
     tmp_path: Path, companion: CompanionOnASocket
 ) -> None:

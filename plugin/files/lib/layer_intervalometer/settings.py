@@ -42,6 +42,7 @@ from typing import Any
 from layer_intervalometer.request_body import BadRequestError
 from layer_intervalometer.setting_checks import (
     BOTH_FIRE,
+    FRAMES_ALL_PARKED,
     INFRARED_CODES,
     PER_LAYER,
     SETTING_CHECKS,
@@ -71,6 +72,9 @@ class IntervalometerSettings:
     # The wait before the printer's own timelapse frame at a park (0.5.0, his call of 2026-12-09),
     # the macro's `builtin_settle_ms`. Never below what the printer tests proved (DESIGN.md 4.10).
     builtin_settle_s: float = 1.5
+    # Which of the printer's own timelapse frames are parked during a print with parked pictures
+    # (0.6.3, his call of 2026-12-13): every one by default, as since 0.3.0.
+    builtin_frames: str = FRAMES_ALL_PARKED
     timer_interval_s: float = 10.0
     timer_stop_after_h: float = 8.0
     timer_during_a_print: str = BOTH_FIRE

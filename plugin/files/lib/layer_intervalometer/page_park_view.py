@@ -11,6 +11,11 @@ Since 0.3.0 a second line says what parking does for the printer's own built-in 
 from `builtin_timelapse` in `./status`: shown only on a printer that has one (a Snapmaker U1),
 since nowhere else does the park macro take its frames. Since 0.5.0 the wait before that frame
 is a field of its own, shown with that line (`builtin_settle_s`).
+
+Since 0.6.3 a choice of which of those frames are parked sits with them (`builtin_frames`, his call
+of 2026-12-13): every frame, only the frames on a layer parked for a picture, or none. The line
+says what the choice in force does, and asks for park 0.3.4 when the macro cannot keep every
+frame in place (`parked_shots.py` then parks the frames on picture layers).
 """
 
 from __future__ import annotations
@@ -35,6 +40,12 @@ PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the
   <div id="park-rows" hidden>
     <p id="park-state" class="hint"></p>
     <p id="builtin-park-state" class="hint" hidden></p>
+    <p id="builtin-frames-row" hidden><label>For the printer's own timelapse, park
+      <select id="builtin-frames">
+        <option value="every-frame">for every frame, all at the same spot</option>
+        <option value="picture-layers">only on the layers parked for a picture</option>
+        <option value="in-place">never: its frames are taken where the head is</option>
+      </select></label></p>
     <p><label>Park at X <input id="park-x" type="number" min="-1" max="2000" step="0.1"></label>
       <label>Y <input id="park-y" type="number" min="-1" max="2000" step="0.1"></label>
       <span class="hint">(-1 for the back of the bed)</span></p>
@@ -78,26 +89,47 @@ PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
     }
     return "The park macro is on this printer.";
   }
+  var builtinFramesSaid = {
+    "every-frame": "the head parks at every layer for its frames, so they are all taken at the " +
+      "same spot. " + $builtin_park_cost,
+    "picture-layers": "its frames are taken at the spot on the layers parked for a picture, " +
+      "and where the head is on the other layers.",
+    "in-place": "its frames are all taken where the head is, as without this plugin."
+  };
+  function builtinChoice() {
+    return savedSettings.builtin_frames || "every-frame";
+  }
+  function builtinChoiceFollowed(builtin) {
+    var chosen = builtinChoice();
+    if (chosen === "in-place" && !builtin.can_keep_frames_in_place) { return "picture-layers"; }
+    return chosen;
+  }
+  function builtinUpdateText(builtin) {
+    if (builtinChoiceFollowed(builtin) === builtinChoice()) { return ""; }
+    return " To keep every frame where the head is, update layer-intervalometer-park to 0.3.4 " +
+      "or newer: until then the frames on picture layers are parked.";
+  }
   function builtinParkingText(builtin) {
     if (!builtin.macro_takes_its_frames) {
       return "This printer has its own timelapse. Install or update layer-intervalometer-park " +
         "to 0.3.2 or newer for its frames to be taken parked too.";
     }
+    var said = builtinFramesSaid[builtinChoiceFollowed(builtin)] + builtinUpdateText(builtin);
     if (builtin.recording) {
-      return "The printer's own timelapse is recording this print: the head parks at every " +
-        "layer for its frames, so they are all taken at the same spot. " + $builtin_park_cost +
-        " Take " + $stock_frame_line + " out of the slicer's Before layer change G-code: " +
-        "the park macro takes that frame now.";
+      return "The printer's own timelapse is recording this print: " + said + " Take " +
+        $stock_frame_line + " out of the slicer's Before layer change G-code: the park macro " +
+        "takes that frame now.";
     }
-    return "When the printer's own timelapse is on for a print, the head also parks at every " +
-      "layer for its frames, at the same spot. " + $builtin_park_cost;
+    return "When the printer's own timelapse is on for a print, " + said;
   }
   function showParking(status) {
     setText("park-state", status.parking ? parkingText(status.parking) : "");
     var builtin = status.builtin_timelapse;
     var hasOne = Boolean(builtin) && builtin.recording !== null;
     document.getElementById("builtin-park-state").hidden = !hasOne;
-    document.getElementById("builtin-settle-row").hidden = !hasOne;
+    document.getElementById("builtin-frames-row").hidden = !hasOne;
+    document.getElementById("builtin-settle-row").hidden =
+      !hasOne || builtinChoiceFollowed(builtin) === "in-place";
     setText("builtin-park-state", hasOne ? builtinParkingText(builtin) : "");
   }
 """)

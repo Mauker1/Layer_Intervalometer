@@ -447,8 +447,40 @@ def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line()
     # 0.5.0, his call of 2026-12-09: a page setting, never below what the printer tests proved.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '<input id="builtin-settle-s" type="number" min="1.5" max="10"' in page
-    assert 'document.getElementById("builtin-settle-row").hidden = !hasOne;' in page
-    assert '"park_dwell_s", "builtin_settle_s"' in page
+    assert 'document.getElementById("builtin-settle-row").hidden =' in page
+    assert '!hasOne || builtinChoiceFollowed(builtin) === "in-place";' in page
+    assert '"park_dwell_s", "builtin_settle_s",' in page
+
+
+def test_the_choice_of_built_in_frames_is_a_plan_setting_shown_with_its_line() -> None:
+    # 0.6.3, his call of 2026-12-13: a tester took the parks at every layer for a bug.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<select id="builtin-frames">' in page
+    for choice in ("every-frame", "picture-layers", "in-place"):
+        assert f'<option value="{choice}">' in page
+    assert 'builtin_frames: "text"' in page
+    assert '"builtin_frames"\n  ];' in page
+    assert 'document.getElementById("builtin-frames-row").hidden = !hasOne;' in page
+    assert "update layer-intervalometer-park to 0.3.4" in page
+
+
+def test_the_print_card_says_when_the_printers_own_timelapse_records_and_where_its_videos_are() -> (
+    None
+):
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<p id="now-builtin" class="hint" hidden></p>' in page
+    assert "The printer's own timelapse is recording this print too" in page
+    # Fluidd routes by hash; reached relative to the page's own prefix, never by absolute path.
+    assert '<a href="../#/timelapse" target="_blank" rel="noopener">' in page
+    assert 'document.getElementById("builtin-videos").hidden = !hasOne;' in page
+
+
+def test_a_small_picture_left_from_an_earlier_shot_is_said_to_be_one() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<p id="thumbnail-behind" class="notice" hidden></p>' in page
+    assert "var THUMBNAIL_WAIT_S = 20;" in page
+    assert "thumbnailBehindText(companion.last_shot, kept.thumbnail)" in page
+    assert "The USB camera companion's log says why." in page
 
 
 def test_the_latest_picture_shows_only_with_a_camera_on_usb() -> None:
