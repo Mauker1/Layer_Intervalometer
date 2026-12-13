@@ -25,9 +25,10 @@ Since 0.6.4 a camera that sends no pictures says so in the row's place (companio
 cannot read after the first. The row keeps its place and its caption; the small picture, the
 notice, the button and the hint give way to one line saying the pictures are on the camera's card.
 
-Since 0.7.0, with no USB camera companion found, the row shows the webcam's latest picture
-instead (`page_webcam_view.py`): kept on the printer whole, so it is shown at the row's size, with
-no button, since the whole picture is the one kept.
+Since 0.7.0, unless the USB camera companion has a camera open, the row shows the webcam's
+latest picture instead (`page_webcam_view.py`; his report, 2026-12-14: with the companion
+installed and no camera, the webcam's test shot showed nothing). It is kept on the printer whole,
+so it is shown at the row's size, with no button: the whole picture is the one kept.
 
 Function declarations only, placed inside the page script's own scope; `startPicture` is called
 once when the script starts, and `showLatestPicture` with every `/status` read.
@@ -126,8 +127,13 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null, 
     var companion = status.usb_camera;
     var row = document.getElementById("picture-row");
     var wholeCard = document.getElementById("whole-picture-card");
+    var webcamLatest = status.webcam ? status.webcam.latest : null;
+    if (webcamLatest && !cameraOnUsbIsOpen(companion)) {
+      showWebcamPicture(status, row, wholeCard);
+      return;
+    }
     row.hidden = !(companion && companion.state === "found");
-    if (row.hidden) { showWebcamPicture(status, row, wholeCard); return; }
+    if (row.hidden) { wholeCard.hidden = true; return; }
     var noPictures = noPicturesReason(companion);
     showPicturesSent(noPictures === "");
     if (noPictures !== "") { setText("thumbnail-caption", noPictures); return; }
@@ -144,6 +150,10 @@ PICTURE_VIEW_SCRIPT = """  var pictureShown = { thumbnail: null, picture: null, 
     if (wholeCard.hidden) { return; }
     showKeptPicture("picture", "whole-picture", kept.picture);
     setText("picture-caption", pictureCaption(kept.picture, "Off the camera's card"));
+  }
+  function cameraOnUsbIsOpen(companion) {
+    return Boolean(companion) && companion.state === "found" && Boolean(companion.camera)
+      && Boolean(companion.camera.present);
   }
   function showWebcamPicture(status, row, wholeCard) {
     var latest = status.webcam ? status.webcam.latest : null;

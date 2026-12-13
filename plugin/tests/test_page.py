@@ -651,3 +651,10 @@ def test_the_webcam_takes_pictures_only_once_ticked() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '["webcam", "Webcam"]' in page.split("var OPT_IN_KINDS = ")[1].split(";")[0]
     assert "Tick Webcam under What fires " in page
+
+
+def test_the_webcams_picture_shows_unless_a_camera_on_usb_is_open() -> None:
+    # His report, 2026-12-14: the companion installed with no camera open hid the webcam's picture.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert "if (webcamLatest && !cameraOnUsbIsOpen(companion)) {" in page
+    assert "if (cameraOnUsbIsOpen(status.usb_camera)) {" in page

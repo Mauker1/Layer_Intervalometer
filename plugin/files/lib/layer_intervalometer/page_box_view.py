@@ -136,14 +136,19 @@ BOX_VIEW_SCRIPT = """  var COMPANION_BOARD = "usb-camera";
     if (box.state === "found") {
       return "Found: " + (box.board || "a box") + ", firmware " + box.firmware + ".";
     }
+    if (box.state !== "no-box") { return stateText[box.state] || box.state; }
+    return noBoxText(status);
+  }
+  function noBoxText(status) {
     var companionFound = status.usb_camera && status.usb_camera.state === "found";
-    if (box.state === "no-box" && companionFound) {
+    if (cameraOnUsbIsOpen(status.usb_camera)) {
       return "None plugged in. The camera on USB fires on its own.";
     }
-    if (box.state === "no-box" && webcamCanFire(status)) {
+    if (webcamCanFire(status)) {
       return "None plugged in. The webcam takes the pictures on its own.";
     }
-    return stateText[box.state] || box.state;
+    if (companionFound) { return "None plugged in. The camera on USB fires on its own."; }
+    return stateText["no-box"];
   }
   function boxLabelState(box, status) {
     if (box.state === "found") { return "ok"; }
