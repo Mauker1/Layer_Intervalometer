@@ -40,11 +40,12 @@ jobs:
     permissions:
       contents: write   # create the release and upload its files
     env:
-      # b3-builder on dev at 2026-12-03: PR #2 (a plugin's venv takes manylinux_2_28 wheels) and the
-      # changelog fix after it. Pinned to a commit because this job holds the signing key: whoever
-      # can push to the builder must not be able to change what a release run executes. Moves to a
-      # main commit once dev is merged into main.
-      BUILDER_COMMIT: 8af65e2a6fcc3b7a9222c8036c3ae0ba5564ee49
+      # b3-builder 0.2.0 (tag v0.2.0, 2026-12-13), the builder main-index checks submissions with:
+      # its store entry carries declares_root and runas_classes, and main-index refuses an entry that
+      # leaves out a field the builder derives from the signed package. Pinned to a commit because
+      # this job holds the signing key: whoever can push to the builder must not be able to change
+      # what a release run executes. Move it when main-index moves to a newer builder.
+      BUILDER_COMMIT: 3109bfa4dbded003ec4f7bb47846df6125f0027d
       RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
