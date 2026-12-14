@@ -64,8 +64,8 @@ Released: each package has a version of its own and is released when it changes 
 - **Tested without Bespok3d:** the standalone install on a stock Snapmaker U1 and on an Ender 2 Pro
   with Klipper and Mainsail (parked prints included), its start at boot, and its uninstall.
 - **Cameras:** Nikon D7000 (cable, infrared, USB), Nikon D3100 (cable, USB), Canon EOS 1000D
-  (cable, USB); phones over Bluetooth; a Logitech C920 webcam on a U1 (test shots with plugin
-  0.7.1). [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole
+  (cable, USB); phones over Bluetooth; a Logitech C920 webcam on a U1 (parked prints with plugin
+  0.7.2, through Camera HW Accel and opened by the plugin itself). [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole
   list.
 - **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
   is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.

@@ -410,6 +410,12 @@ board.
     the webcam is not opened.
 - **On a U1 with Camera HW Accel:** plug the webcam in before switching the printer on. Camera
   HW Accel 0.1.11 starts its stream for a webcam only at boot, not when one is plugged in later.
+- **Parked pictures work with a webcam too** (section 9), whichever way the picture comes. Use
+  plugin 0.7.2 or newer: Camera HW Accel's snapshot answers the first request after a quiet spell
+  with a picture about two seconds old, so with 0.7.1 every parked picture showed the head back
+  over the print. Since 0.7.2 every snapshot is asked twice and the second one kept. Tested on a
+  U1 with a Logitech C920, through HW Accel and with the webcam opened by the plugin itself, every
+  picture parked.
 - **A camera on the network** works when it gives one JPEG at an address with no login (an
   ESP32-CAM's `/capture`, ustreamer's or mjpg-streamer's `?action=snapshot`, many IP cameras'
   snapshot address). A stream address (RTSP, or an MJPEG stream) is not a picture: look for the

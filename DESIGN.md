@@ -1348,8 +1348,9 @@ the picture at each shot, so that I can make the timelapse with what I have.
   opening the webcam first (the same with the address chosen on the page). 0.7.2 asks every
   snapshot twice and keeps the second. The cause inside HW Accel is for Lucio; its code as read
   in its repo hands out the next frame. Without HW Accel the plugin opens the webcam itself and
-  keeps the first frame after starting it, which cannot be stale; that path is still to be timed
-  on a print.
+  keeps the first frame after starting it, which cannot be stale. Both confirmed on The
+  Engineer the same day: a whole parked print opening the C920 cold at every shot, and a parked
+  print with 0.7.2 through HW Accel's snapshot, every picture parked in both.
 - **crowsnest on the Pi:** `ustreamer.bin --host 127.0.0.1 -p 8080 -d /dev/video0 -r 640x480`.
   Its picture is the stream's size.
 - **Found on the way (Camera HW Accel 0.1.11, reported to Lucio):** its udev rule runs
