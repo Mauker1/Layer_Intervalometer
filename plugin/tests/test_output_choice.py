@@ -8,7 +8,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from layer_intervalometer.output_choice import chosen_for, outputs_to_fire, takes_output_lists
+from layer_intervalometer.output_choice import (
+    chosen_for,
+    outputs_to_fire,
+    takes_output_lists,
+    webcam_is_chosen,
+)
 
 CARRIER_OUTPUTS = ["bluetooth", "cable", "infrared:nikon", "infrared:canon"]
 
@@ -125,3 +130,10 @@ def test_the_camera_on_usb_fires_unless_usb_is_switched_off() -> None:
     companion = {"state": "found", "board": "usb-camera", "outputs": ["usb"]}
     assert chosen_for(companion, (), ()) is None
     assert chosen_for(companion, ("usb",), ()) == []
+
+
+def test_the_webcam_takes_pictures_only_once_ticked() -> None:
+    # 0.7.0: it writes to the printer's disk, so it is off until ticked, as the servo is.
+    assert not webcam_is_chosen((), ())
+    assert webcam_is_chosen((), ("webcam",))
+    assert not webcam_is_chosen(("webcam",), ("webcam",))

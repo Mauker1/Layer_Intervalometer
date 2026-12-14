@@ -48,6 +48,13 @@ input, select, button { font: inherit; color: inherit; }
 input[type="number"], select { padding: 5px 8px; border: 1px solid var(--line-strong);
   border-radius: 6px; background: var(--bg); }
 input[type="number"] { width: 5.5em; }
+input[type="text"] { width: min(28em, 100%); padding: 5px 8px; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: var(--bg); }
+a.btn { display: inline-block; color: var(--ink); text-decoration: none; }
+.link-button { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer;
+  font-size: 13px; font-weight: 600; text-decoration: underline; }
+.webcam-source { display: flex; flex-direction: column; gap: 8px; }
+.rows li .buttons { margin-top: 8px; }
 a { color: var(--accent); }
 .hint { font-size: 13px; color: var(--ink-3); }
 .chip { font: 12px ui-monospace, Menlo, monospace; padding: 2px 8px; border-radius: 999px;

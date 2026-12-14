@@ -18,7 +18,16 @@ Tried something not listed here, or got a different result? Tell us, good or bad
 | Nikon D7000 | yes | yes, Nikon's code, up to 3.8 m, front or rear receiver | not tried | yes, on a computer and on a U1 | On autofocus it can hold a shot for up to a minute: use manual focus. Its remote mode times out (setting c5). |
 | Nikon D3100 | yes (the Christmas tree timelapse) | no receiver on this body | not tried | yes on a computer; on a U1 not confirmed (one try did not fire, card not checked) | |
 | Canon EOS 1000D (Rebel XS) | yes | not tried | not tried | yes, on a computer and on a U1 | |
-| Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. |
+| Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. No picture on the page through CHDK (companion 0.4.2): the camera library loses each new file, so reads after the first fail with `gphoto2-108`; the pictures are on its card. |
+
+## Webcams
+
+Read by the plugin itself since 0.7.0.
+
+| Webcam | Printer | Read directly | Through the program streaming it | Notes |
+| --- | --- | --- | --- | --- |
+| Logitech HD Pro Webcam C920 | Snapmaker U1 (The Engineer) | yes, by the step 0 probe: 1080p MJPG, about 0.4 s and 9 MB a picture | yes, Camera HW Accel's `/webcam2/snapshot.jpg`, 12 to 25 ms | Plugin 0.7.1: test shots kept and shown on the page; on parked prints every picture showed the head over the print, HW Accel's snapshot answering the first ask late (2026-12-14). Plugin 0.7.2 asks twice: a print to confirm. HW Accel 0.1.11 starts its stream only for a webcam plugged in at boot. |
+| Logitech C270 | Ender 2 Pro (Klipper, Raspberry Pi 4) | not tried | crowsnest's ustreamer seen holding it, 640 x 480 | Not yet run with the plugin. |
 
 Infrared codes for Canon, Pentax and Sony are sent the same way as Nikon's, but none has been tried
 on one of their cameras yet.

@@ -64,6 +64,12 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default=None,
         help="Where the boxes' faults are kept. Without it they live in memory until a restart.",
     )
+    parser.add_argument(
+        "--webcam-pictures-dir",
+        type=Path,
+        default=None,
+        help="Where the webcam's pictures are kept, a folder per print. Without it none are.",
+    )
     return parser
 
 

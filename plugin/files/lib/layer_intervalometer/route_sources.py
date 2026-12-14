@@ -7,6 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from layer_intervalometer.moonraker import DEFAULT_MOONRAKER_URL
+from layer_intervalometer.webcam_pictures import WebcamPictures
+
 
 class BoxSource(Protocol):
     """Whatever knows the box: the shot spacing in front of the box watch, or a test's stand-in."""
@@ -56,3 +59,7 @@ class RouteSources:
     prints: PrintSource
     settings: SettingsSource
     timer: TimerSource
+    # The webcam's pictures kept on the printer, and where Moonraker answers for its webcam list
+    # (0.7.0); none in the tests that do not ask for them.
+    webcam_pictures: WebcamPictures | None = None
+    moonraker_url: str = DEFAULT_MOONRAKER_URL

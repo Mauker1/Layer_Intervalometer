@@ -600,6 +600,21 @@ by hand from `/tmp` on the U1):**
   LI_fake_cube_U1_10_layers.gcode`), park spot automatic: 11 asked, 11 sent, 0 missed, every
   picture parked and on the card (his report).
 
+**No pictures on the page through CHDK (companion 0.4.2 and plugin 0.6.4, written 2026-12-14; not
+yet on a printer).** A tester's ELPH 170 IS on CHDK (2026-12-13): the page's small picture stayed at
+the print's first shot while 22 were taken, and "Show the whole picture" answered `gphoto2-108`.
+His log: the first file read after the camera is opened works, every later one is file not found;
+the shots all fire and land on the card. Read in libgphoto2 (master `29e59e2`): its CHDK capture
+builds the new file's path and returns it but does not add the file to the filesystem cache, and a
+clean folder is never listed again, so a later read cannot find it (the PTP driver adds files on
+capture and on its FILE_ADDED events, which is why the 1000D and the Nikons work). No refresh is
+reachable through python-gphoto2 short of `gp_camera_exit`, which is what crashed this driver
+before. So a CHDK camera is asked for no thumbnail and no whole picture; `picture` answers
+`chdk-no-pictures`, and `sends-pictures` (section 5) says so, for the page. The fix, adding the
+captured file in `chdk_camera_capture`, is offered upstream under his name; once a python-gphoto2
+wheel carries it, this can be lifted by version. *To measure:* Cameron's camera with 0.6.4 and
+0.4.2: shots counted as before, no `gphoto2-108` in the log, the page's CHDK line.
+
 ### 4.9 The standalone install, without Bespok3d (decided and written 2026-11-27; not yet run on a printer)
 
 **Why:** the Innovation Fund entry must install and run without Bespok3d, a hard requirement
@@ -1295,6 +1310,82 @@ on USB took (`last_shot`), and the page says when the small picture it shows is 
 shot, 20 s after that shot; the print card says when the built-in timelapse records and links to
 Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
 
+### 4.11 A webcam (plugin 0.7.0, his calls of 2026-12-14; step 0 measured, prints with 0.7.1, the stale snapshot fixed in 0.7.2)
+
+**The story:** as someone with a USB webcam and no camera with a remote, I want the webcam to take
+the picture at each shot, so that I can make the timelapse with what I have.
+
+**Step 0, measured on The Engineer (a U1 with Camera HW Accel and Camera Controls) and the Ender
+2 Pro, 2026-12-14, with a Logitech C920 and a C270:**
+
+- **Where a webcam shows up.** The U1's own camera pipeline is `video0` to `video17` (MIPI, CIF,
+  ISP); the C920 took `video18` (index 0, the picture) and `video19` (index 1, metadata). The U1
+  has no `/dev/v4l/by-id`. On the Pi the C270 was `video0`, with a by-id link. So a webcam is found
+  by its driver, `uvcvideo`, and index 0, in `/sys/class/video4linux`, never by number.
+- **What a webcam sends.** The C920: MJPG at every size up to 1920 x 1080 at 30 frames a second,
+  H.264 likewise, YUYV only up to 1080p at 5. An MJPG frame is already a JPEG.
+- **ffmpeg (4.4.4, on the U1):** a cold open and one 1080p frame in 0.62 s, but about 141 MB
+  resident while it runs. Too much for a printer with 256 MB (an Elegoo Centauri Carbon) or 512
+  MB (some QIDI printers), his call: not this way.
+- **The kernel's video interface from Python's standard library** (a probe,
+  `b3_shared/layer-intervalometer/webcam-step0/v4l2_one_frame.py`): 17.9 MB peak, of which 9.1 MB
+  is Python itself and about 8 MB the two mapped buffers (`sizeimage` 4,147,200 each at 1080p);
+  open and set up 0.25 s, ten frames 0.54 s, close 0.10 s. Every frame a whole JPEG with its
+  Huffman tables, 303 to 316 KB, flat from the first frame (the camera had streamed a minute
+  before; a camera cold for hours is still to be seen).
+- **A webcam another program streams:** with HW Accel's capture on `video18`, the probe's first
+  claiming call (setting the format) failed with EBUSY, and HW Accel's snapshot went on answering
+  200 in 11 to 25 ms. So we can never break another program's stream by trying.
+- **HW Accel's snapshot** `/webcam2/snapshot.jpg` through the U1's nginx on loopback: 200, about
+  305 KB, 12 to 25 ms, no login needed from loopback.
+- **HW Accel's snapshot answers the first ask late (measured on prints, 2026-12-14; fixed in
+  0.7.2).** On parked prints with 0.7.1 every webcam picture showed the head over the print,
+  while the macro's count, the head's live position from Moonraker and the plugin's log all put
+  the picture 0.35 to 0.6 s after the count and 1.2 to 1.4 s before the head left the spot. A
+  probe asking the same address right after the plugin got the park every time (six of six), and
+  the plugin's own picture, the first ask after about ten quiet seconds, never did: that first
+  answer is about two seconds old. Not a viewer's load (the same with Fluidd open or closed), not
+  opening the webcam first (the same with the address chosen on the page). 0.7.2 asks every
+  snapshot twice and keeps the second. The cause inside HW Accel is for Lucio; its code as read
+  in its repo hands out the next frame. Without HW Accel the plugin opens the webcam itself and
+  keeps the first frame after starting it, which cannot be stale; that path is still to be timed
+  on a print.
+- **crowsnest on the Pi:** `ustreamer.bin --host 127.0.0.1 -p 8080 -d /dev/video0 -r 640x480`.
+  Its picture is the stream's size.
+- **Found on the way (Camera HW Accel 0.1.11, reported to Lucio):** its udev rule runs
+  `/userdata/bespok3d/etc/init.d/s65camera-usb`, but the manifest links the script into
+  `.../init.d/autostart/`, so plugging a webcam in, or out, while the printer runs does nothing;
+  at boot the autostart folder starts it with `/dev/video18`. Started by hand, it streamed at once.
+
+**The shape (his calls):**
+
+- **In the plugin, not a companion**: standard library only and light, so one package installs
+  everywhere, the standalone install included. If it grows, it is extracted then.
+- **Each shot decides the way:** a snapshot address chosen on the page is always used, and the
+  webcam is not opened (a camera on the network, or whatever streams the webcam); otherwise the
+  webcam is read directly in a process of its own (`webcam_frame.py`, run once per shot, ended
+  after 10 s, so a driver that hangs costs that process only); on EBUSY the program holding it is
+  found under `/proc` (read only) and, when it is HW Accel or ustreamer, its snapshot is used;
+  any other program is named and the shot is missed (`webcam-busy`) until an address is chosen.
+  Nothing here ever stops, restarts or reconfigures another program.
+- **It is an output like the others**, `webcam`, fired on its own thread beside a box and the
+  camera on USB, counted per output in the shot record, and, with neither found, shown as "the
+  box" (board `webcam`) so the test shot and the header work as they do for the companion.
+- **Off until ticked** (`outputs_on`, as the servo): it writes to the printer's disk.
+- **The pictures stay on the printer:** `var/lib/layer-intervalometer/webcam/<folder>/00001.jpg`,
+  a folder per print (its start in the printer's time, then its file's name), `test-shots`, and
+  `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
+  folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
+  one when asked twice, never during a print.
+- **Not yet:** a camera that leaves out the Huffman tables (the C920 does not); choosing which of
+  several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
+  to 1080p); a stand-alone webcam picture on the page beyond the latest.
+
+*To measure:* the plugin on The Engineer with the C920 plugged in at boot (HW Accel streaming:
+pictures from its snapshot), then with HW Accel's USB stream stopped (read directly); on the
+Ender 2 Pro through crowsnest; a print's folder downloaded and made into a video; memory on the
+printer while it shoots.
+
 ## 5. The line protocol (proposal)
 
 Plain text, one line per message, newline ended, ASCII only. The printer always speaks first. The
@@ -1311,6 +1402,7 @@ box answers every line with exactly one line. Baud rate is irrelevant on USB.
 | `faults` | `faults count=<n>`, then when there was one `name=<exception name>` (absent for a fault with no exception), `at=<ms after the box started>` and, as the rest of the line, `where=<place>` | **Since box firmware 0.6.1** (written 2026-12-05; his call of 2026-11-30). The faults the box got past since it started and the last one, kept in memory; fires nothing. Takes the place of `faults.txt`. The plugin (0.0.27, `box_faults.py`) asks every 30 s, shows it on the box card, and on each rise in the count asks `fault-trace` and keeps the fault in its history (`fault_history.py`); a box that answers `unknown` shows nothing. **Since USB camera companion 0.4.0** (written 2026-12-11) the companion answers it too, `at` being ms since the companion started; a crash of its camera process has no name and its place is `the camera process ended, exit code <n>, <signal>`. Plugin 0.6.0 asks it on the same schedule into the same history |
 | `camera` | `camera present=yes model=<model>`, the model as the rest of the line, or `camera present=no` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call). Whether its camera process has a camera open, and which; fires nothing and answers at once from a block of memory the camera process writes, so a shot in progress never holds it up. The camera process checks the camera is still on its USB port every 5 s between shots (gphoto2's detection, which never talks to the camera), so one switched off, asleep or unplugged reads as none within seconds. The plugin (0.5.0, `companion_camera.py`) asks every 5 s and names the camera on the box card; a box, or an older companion, answers `unknown` and the card says only a test shot can tell |
 | `card` | `card yes`, `card no`, or `card unknown` with no camera open | **The USB camera companion only, since 0.4.1** (written 2026-12-11, his call). Whether the open camera keeps its pictures on a card. `no` once a new file arrives in the camera's own memory, a path with no folder such as `//capt0000.cr2` (a 1000D with no card, Katana, 2026-12-11: the shot is answered and the picture is lost); `yes` again once one arrives in a card's folder. Fires nothing. Kept apart from `camera` so an older plugin's reading of that line does not change. Plugin 0.6.1 asks it after each `camera present=yes` and warns on the Camera on USB row; an older companion answers `unknown`, and nothing is said |
+| `sends-pictures` | `sends-pictures yes`, `sends-pictures chdk-no-pictures`, or `sends-pictures unknown` with no camera open | **The USB camera companion only, since 0.4.2** (written 2026-12-14). Whether the open camera sends pictures to the page. `chdk-no-pictures` for a camera on libgphoto2's CHDK driver, whose files cannot be read after the first (section 4.8). Fires nothing. Kept apart from `camera` for the same reason as `card`. Plugin 0.6.4 asks it after each `camera present=yes` and puts the CHDK line in place of the small picture; an older companion answers `unknown`, and the page is as before |
 | `picture` | `picture saved`, or `picture <reason>`: `no-camera`, `no-picture`, `raw-only`, `busy`, `slow`, `not-kept`, `error-<reason>` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call; the tester's ask of 2026-12-08). Reads the latest shot's whole JPEG off the card into `/tmp/layer-intervalometer-usb-pictures/picture.jpg`, up to 25 s; refused while a shot runs. Each new file's thumbnail is kept there unasked, read after the shot is answered. The plugin (0.5.0) asks it only between prints, serves both pictures behind the same authentication as `/status`, and shows them on a "Latest picture" card while the companion is found (since plugin 0.6.0: the small one in the print card, the whole one in a card of its own). **Measured on Katana, 2026-12-10 (his timing, rough):** a whole 1000D JPEG, RAW and JPEG saved, was kept in a few seconds, under 7 s; the companion's log has the JPEG on the card at 21:14:22.9 and kept at 21:14:29.2, the click falling between. A 1000D on RAW alone answers `raw-only`, and the page says so. Not yet measured: a D7000 JPEG, and whether every camera gives a JPEG thumbnail (one that does not is skipped) |
 | `fault-trace` | `trace count=<n> <traceback>`, the traceback on one line (each backslash doubled, each line ending a backslash and an `n`), or `trace count=<n>` when the last fault has none | **Since box firmware 0.6.1** (his call, 2026-12-05: keep the traces). The last fault's traceback, at most 1200 characters (its end), kept in memory; the count says which fault it belongs to. **Since USB camera companion 0.4.0** the companion answers it the same way, with up to 4000 characters of a Python traceback, its end |
 | `exit-to-prompt` | `exiting` | **Since box firmware 0.4.2.** Ends the box's program and switches Ctrl-C back on, so mpremote can take the board. Never sent by the printer; a person sends it before copying files |

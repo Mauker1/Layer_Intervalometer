@@ -14,8 +14,8 @@ free-running timer. Since 0.5.0 two more read, `/latest-picture/thumbnail.jpg` a
 `/latest-picture/picture.jpg`, the pictures the USB camera companion keeps for the page, and
 `/latest-picture/fetch` asks it for the latest shot's whole picture, refused during a print: the
 camera is held for the few seconds the file takes to come off its card (`latest_picture.py`).
-Everything but the page and the health check
-is guarded by nginx, not here: the service only ever listens on loopback.
+Since 0.7.0 the webcam's routes, under `/webcam/` (`webcam_routes.py`). Everything but the page
+and the health check is guarded by nginx, not here: the service only ever listens on loopback.
 """
 
 from __future__ import annotations
@@ -37,9 +37,10 @@ from layer_intervalometer.latest_picture import (
 from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.page import render_status_page
 from layer_intervalometer.request_body import BadRequestError
-from layer_intervalometer.request_handling import JsonRequestHandler, Route
+from layer_intervalometer.request_handling import Route
 from layer_intervalometer.route_sources import RouteSources
 from layer_intervalometer.service_identity import SERVICE_NAME, SERVICE_VERSION
+from layer_intervalometer.webcam_routes import WebcamRoutes
 
 HTML_CONTENT_TYPE = "text/html; charset=utf-8"
 JPEG_CONTENT_TYPE = "image/jpeg"
@@ -81,11 +82,15 @@ class IntervalometerServer(ThreadingHTTPServer):
         self.picture_directory = picture_directory
 
 
-class IntervalometerRequestHandler(JsonRequestHandler):
-    """The routes, each a method, registered by exact path in the tables below."""
+class IntervalometerRequestHandler(WebcamRoutes):
+    """The routes, each a method, registered by exact path in the tables below; the webcam's are
+    `webcam_routes.py` (0.7.0)."""
 
     server_version = f"{SERVICE_NAME}/{SERVICE_VERSION}"
     server: IntervalometerServer
+
+    def route_sources(self) -> RouteSources:
+        return self.server.sources
 
     def get_routes(self) -> dict[str, Route]:
         return GET_ROUTES
@@ -205,6 +210,9 @@ GET_ROUTES: dict[str, Route] = {
     "/box/faults": IntervalometerRequestHandler.serve_fault_history,
     "/latest-picture/thumbnail.jpg": IntervalometerRequestHandler.serve_thumbnail,
     "/latest-picture/picture.jpg": IntervalometerRequestHandler.serve_whole_picture,
+    "/webcam/latest.jpg": IntervalometerRequestHandler.serve_webcam_latest,
+    "/webcam/sources": IntervalometerRequestHandler.serve_webcam_sources,
+    "/webcam/download": IntervalometerRequestHandler.serve_webcam_download,
 }
 
 POST_ROUTES: dict[str, Route] = {
@@ -216,6 +224,7 @@ POST_ROUTES: dict[str, Route] = {
     "/timer/start": IntervalometerRequestHandler.start_timer,
     "/timer/stop": IntervalometerRequestHandler.stop_timer,
     "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
+    "/webcam/delete": IntervalometerRequestHandler.delete_webcam_folder,
 }
 
 

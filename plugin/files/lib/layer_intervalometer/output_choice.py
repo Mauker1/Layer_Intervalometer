@@ -16,6 +16,9 @@ A box on an older firmware, and the USB camera companion, take `fire <number>` a
 everything they have: `None` here, and the page says the choice does not reach them. Since 0.4.0
 the companion is fired beside a box, unless `usb` is switched off: then `[]` for it, nothing to
 fire, as for a box with every output off.
+
+Since 0.7.0 the webcam is fired beside them once ticked (`webcam` in `outputs_on`), as the servo
+is: it is not a box, takes no list, and is asked of the plugin itself (`webcam_output.py`).
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ NAME_SEPARATOR = ":"
 FIRMWARE_WITH_OUTPUT_LISTS = (0, 5, 0)
 COMPANION_BOARD = "usb-camera"
 USB_KIND = "usb"
+WEBCAM_KIND = "webcam"
 
 
 def kind_of(output: str) -> str:
@@ -105,3 +109,8 @@ def chosen_for(
         return None
     box_outputs = list(box.get("outputs", []))
     return outputs_to_fire(box_outputs, outputs_off, infrared_codes, outputs_on)
+
+
+def webcam_is_chosen(outputs_off: tuple[str, ...], outputs_on: tuple[str, ...]) -> bool:
+    """Whether a shot takes the webcam's picture: once ticked, and not switched off since."""
+    return not is_switched_off(WEBCAM_KIND, outputs_off, outputs_on)

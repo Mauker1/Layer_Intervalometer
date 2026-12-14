@@ -8,6 +8,7 @@ the page shows when a change is refused. `settings.py` applies them.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -54,8 +55,13 @@ OUTPUT_KINDS = ("bluetooth", "cable", "infrared", "usb")
 # cannot tell whether one is plugged in, and with no mount it only adds a second to every shot. A
 # setting of its own, not a default in `outputs_off`: a saved `outputs_off` from before 0.0.26
 # names no servo, and would switch it on.
-OPT_IN_OUTPUT_KINDS = ("servo",)
+# Since 0.7.0 the webcam too (his call, 2026-12-14, DESIGN.md 4.11): it writes its pictures to
+# the printer's disk, about 140 MB a print, so it takes them only once ticked.
+OPT_IN_OUTPUT_KINDS = ("servo", "webcam")
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
+SNAPSHOT_ADDRESS_STARTS = ("/", "http://", "https://")
+LONGEST_SNAPSHOT_ADDRESS = 500
+FAULTS_SEEN_MARK = re.compile(r"^(\d{1,9}:\d{0,12})?$")
 # The printer's own timelapse during a print with parked pictures (0.6.3, his call 2026-12-13):
 # every frame parked, as since 0.3.0; only the frames on a layer parked for a picture; or none,
 # every frame where the head is (needs park 0.3.4). `parked_shots.py` holds the macro to it.
@@ -108,6 +114,25 @@ def port_value(name: str, value: object) -> str:
         raise BadRequestError(f"{name} must be text")
     if len(value) > LONGEST_PORT_NAME or not value.isprintable():
         raise BadRequestError(f"{name} must be a port name of printable text")
+    return value
+
+
+def snapshot_address_value(name: str, value: object) -> str:
+    """A snapshot address: a path on the printer's web server, a full http address, or empty for
+    none (0.7.0). One line of printable text with no spaces."""
+    if not isinstance(value, str):
+        raise BadRequestError(f"{name} must be text")
+    if value and not value.startswith(SNAPSHOT_ADDRESS_STARTS):
+        raise BadRequestError(f"{name} must start with /, http:// or https://")
+    if len(value) > LONGEST_SNAPSHOT_ADDRESS or not value.isprintable() or " " in value:
+        raise BadRequestError(f"{name} must be one address of printable text with no spaces")
+    return value
+
+
+def faults_seen_value(name: str, value: object) -> str:
+    """The faults a device had when its line was cleared, `<count>:<at_ms>`, or empty (0.7.0)."""
+    if not isinstance(value, str) or not FAULTS_SEEN_MARK.match(value):
+        raise BadRequestError(f"{name} must be <count>:<milliseconds> or empty")
     return value
 
 
@@ -195,4 +220,7 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "camera_confirmed_on_port": port_value,
     "misses_acknowledged_for": print_start_value,
     "print_card_cleared_at": print_start_value,
+    "webcam_snapshot_url": snapshot_address_value,
+    "box_faults_cleared": faults_seen_value,
+    "usb_camera_faults_cleared": faults_seen_value,
 }

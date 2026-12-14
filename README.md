@@ -11,7 +11,8 @@ Your own camera takes the timelapse of a 3D print: once per layer, the printer t
 on a USB cable, and the box presses the camera's shutter. By cable, by infrared, by a servo on the
 shutter button, or through a phone over Bluetooth (the phone pairs with the box, not with the
 printer). A camera on the printer's USB works too, with no box at all, when it can be fired over
-USB.
+USB, and so does a USB webcam, which the plugin reads itself and whose pictures it keeps on the
+printer.
 
 An intervalometer is the remote that makes a camera take a picture every so often. This one's
 interval is a layer.
@@ -26,7 +27,8 @@ useful to you:
 
 ## From the pictures to the video
 
-The pictures stay on your camera's card. **To turn them into the timelapse, open the
+The pictures stay on your camera's card; a webcam's are kept on the printer, a folder per print,
+to download as a zip from the page. **To turn them into the timelapse, open the
 [video tool](https://mauker.com.br/tools/timelapse-video-maker/)**: drop the folder of pictures
 on the page, choose the frames a second and the size, and download the MP4. It runs in your own
 browser, so nothing is uploaded, and it reads JPEG and the raw files of Canon, Nikon, Sony,
@@ -38,9 +40,9 @@ Olympus and OM System. [GUIDE.md section 10](GUIDE.md#101-with-the-video-tool) h
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due; its page shows the box, the plan and a record of every print | 0.6.3 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due, and reads a USB webcam itself; its page shows the box, the plan and a record of every print | 0.7.2 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture, and on a U1 for each frame of the printer's own timelapse | 0.3.4 |
-| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.4.1 |
+| The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.4.2 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
 | The video tool (`video-tool/`) | a web page that makes the video from the pictures, JPEG or raw (Canon, Nikon, Sony, Olympus and OM System), on your own computer: [open it](https://mauker.com.br/tools/timelapse-video-maker/) | |
 
@@ -62,7 +64,9 @@ Released: each package has a version of its own and is released when it changes 
 - **Tested without Bespok3d:** the standalone install on a stock Snapmaker U1 and on an Ender 2 Pro
   with Klipper and Mainsail (parked prints included), its start at boot, and its uninstall.
 - **Cameras:** Nikon D7000 (cable, infrared, USB), Nikon D3100 (cable, USB), Canon EOS 1000D
-  (cable, USB); phones over Bluetooth. [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole list.
+  (cable, USB); phones over Bluetooth; a Logitech C920 webcam on a U1 (test shots with plugin
+  0.7.1). [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole
+  list.
 - **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
   is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.
 - **The video tool** works in Chrome and Safari on a Mac. It needs an `https` page or this

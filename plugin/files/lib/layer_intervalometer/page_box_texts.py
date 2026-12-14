@@ -41,7 +41,7 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
   };
   var OUTPUT_LABELS = {
     "bluetooth": "phone", "cable": "cable", "infrared": "infrared", "servo": "servo",
-    "usb": "USB camera"
+    "usb": "USB camera", "webcam": "webcam"
   };
   function outputLabel(output) {
     var parts = output.split(":");
@@ -54,7 +54,7 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     if (result.indexOf(FAILED_RESULT_PREFIX) !== 0) { return result; }
     var error = result.slice(FAILED_RESULT_PREFIX.length);
     if (errorText[error]) { return errorText[error]; }
-    var whoFailed = output === "usb" ? "the camera" : "the box";
+    var whoFailed = { usb: "the camera", webcam: "the webcam" }[output] || "the box";
     return whoFailed + " hit an error firing it (" + error + ")";
   }
   var errorText = {
@@ -73,6 +73,9 @@ BOX_TEXTS_SCRIPT = """  var stateText = {
     "no-card": "the camera on USB has no card, so the picture was not kept",
     "slow": "the camera had not confirmed the shot; check its card before trying again",
     "busy": "the camera was still busy with the shot before",
-    "not-on-this-board": "this box does not have it"
+    "not-on-this-board": "this box does not have it",
+    "no-webcam": "no webcam is plugged in, and no snapshot address is chosen",
+    "webcam-busy": "another program streams the webcam: choose its snapshot address",
+    "disk-full": "the printer's disk is nearly full, so the picture was not kept"
   };
 """

@@ -8,7 +8,9 @@ the model last because it has spaces, or `camera present=no`. It fires nothing a
 the camera. `picture` keeps the latest shot's whole JPEG for the page and says how it went:
 `picture saved`, or `picture <reason>` (`camera_worker.py`). Since 0.4.0 `faults` and
 `fault-trace` answer as box firmware 0.6.1 does, with the faults the companion got past
-(`fault_log.py`). Everything else, `status` and
+(`fault_log.py`). Since 0.4.2 `sends-pictures` says whether the open camera sends pictures to the
+page: `sends-pictures yes`, `sends-pictures chdk-no-pictures` (`camera_worker.py`), or
+`sends-pictures unknown` with no camera open. Everything else, `status` and
 `forget` included, is `unknown`, as an older box answers
 them, so Layer Intervalometer's page shows no radio for it. Exactly one line back for every line.
 """
@@ -29,6 +31,8 @@ NO_CAMERA_ANSWER = "camera present=no"
 PICTURE_REQUEST = "picture"
 CARD_REQUEST = "card"
 CARD_WORDS = {True: "yes", False: "no", None: "unknown"}
+SENDS_PICTURES_REQUEST = "sends-pictures"
+NOT_KNOWN = "unknown"
 FAULTS_REQUEST = "faults"
 TRACE_REQUEST = "fault-trace"
 
@@ -40,6 +44,8 @@ CameraModel = Callable[[], str | None]
 CameraCard = Callable[[], bool | None]
 # Keeps the latest shot's whole JPEG for the page and returns the result word.
 FetchPicture = Callable[[], str]
+# Whether the open camera sends pictures to the page, `yes` or why not; None with no camera.
+CameraPictures = Callable[[], str | None]
 
 
 def no_pictures() -> str:
@@ -48,12 +54,14 @@ def no_pictures() -> str:
 
 @dataclass(frozen=True)
 class CompanionCamera:
-    """What the requests ask of the camera: a shot, its model, its whole picture, its card."""
+    """What the requests ask of the camera: a shot, its model, its whole picture, its card, and
+    whether it sends pictures at all."""
 
     fire: FireCamera
     model: CameraModel
     fetch_picture: FetchPicture = no_pictures
     card: CameraCard | None = None
+    pictures: CameraPictures | None = None
 
 
 def answer_to(request_line: str, camera: CompanionCamera, faults: FaultLog | None = None) -> str:
@@ -67,6 +75,9 @@ def answer_to(request_line: str, camera: CompanionCamera, faults: FaultLog | Non
     if camera.card is not None:
         card_of = camera.card
         one_word_answers[CARD_REQUEST] = lambda: card_answer(card_of())
+    if camera.pictures is not None:
+        pictures_of = camera.pictures
+        one_word_answers[SENDS_PICTURES_REQUEST] = lambda: sends_pictures_answer(pictures_of())
     if faults is not None:
         one_word_answers[FAULTS_REQUEST] = faults.faults_answer
         one_word_answers[TRACE_REQUEST] = faults.trace_answer
@@ -89,6 +100,12 @@ def card_answer(has_card: bool | None) -> str:
     """`card yes`, `card no` (the camera keeps its pictures in its own memory), or `card unknown`
     with no camera open."""
     return f"card {CARD_WORDS[has_card]}"
+
+
+def sends_pictures_answer(pictures_word: str | None) -> str:
+    """`sends-pictures yes`, `sends-pictures <why not>`, or `sends-pictures unknown` with no camera
+    open."""
+    return f"{SENDS_PICTURES_REQUEST} {pictures_word or NOT_KNOWN}"
 
 
 def camera_answer(model: str | None) -> str:

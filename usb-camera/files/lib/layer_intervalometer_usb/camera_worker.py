@@ -15,7 +15,7 @@ again: with the CHDK driver a call through it crashed the process (`gphoto_camer
 Since 0.3.0 the same check also runs every few seconds between shots, outside the window after a
 shot, so the worker knows whether a camera is there without a shot to find out: switched off,
 asleep or unplugged, a camera leaves USB. Each change of camera, found or gone, is passed to
-`camera_seen` with the camera's model, or None, for the companion's `camera` answer
+`news.camera` with the camera's model, or None, for the companion's `camera` answer
 (`answers.py`). The check is gphoto2's detection, which lists USB devices and never talks to the
 camera.
 
@@ -38,7 +38,7 @@ while one runs:
 Since 0.4.1 a camera with no card is told apart. A Canon with no card keeps each picture in its
 own memory and names it there, `//capt0000.cr2`, rather than in a folder of a card,
 `/store_00020001/DCIM/...` (a 1000D on Katana, 2026-12-11), and such a picture is lost. A new file
-with no folder marks the camera as having no card: it is told to `card_seen`, for the companion's
+with no folder marks the camera as having no card: it is told to `news.card`, for the companion's
 `card` answer, and every shot from then on is answered `no-card`, a miss, until a file lands on a
 card again or the camera is opened again. The shot whose file showed it was answered before the
 file arrived, and stays counted as sent. No thumbnail is asked of such a file: there is none.
@@ -48,6 +48,15 @@ Since 0.4.0 an error the worker did not expect is a fault (`fault_log.py`), pass
 `error-<name>`, as before. One between shots, looking for the camera, reading its events or keeping
 a thumbnail, used to end the worker's thread, and with it every shot after: now it is reported and
 the next round goes on, as the box waits out a fault in a round of its loop.
+
+Since 0.4.2 a camera opened through libgphoto2's CHDK driver sends no pictures to the page. That
+driver does not add a picture it has just taken to libgphoto2's list of the camera's files, so
+the first file read after the camera is opened works and every later one fails with gphoto2-108,
+file not found (a tester's ELPH 170 IS, 2026-12-13; the fix is offered to libgphoto2). Its
+pictures are on its card as usual. So no thumbnail is asked of a CHDK camera's file, the whole
+picture is answered `chdk-no-pictures`, and `news.pictures` is told, for the companion's
+`sends-pictures` answer, when a camera is opened: `yes`, or `chdk-no-pictures`. The three things
+told about the camera go to one listener, `CameraNews` (`SeenWriter` in `camera_process.py`).
 """
 
 from __future__ import annotations
@@ -58,6 +67,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from layer_intervalometer_usb.camera import Camera, CameraError, OpenCamera
 from layer_intervalometer_usb.fault_log import Fault, fault_of
@@ -87,23 +97,44 @@ PICTURE_SAVED = "saved"
 NO_PICTURE = "no-picture"
 RAW_ONLY = "raw-only"
 NOT_KEPT = "not-kept"
+PICTURES_SENT = "yes"
+CHDK_NO_PICTURES = "chdk-no-pictures"
 # Reading a whole JPEG off the card over USB: a few seconds for a large one.
 PICTURE_DEADLINE_S = 25.0
 
-# Told the open camera's model whenever the camera changes, or None when there is none.
-CameraSeen = Callable[[str | None], None]
-# Told whether the open camera has no card (True) or has one again (False).
-CardSeen = Callable[[bool], None]
 # Told each error the worker caught and went on after.
 ReportFault = Callable[[Fault], None]
 
 
-def nothing_to_tell(model: str | None) -> None:
-    """The `camera_seen` of a worker nobody asks about its camera."""
+class CameraNews(Protocol):
+    """Who is told what the worker learns about its camera, each as it changes."""
+
+    def camera(self, model: str | None) -> None:
+        """The open camera's model, whenever the camera changes, or None when there is none."""
+
+    def card(self, no_card: bool) -> None:
+        """Whether the open camera has no card (True) or has one again (False)."""
+
+    def pictures(self, pictures_word: str) -> None:
+        """When a camera is opened: `yes`, it sends pictures to the page, or why it sends none."""
 
 
-def no_card_to_tell(no_card: bool) -> None:
-    """The `card_seen` of a worker nobody asks about the camera's card."""
+class NoOneListening:
+    """The `CameraNews` of a worker nobody asks about its camera."""
+
+    def camera(self, model: str | None) -> None:
+        """Nobody to tell."""
+
+    def card(self, no_card: bool) -> None:
+        """Nobody to tell."""
+
+    def pictures(self, pictures_word: str) -> None:
+        """Nobody to tell."""
+
+
+def pictures_word_of(camera: Camera) -> str:
+    """`yes` for a camera that sends its pictures to the page, or the reason it sends none."""
+    return CHDK_NO_PICTURES if camera.chdk else PICTURES_SENT
 
 
 def is_in_camera_memory(camera_path: str) -> bool:
@@ -146,18 +177,16 @@ class CameraWorker:
     def __init__(
         self,
         open_camera: OpenCamera,
-        camera_seen: CameraSeen = nothing_to_tell,
+        news: CameraNews | None = None,
         pictures: PictureShelf | None = None,
         report_fault: ReportFault = no_one_to_tell,
-        card_seen: CardSeen = no_card_to_tell,
     ) -> None:
         self.open_camera = open_camera
-        self.camera_seen = camera_seen
+        self.news: CameraNews = news or NoOneListening()
         self.pictures = pictures
         self.report_fault = report_fault
-        self.card_seen = card_seen
         self.no_card = False
-        # The files the latest shot made, and a CHDK file whose thumbnail is still to be kept.
+        # The files the latest shot made, and a file named by the trigger whose thumbnail is due.
         self.latest_files: list[str] = []
         self.thumbnail_due: str | None = None
         self.camera: Camera | None = None
@@ -274,9 +303,9 @@ class CameraWorker:
         on_card = not is_in_camera_memory(camera_path)
         if on_card == self.no_card:
             self.no_card = not on_card
-            self.card_seen(self.no_card)
+            self.news.card(self.no_card)
             _log.info("the camera %s", CARD_LOG_WORDS[on_card])
-        if on_card:
+        if on_card and self.camera is not None and not self.camera.chdk:
             self.thumbnail_due = camera_path
 
     def look_if_due(self) -> None:
@@ -304,7 +333,8 @@ class CameraWorker:
         if self.camera is not None:
             _log.info("camera opened: %s", model_of(self.camera))
             self.no_card = False
-            self.camera_seen(model_of(self.camera))
+            self.news.camera(model_of(self.camera))
+            self.news.pictures(pictures_word_of(self.camera))
 
     def read_events(self) -> None:
         """Read one event, only in the window after a shot."""
@@ -343,6 +373,8 @@ class CameraWorker:
         """The latest shot's JPEG on the card, or None and why there is none."""
         if self.camera is None or self.pictures is None:
             return None, NO_CAMERA
+        if self.camera.chdk:
+            return None, CHDK_NO_PICTURES
         if not self.latest_files:
             return None, NO_PICTURE
         jpegs = [path for path in self.latest_files if is_jpeg_name(path)]
@@ -368,7 +400,7 @@ class CameraWorker:
             return
         self.cameras_gone.append(self.camera)
         self.camera = None
-        self.camera_seen(None)
+        self.news.camera(None)
         _log.info("camera let go: it left USB since it was opened (handle left untouched)")
 
     def drop_camera(self, why: str) -> None:
@@ -376,5 +408,5 @@ class CameraWorker:
             return
         self.camera.close()
         self.camera = None
-        self.camera_seen(None)
+        self.news.camera(None)
         _log.info("camera let go: %s", why)

@@ -90,6 +90,14 @@ class IntervalometerSettings:
     # printer's own seconds since 1970: a finished print and kept pictures from before it are left
     # off the card. Set by the service, never from a browser's clock.
     print_card_cleared_at: float = 0.0
+    # Where the webcam's pictures come from when not from the webcam itself (0.7.0): a snapshot
+    # address chosen or typed on the page; empty for the webcam on the printer's USB.
+    webcam_snapshot_url: str = ""
+    # The faults each device had when the line under its name was cleared (0.7.0, his ask of
+    # 2026-12-14), `<count>:<at_ms>`: the line stays away until a fault after those. The Faults
+    # card keeps every fault all the same.
+    box_faults_cleared: str = ""
+    usb_camera_faults_cleared: str = ""
 
     def as_report(self) -> dict[str, Any]:
         """The settings as plain values, the lists as lists, as the page and the file read them."""

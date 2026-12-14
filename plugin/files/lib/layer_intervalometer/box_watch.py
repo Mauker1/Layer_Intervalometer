@@ -43,6 +43,12 @@ Since 0.0.20 each `fire` to a box on firmware 0.5.0 or later carries the outputs
 page (`output_choice.py`), read fresh from the settings for every shot, the test shot included.
 With every output switched off nothing is sent, and the shot is answered `nothing-chosen`.
 
+Since 0.7.0 the webcam is a third way to take the picture, held here beside the box and the
+companion (`webcam_output.py`, set by the service's parts after the watch is built): read every
+round for webcams plugged in, fired on its own thread beside the others when it is ticked, and
+reported as `webcam`. With neither a box nor a companion, a webcam that can take a picture is
+what the page shows as "the box" (board `webcam`), as the companion is.
+
 Since 0.6.3 the companion's report also carries its `last_shot`: the number of the latest shot the
 camera on USB took, and how many seconds ago. The page holds the small picture it shows to it, so a
 picture left from an earlier shot is said to be one (a tester's report, 2026-12-13: the picture
@@ -88,6 +94,7 @@ from layer_intervalometer.serial_devices import (
 )
 from layer_intervalometer.serial_line import SERIAL_SUPPORT_MISSING
 from layer_intervalometer.socket_line import COMPANION_SOCKET_PATH, SocketLine
+from layer_intervalometer.webcam_output import WEBCAM_OUTPUT, WebcamOutput
 
 _log = logging.getLogger("bespok3d.layer_intervalometer")
 
@@ -109,6 +116,13 @@ OUTPUT_DID_ITS_PART = "ok"
 PICTURE_REQUEST = "picture"
 # One device's firing for a shot, run on a thread of its own when both are fired.
 Firing = Callable[[], ShotPart]
+
+
+WEBCAM_BOARD = "webcam"
+
+
+def never(*_unused: object) -> bool:
+    return False
 
 
 def every_output(box: dict[str, Any]) -> list[str] | None:
@@ -170,9 +184,13 @@ class BoxWatch:
         self.last_usb_shot: tuple[int, float] | None = None
         self.devices: list[SerialDevice] = []
         self.stopping = threading.Event()
+        # The webcam and whether it is ticked, set by the service's parts (0.7.0); none in tests.
+        self.webcam: WebcamOutput | None = None
+        self.webcam_wanted: Callable[[], bool] = never
 
     def snapshot(self) -> dict[str, Any]:
         """What `/status` reports. Safe to call from any thread."""
+        webcam = self.webcam_report()
         with self.lock:
             box = dict(self.box)
             radio = self.radio.report()
@@ -187,8 +205,9 @@ class BoxWatch:
             if usb_camera is not None and self.last_usb_shot is not None:
                 usb_camera["last_shot"] = last_shot_report(self.last_usb_shot, time.monotonic())
             return {
-                "box": shown_device(box, usb_camera),
+                "box": shown_device(box, usb_camera, webcam_device(webcam)),
                 "usb_camera": usb_camera,
+                "webcam": webcam,
                 "serial_devices": [
                     {"name": device.name, "kind": device.kind} for device in self.devices
                 ],
@@ -198,11 +217,16 @@ class BoxWatch:
                 else None,
             }
 
+    def webcam_report(self) -> dict[str, Any] | None:
+        return None if self.webcam is None else self.webcam.report()
+
     def look_once(self) -> None:
         """One round: keep an eye on the companion and the open box, or look for them."""
         devices = serial_devices(self.by_id_directory)
         with self.lock:
             self.devices = devices
+        if self.webcam is not None:
+            self.webcam.look_if_due()
         with self.companion_lock:
             self.look_after_companion()
         if SERIAL_SUPPORT_MISSING is not None:
@@ -231,14 +255,16 @@ class BoxWatch:
         shot is never taken for another's; both devices get the same number. The occasion is for
         the log alone.
         """
-        if self.line is None and self.companion_line is None:
+        webcam = self.webcam if self.webcam is not None and self.webcam.available() else None
+        if self.line is None and self.companion_line is None and webcam is None:
             return {"outcome": NO_BOX}
         chosen = self.output_choice(self.found_box())
         box_fires = self.line is not None and chosen != []
         camera_fires = (
             self.companion_line is not None and self.output_choice(self.found_camera()) != []
         )
-        if not (box_fires or camera_fires):
+        webcam_fires = webcam is not None and self.webcam_wanted()
+        if not (box_fires or camera_fires or webcam_fires):
             return {"outcome": NOTHING_CHOSEN}
         with self.lock:
             self.shots_asked += 1
@@ -248,6 +274,8 @@ class BoxWatch:
             firings.append(partial(self.fire_box, shot_number, chosen))
         if camera_fires:
             firings.append(partial(self.fire_companion, shot_number))
+        if webcam is not None and webcam_fires:
+            firings.append(partial(webcam.fire, shot_number, occasion))
         report = merged_shot_report(shot_number, fired_at_once(firings))
         _log.info("%s: %s", occasion, report)
         return report
@@ -445,10 +473,33 @@ def last_shot_report(last_shot: tuple[int, float], now: float) -> dict[str, Any]
     return {"shot": shot_number, "seconds_ago": round(now - taken_at, 1)}
 
 
-def shown_device(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:
+def webcam_device(webcam: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The webcam as a device the page can show as "the box": found when it can take a picture,
+    a webcam plugged in or a snapshot address chosen (0.7.0)."""
+    if webcam is None or not (webcam["webcams"] or webcam["snapshot_url"]):
+        return None
+    return {"state": FOUND, "board": WEBCAM_BOARD, "outputs": [WEBCAM_OUTPUT]}
+
+
+def shown_device(
+    box: dict[str, Any],
+    usb_camera: dict[str, Any] | None,
+    webcam: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """What the page shows as "the box": the box when one is found; else the companion, when it is
-    found or no box is there at all (a socket left by a stopped companion is then reported)."""
-    if box.get("state") == FOUND or usb_camera is None:
+    found or no box is there at all (a socket left by a stopped companion is then reported); else,
+    since 0.7.0, the webcam when it can take a picture."""
+    if box.get("state") == FOUND:
+        return box
+    companion_found = usb_camera is not None and usb_camera.get("state") == FOUND
+    if webcam is not None and not companion_found:
+        return webcam
+    return box_or_companion(box, usb_camera)
+
+
+def box_or_companion(box: dict[str, Any], usb_camera: dict[str, Any] | None) -> dict[str, Any]:
+    """With no box found: the companion when it is found or no box is there at all."""
+    if usb_camera is None:
         return box
     if usb_camera.get("state") == FOUND or box.get("state") == NO_BOX:
         return usb_camera

@@ -5,6 +5,60 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.2
+
+**Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every
+picture from the webcam showed the head over the print, although the head was waiting at the park
+spot when the picture was asked for. HW Accel's snapshot answered the first request after a quiet
+spell with a picture about two seconds old, and a request right after it with the picture of that
+moment. A snapshot is now asked for twice and the second one kept, so the picture is the park's.
+This holds for every snapshot the webcam takes: the program that streams it, or an address chosen
+on the page. It costs about 20 ms a picture.
+
+## 0.7.1
+
+**The webcam has its guide**, as every other way of firing does: what you need, how to set it up,
+how to check it, what each of its misses means, and a drawing of the webcam on the printer's USB
+beside a camera on the network. The box card's list of ways of firing links to it as "Webcam".
+
+**The webcam's picture shows with the USB camera companion installed.** With the companion
+installed but no camera on USB open, the print card showed no picture after the webcam's shot. It
+now shows the webcam's latest picture unless a camera on USB is open, and the box card says the
+webcam takes the pictures.
+
+## 0.7.0
+
+**A webcam takes the pictures.** Plug a USB webcam into the printer and tick **Webcam** under
+"What fires on each shot": it takes a picture at every shot, beside a box and a camera on USB, or
+on its own with neither. A webcam has no card, so its pictures are kept on the printer, a folder
+per print, and the Recent prints card lists them with their size, a **Download** as a zip, and
+**Delete**. The print card shows the latest one. It takes no pictures until ticked, because they
+fill the printer's disk (about 140 MB for a 450-layer print at 1080p), and it stops keeping them
+when the disk is nearly full.
+
+**A webcam that is already streaming is used as it is.** On a U1 with Camera HW Accel, or on a
+printer with crowsnest, the webcam is held by the program that streams it. Layer Intervalometer
+never takes it away: it asks that program for its snapshot instead, the same picture at no cost.
+For any other program, or a camera on your network, choose its snapshot address from the
+printer's own list of webcams, or type one, under the outputs.
+
+**Light on the printer.** A free webcam is read directly, with nothing installed: about 9 MB for
+the moment it takes the picture, in a process of its own that ends after each one, so a printer
+with 256 MB is fine.
+
+**The faults line under a device can be cleared.** A fault the box or the USB camera companion got
+past stayed under its name for good. Clear hides it until a new fault comes; the Faults card still
+lists every one.
+
+## 0.6.4
+
+**A camera on CHDK says its pictures are on its card**, instead of showing a small picture that
+never changes. Through CHDK, the camera library on the printer can read only the first picture
+after the camera is opened, so the page kept the print's first shot while the camera took twenty
+more, and "Show the whole picture" failed with `gphoto2-108`. With layer-intervalometer-usb 0.4.2
+the picture row now says the camera runs CHDK and that every picture is on its card as usual, and
+the button and the stale-picture notice are not shown for it. Shots are counted as before.
+
 ## 0.6.3
 
 **Choose which of the printer's own timelapse frames are parked** (Snapmaker U1). With parked

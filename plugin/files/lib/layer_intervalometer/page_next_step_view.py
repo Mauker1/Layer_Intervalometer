@@ -40,7 +40,8 @@ NEXT_CARD = """<section id="next-card" class="card next" hidden>
 """
 
 NEXT_STEP_SCRIPT = """  var ACKNOWLEDGEMENTS = [
-    "camera_confirmed_on_port", "misses_acknowledged_for"
+    "camera_confirmed_on_port", "misses_acknowledged_for", "box_faults_cleared",
+    "usb_camera_faults_cleared"
   ];
   var LAYERLESS_AFTER_S = 600;
   var settingsAreRead = false;

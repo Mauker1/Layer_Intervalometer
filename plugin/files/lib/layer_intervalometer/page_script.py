@@ -41,6 +41,7 @@ from layer_intervalometer.page_settings_view import SETTINGS_VIEW_SCRIPT
 from layer_intervalometer.page_test_shot_view import TEST_SHOT_VIEW_SCRIPT
 from layer_intervalometer.page_timer_view import TIMER_VIEW_SCRIPT
 from layer_intervalometer.page_video_view import VIDEO_VIEW_SCRIPT
+from layer_intervalometer.page_webcam_view import WEBCAM_VIEW_SCRIPT
 
 STATUS_REFRESH_MS = 5000
 
@@ -62,7 +63,7 @@ $box_texts  var boxIsFound = false;
     });
   }
 $print_view$prints_view$box_view$radio_view$faults_view$settings_view$code_order$outputs_view$park_view$video_view\
-$settings_saving$timer_view$picture_view\
+$settings_saving$timer_view$picture_view$webcam_view\
 $next_step$guide_links$test_shot_view$folds\
   function settleShotButton() {
     shotButton.disabled = !boxIsFound || shotInFlight;
@@ -103,6 +104,7 @@ $next_step$guide_links$test_shot_view$folds\
     showVideoPlan(status);
     if (status.timer) { showTimer(status.timer); }
     showLatestPicture(status);
+    showWebcam(status);
     showNext(status);
     showHeader(status);
   }
@@ -135,6 +137,8 @@ $next_step$guide_links$test_shot_view$folds\
   startFaults();
   startPicture();
   startClearing();
+  startFaultLines();
+  startWebcam();
   refresh();
   setInterval(refresh, $refresh_ms);
 })();
@@ -159,6 +163,7 @@ def page_script() -> str:
         settings_saving=SETTINGS_SAVING_SCRIPT,
         timer_view=TIMER_VIEW_SCRIPT,
         picture_view=PICTURE_VIEW_SCRIPT,
+        webcam_view=WEBCAM_VIEW_SCRIPT,
         next_step=NEXT_STEP_SCRIPT,
         guide_links=GUIDE_LINKS_SCRIPT,
         folds=folds_script(),

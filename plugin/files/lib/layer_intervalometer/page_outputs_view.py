@@ -21,11 +21,17 @@ device changes kind, so a fold opened by hand stays open between refreshes. One 
 both folds saves both. A box on firmware older than 0.5.0 fires everything it has whatever is chosen
 here, and the note says so.
 
+Since 0.7.0 the webcam is a switch too, off until ticked like the servo (`webcam` in
+`outputs_on`), and where its pictures come from sits under the folds and is saved with them
+(`webcam_snapshot_url`, `page_webcam_view.py`).
+
 Function declarations and the card's own variables only, placed inside the page script's scope
 before the saving script, which reads `OUTPUT_SETTINGS`, and after the code rows' script.
 """
 
 from __future__ import annotations
+
+from layer_intervalometer.page_webcam_view import WEBCAM_SOURCE_ROW
 
 OUTPUT_ROWS = """  <div id="outputs-part" class="outputs-part">
   <details id="outputs-fold" class="more" open><summary>What fires on each shot</summary>
@@ -36,18 +42,20 @@ OUTPUT_ROWS = """  <div id="outputs-part" class="outputs-part">
   <ol id="infrared-codes" class="rows codes"></ol>
   <p class="hint">Drag a row, or type its place. Ticked codes are sent in this order.</p>
   </details>
-  <p id="outputs-note" class="hint"></p>
+""" + WEBCAM_SOURCE_ROW + """  <p id="outputs-note" class="hint"></p>
   <div class="buttons"><button id="save-outputs" class="btn primary" type="button" disabled>Save
     the outputs</button><span id="outputs-result" class="hint" aria-live="polite"></span></div>
   </div>
 """
 
-OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "infrared_codes"];
+OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = [
+    "outputs_off", "outputs_on", "infrared_codes", "webcam_snapshot_url"
+  ];
   var OUTPUT_KINDS = [
     ["bluetooth", "Phone over Bluetooth"], ["cable", "Shutter cable"],
     ["infrared", "Infrared light"], ["usb", "Camera on USB"]
   ];
-  var OPT_IN_KINDS = [["servo", "Servo"]];
+  var OPT_IN_KINDS = [["servo", "Servo"], ["webcam", "Webcam"]];
   function isOptIn(kind) {
     return OPT_IN_KINDS.some(function (optIn) { return optIn[0] === kind; });
   }
@@ -117,6 +125,12 @@ OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "
     return true;
   }
   function outputsNoteText(box) {
+    if (isWebcamDevice(box) && !webcamIsTicked()) {
+      return "Only the webcam is found: tick Webcam for it to take pictures.";
+    }
+    if (isWebcamDevice(box)) {
+      return "Only the webcam is found: its switch is the one that counts until a box is.";
+    }
     if (box.state !== "found") { return "Saved for the next box found."; }
     if (isUsbCamera(box)) {
       return "Only the USB camera companion is found: its switch is the one that counts until a "
@@ -140,6 +154,7 @@ OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "
     settleOutputsFold(box);
     var kinds = (box.outputs || []).map(function (output) { return output.split(":")[0]; });
     if (cameraBesideTheBox(status)) { kinds.push("usb"); }
+    if (webcamCanFire(status) && !isWebcamDevice(box)) { kinds.push("webcam"); }
     document.querySelectorAll("#outputs-fold label[data-kind]").forEach(function (label) {
       var lacking = box.state === "found" && kinds.indexOf(label.dataset.kind) < 0;
       label.classList.toggle("lacking", lacking);

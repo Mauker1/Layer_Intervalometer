@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import layer_intervalometer
+from layer_intervalometer.page_faults_view import FAULTS_VIEW_SCRIPT
 from layer_intervalometer.page_park_view import BUILTIN_PARK_COST, STOCK_FRAME_LINE
 from layer_intervalometer.page_prints_view import VIDEO_TOOL_ADDRESS
 from layer_intervalometer.setting_checks import INFRARED_CODES, OUTPUT_KINDS
@@ -32,6 +33,8 @@ ACKNOWLEDGEMENTS = {
     "camera_confirmed_on_port",
     "misses_acknowledged_for",
     "print_card_cleared_at",
+    "box_faults_cleared",
+    "usb_camera_faults_cleared",
 }
 GUIDE_TITLES_PATTERN = re.compile(r'"([a-z-]+)": "[A-Z][^"]+"')
 
@@ -239,7 +242,8 @@ def test_an_error_on_the_usb_camera_is_the_cameras_not_a_boxs() -> None:
     # 0.2.0 said "the box hit an error firing it (gphoto2-6)" with no box plugged in: a tester's
     # Canon compact, which gphoto2 can list but not fire, read as a broken box.
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert 'var whoFailed = output === "usb" ? "the camera" : "the box";' in page
+    who_failed = 'var whoFailed = { usb: "the camera", webcam: "the webcam" }[output] || "the box";'
+    assert who_failed in page
     assert 'return whoFailed + " hit an error firing it (" + error + ")";' in page
     assert '"gphoto2-6": "this camera does not take a picture when asked over USB' in page
     assert "it needs a box, or CHDK on a Canon compact" in page
@@ -288,8 +292,8 @@ def test_every_guide_a_link_can_ask_for_is_on_the_page() -> None:
     titles_block = page.split("var GUIDE_TITLES = {")[1].split("};")[0]
     names = GUIDE_TITLES_PATTERN.findall(titles_block)
     # The servo's since 0.0.26, the camera on USB's since 0.4.0, parking and the U1's own
-    # timelapse since 0.4.2.
-    assert len(names) == 11
+    # timelapse since 0.4.2, the webcam's since 0.7.1.
+    assert len(names) == 12
     for name in names:
         assert f'<details id="guide-{name}" class="guide-section">' in page, name
 
@@ -332,10 +336,10 @@ def test_the_box_card_chooses_the_outputs_and_orders_the_codes() -> None:
     assert '<div id="outputs-off" class="switch-rows"><span id="outputs-on"' in page
     assert '<ol id="infrared-codes" class="rows codes"></ol>' in page
     assert button_tag(page, "save-outputs").endswith(" disabled>")
-    assert 'var OUTPUT_SETTINGS = ["outputs_off", "outputs_on", "infrared_codes"];' in page
+    assert '"outputs_off", "outputs_on", "infrared_codes", "webcam_snapshot_url"' in page
     # 0.0.26, his call of 2026-12-03: the servo has its own switch, off until ticked.
     assert '<span id="outputs-on" class="switch-group"></span></div>' in page
-    assert 'var OPT_IN_KINDS = [["servo", "Servo"]];' in page
+    assert 'var OPT_IN_KINDS = [["servo", "Servo"], ["webcam", "Webcam"]];' in page
     assert "row.draggable = true;" in page
     assert 'place.type = "number";' in page
     assert 'codeList.addEventListener("dragover", dragOverCodes);' in page
@@ -374,7 +378,7 @@ def test_the_usb_camera_hides_its_radio_and_folds_the_outputs() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     # 0.6.0: the phone is a row of its own, shown only for a found box with a radio.
     assert '<div id="radio-part" class="device-row" hidden>' in page
-    assert "return isCompanion(status.box) ? NO_BOX_REPORT : status.box;" in page
+    assert "return isCompanion(status.box) || isWebcamDevice(status.box) ? NO_BOX_REPORT" in page
     assert 'document.getElementById("radio-part").hidden = !hasRadio;' in page
     assert '<details id="outputs-fold" class="more" open><summary>What fires on each shot' in page
     assert 'document.getElementById("outputs-fold").open = !forCamera;' in page
@@ -395,11 +399,14 @@ def test_the_two_output_folds_are_side_by_side_not_nested() -> None:
 def test_the_box_card_says_what_faults_the_box_got_past() -> None:
     # 0.0.27, box firmware 0.6.1: in place of reading faults.txt off the box with mpremote.
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert '<p id="box-faults" class="hint"></p>' in page
-    assert 'setText("box-faults", faultsText(box, "the box"));' in page
+    assert '<span id="box-faults"></span>' in page
+    assert 'showFaultsLine("box-faults", box, "the box", "box_faults_cleared");' in page
     assert 'return "No faults since " + since + " started.";' in page
     # 0.6.0: the companion's faults have a line of their own, on its row.
-    assert 'setText("usb-faults", faultsText(companion, "the companion"));' in page
+    assert (
+        'showFaultsLine("usb-faults", companion, "the companion", "usb_camera_faults_cleared");'
+        in page
+    )
 
 
 def test_the_box_faults_card_shows_each_traceback_as_text() -> None:
@@ -491,6 +498,19 @@ def test_the_latest_picture_shows_only_with_a_camera_on_usb() -> None:
     assert 'image.src = "./latest-picture/" + kind + ".jpg?at="' in page
     assert 'fetch("./latest-picture/fetch", {' in page
     assert 'document.getElementById("fetch-picture").disabled = isUnderway(status.print);' in page
+
+
+def test_a_camera_that_sends_no_pictures_says_so_in_the_pictures_place() -> None:
+    # 0.6.4 with companion 0.4.2: a camera on CHDK, whose pictures cannot be read after the first
+    # (Cameron's ELPH 170 IS, 2026-12-13). The caption says where the pictures are instead.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '"chdk-no-pictures": "This camera runs CHDK, which cannot send its pictures' in page
+    assert "Every picture is on the camera's card as usual." in page
+    assert "return noPicturesText[camera.pictures] || \"\";" in page
+    assert 'if (noPictures !== "") { setText("thumbnail-caption", noPictures); return; }' in page
+    assert '<div id="picture-actions" class="buttons">' in page
+    assert '<p id="picture-hint" class="hint">' in page
+    assert '"chdk-no-pictures": noPicturesText["chdk-no-pictures"]' in page
 
 
 def test_the_box_card_names_the_camera_on_usb_when_the_companion_says() -> None:
@@ -597,3 +617,44 @@ def test_a_camera_with_no_card_is_warned_of_and_its_shots_are_misses() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     assert "but with no card: the pictures are not kept." in page
     assert '"no-card": "the camera on USB has no card, so the picture was not kept"' in page
+
+
+def test_a_faults_line_can_be_cleared_and_comes_back_with_a_new_fault() -> None:
+    # 0.7.0, his ask of 2026-12-14: a fault shown under a device stayed there for good. Clear keeps
+    # the count and the time of the last one; a later fault differs, and shows the line again.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<button id="box-faults-clear"' in page
+    assert '<button id="usb-faults-clear"' in page
+    assert 'return faults.count + ":" + at;' in page
+    assert "savedSettings[clearedSetting] === faultsMark(faults);" in page
+    assert '"box_faults_cleared",' in page.split("var ACKNOWLEDGEMENTS = [")[1].split("];")[0]
+    assert "faults_cleared" not in FAULTS_VIEW_SCRIPT, "the Faults card keeps every fault"
+
+
+def test_the_webcam_has_a_row_a_source_and_its_folders() -> None:
+    # 0.7.0 (his calls, 2026-12-14): laid out as the camera on USB is.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<div id="webcam-row" class="device-row" hidden>' in page
+    assert '<select id="webcam-source-choice">' in page
+    assert '<input id="webcam-snapshot-url"' in page
+    assert 'fetch("./webcam/sources", {' in page
+    assert '<ul id="webcam-folders" class="rows"></ul>' in page
+    download = 'download.href = "./webcam/download?folder=" + encodeURIComponent(folder.folder);'
+    assert download in page
+    assert 'fetch("./webcam/delete", {' in page
+    assert 'remove.textContent = asked ? "Delete " + count + " for good" : "Delete";' in page
+    assert 'image.src = "./webcam/latest.jpg?at=" + encodeURIComponent(latest.at);' in page
+
+
+def test_the_webcam_takes_pictures_only_once_ticked() -> None:
+    # It writes to the printer's disk, about 140 MB a print (The Engineer, 2026-12-14).
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '["webcam", "Webcam"]' in page.split("var OPT_IN_KINDS = ")[1].split(";")[0]
+    assert "Tick Webcam under What fires " in page
+
+
+def test_the_webcams_picture_shows_unless_a_camera_on_usb_is_open() -> None:
+    # His report, 2026-12-14: the companion installed with no camera open hid the webcam's picture.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert "if (webcamLatest && !cameraOnUsbIsOpen(companion)) {" in page
+    assert "if (cameraOnUsbIsOpen(status.usb_camera)) {" in page

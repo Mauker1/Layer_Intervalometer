@@ -33,6 +33,10 @@ refuses to do, and those refusals are the part to change least casually:
   a Snapmaker U1 the first four `ttyACM` devices are the toolheads, and opening one takes Klipper
   down.
 - It never sends G-code and never writes to Moonraker. It reads print status and nothing else.
+- Since 0.7.0 it reads a webcam only through a video node whose driver is `uvcvideo` (never by
+  number: on a U1 `video0` to `video17` are the printer's own camera), in a process of its own,
+  one picture at a time, and never takes a webcam another program streams: it asks that program
+  for its snapshot instead.
 - A shot it cannot confirm is recorded as missed, with the reason. Nothing fails silently.
 - With no box plugged in it idles. A print is never affected by this plugin being broken, absent
   or confused.

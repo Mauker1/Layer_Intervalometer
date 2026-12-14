@@ -22,7 +22,8 @@ no internet, and a link loads nothing until followed.
 
 Since 0.6.2 (his call, 2026-12-12) seven sections carry a drawing, between what you need and how
 to set it up: the five ways of firing (`page_guide_firing_drawings.py`), parked pictures and layer
-numbers (`page_guide_print_drawings.py`).
+numbers (`page_guide_print_drawings.py`). Since 0.7.1 the webcam has its section and drawing too,
+the sixth way of firing.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from layer_intervalometer.page_guide_firing_drawings import (
     PHONE_DRAWING,
     SERVO_DRAWING,
     USB_DRAWING,
+    WEBCAM_DRAWING,
 )
 from layer_intervalometer.page_guide_print_drawings import LAYER_DRAWING, PARKED_DRAWING
 
@@ -239,6 +241,38 @@ CAMERA_ON_USB = FiringGuide(
     USB_DRAWING,
 ).html()
 
+WEBCAM = FiringGuide(
+    "webcam",
+    "Webcam",
+    "A USB webcam, as most are (UVC). Nothing to install: Layer Intervalometer reads it itself.",
+    [
+        "Plug the webcam into the printer's USB. On a U1 with Camera HW Accel, plug it in before"
+        " switching the printer on: HW Accel starts its stream for a webcam only at boot.",
+        'Tick "Webcam" under "What fires on each shot", then Save the outputs. It takes no'
+        " pictures until ticked: they are kept on the printer, about 300 KB each.",
+        'Leave "Webcam pictures from" on the webcam on the printer\'s USB. Choose a snapshot'
+        " there only for a camera on your network, or when the box card says another program"
+        " streams the webcam.",
+    ],
+    "The box card's Webcam row names the webcam, or the program streaming it. Press Test shot:"
+    ' "webcam: sent" means its picture was kept, and the print card shows it. Recent prints'
+    " lists each folder, to download as a zip and delete when you have it.",
+    [
+        "<q>no webcam is plugged in, and no snapshot address is chosen</q>: check its cable. A"
+        " webcam plugged in shows on the box card within a few seconds.",
+        "<q>another program streams the webcam: choose its snapshot address</q>: the box card"
+        ' names the program. Choose its snapshot under "Webcam pictures from".',
+        "<q>the printer's disk is nearly full, so the picture was not kept</q>: download the"
+        " folders you want under Recent prints, then delete them.",
+        "<q>the snapshot address did not answer</q>: check the address, and that whatever serves"
+        " it is running.",
+        "The picture is smaller than the webcam can take: it comes from the stream of the program"
+        " that holds the webcam. Raise that stream's resolution (crowsnest's, for one).",
+    ],
+    more_links("76-a-webcam-since-plugin-070", "7.6", "webcams"),
+    WEBCAM_DRAWING,
+).html()
+
 PARKED_PICTURES = (
     """  <details id="guide-parking" class="guide-section"><summary>Parked pictures</summary>
     <h3>What you need</h3>
@@ -376,6 +410,7 @@ GUIDES_CARD = (
     + SERVO
     + PHONE
     + CAMERA_ON_USB
+    + WEBCAM
     + PARKED_PICTURES
     + BUILTIN_TIMELAPSE
     + LAYER_NUMBERS

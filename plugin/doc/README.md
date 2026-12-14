@@ -75,6 +75,16 @@ until you switch it on.
   can see: look at the camera. Since 0.6.1 a test shot first clears the print card of a finished
   print, so its picture is not taken for the test shot's; the card's own **Clear** button does
   the same, and Recent prints keeps the print.
+- **A webcam** (since 0.7.0): plug a USB webcam into the printer and tick **Webcam** under "What
+  fires on each shot". No box and nothing else to install: the plugin reads it, or, when another
+  program streams it (Camera HW Accel on a U1, crowsnest elsewhere), takes that program's
+  snapshot; a camera on the network can be chosen by its snapshot address. Its pictures are kept
+  on the printer, a folder per print; the Recent prints card lists them to download as a zip or
+  delete, and the print card shows the latest. The page's Webcam guide (since 0.7.1) has the
+  steps.
+- **A faults line can be cleared** (since 0.7.0): the line under the box or the USB camera
+  companion saying it got past a fault has a **Clear**; it comes back with the next fault, and the
+  Faults card keeps every one.
 - **What fires** (since 0.0.20, with box firmware 0.5.0 or later): in the box card, switch each
   kind of output on or off (phone over Bluetooth, shutter cable, infrared light), and tick the
   infrared codes to send, Nikon's, Canon's, Pentax's and Sony's, in the order you want: drag a row,
@@ -182,7 +192,12 @@ G-code, with one exception since 0.0.14: when parked pictures are on, it sets th
 own park macro (`SET_GCODE_VARIABLE` for `LI_PARK_SHOT`, through Moonraker), and nothing else; the
 macro itself comes in the companion package. It keeps two small files of its own, the settings and the shot record, in the plugin's data
 directory under `var/lib/layer-intervalometer`. It asks Moonraker, over the printer's own loopback interface, how the print is going, and
-asks it to do nothing but that one kind of line. It opens the box's USB serial port, and no other. Installing it restarts the web server so
+asks it to do nothing but that one kind of line. It opens the box's USB serial port, and no other. Since 0.7.0, once **Webcam** is ticked, it also
+reads a webcam: a USB video device whose driver is `uvcvideo`, never the printer's own cameras,
+for one picture at a time in a process of its own, and never one another program is streaming
+(it asks that program for its snapshot instead). The webcam's pictures are kept in
+`var/lib/layer-intervalometer/webcam`, a folder per print, and never below 200 MB of free disk;
+delete them from the page. Installing it restarts the web server so
 the new page is served, and restarts neither Klipper nor Moonraker. Uninstalling it removes the service and the page and leaves the printer as it was.
 
 ## What is coming
