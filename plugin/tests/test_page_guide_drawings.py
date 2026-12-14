@@ -9,7 +9,7 @@ import re
 import layer_intervalometer
 from layer_intervalometer.page_guide_print_drawings import bed_point
 
-FIRING_SECTIONS = ("cable", "infrared", "servo", "phone", "usb")
+FIRING_SECTIONS = ("cable", "infrared", "servo", "phone", "usb", "webcam")
 DRAWN_SECTIONS = (*FIRING_SECTIONS, "parking", "layer-numbers")
 # A colour written into a drawing rather than taken from the page's palette: it would not follow
 # the dark theme.
@@ -25,7 +25,7 @@ def guides_card(page: str) -> str:
     return page.split('<details id="guides" class="card guide">')[1].split("\n</details>")[0]
 
 
-def test_seven_guides_carry_one_drawing_each_with_a_title_read_out() -> None:
+def test_every_drawn_guide_carries_one_drawing_with_a_title_read_out() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     for name in DRAWN_SECTIONS:
         section = guide_section(page, name)
@@ -102,3 +102,15 @@ def test_the_layer_drawing_shows_layer_zero_and_the_end_in_every_plan() -> None:
         assert cells[-1][0] == "gd-end"
     every_layer = next(iter(by_row.values()))
     assert all(css_class == "gd-ours" for css_class, _ in every_layer[:-1])
+
+
+def test_the_webcam_has_its_guide_and_its_drawing() -> None:
+    # 0.7.1, his ask of 2026-12-14: a guide like the others, linked as "Webcam" from the box card.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    section = guide_section(page, "webcam")
+    for part in ("What you need", "Set it up", "Check it", "If it does not fire"):
+        assert f"<h3>{part}</h3>" in section, part
+    assert ">Pictures kept here</text>" in section
+    assert 'class="gd-optional"' in section, "the camera on the network is optional"
+    assert '"webcam": "Webcam"' in page
+    assert '"usb": "usb", "webcam": "webcam"' in page

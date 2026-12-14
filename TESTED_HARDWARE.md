@@ -20,7 +20,9 @@ Tried something not listed here, or got a different result? Tell us, good or bad
 | Canon EOS 1000D (Rebel XS) | yes | not tried | not tried | yes, on a computer and on a U1 | |
 | Canon PowerShot ELPH 170 IS (IXUS 170) | no socket | not tried | not tried | **with CHDK**: yes (CHDK 1.7.0, firmware 1.00A, on a U1; Cameron Condry's). Without CHDK: no (no remote capture, `gphoto2-6`) | Through CHDK a shot is confirmed once saved, 4.5 to 6 s: set the park wait to about 6 s. No picture on the page through CHDK (companion 0.4.2): the camera library loses each new file, so reads after the first fail with `gphoto2-108`; the pictures are on its card. |
 
-## Webcams (plugin 0.7.0)
+## Webcams
+
+Read by the plugin itself since 0.7.0.
 
 | Webcam | Printer | Read directly | Through the program streaming it | Notes |
 | --- | --- | --- | --- | --- |

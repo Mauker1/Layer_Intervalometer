@@ -292,8 +292,8 @@ def test_every_guide_a_link_can_ask_for_is_on_the_page() -> None:
     titles_block = page.split("var GUIDE_TITLES = {")[1].split("};")[0]
     names = GUIDE_TITLES_PATTERN.findall(titles_block)
     # The servo's since 0.0.26, the camera on USB's since 0.4.0, parking and the U1's own
-    # timelapse since 0.4.2.
-    assert len(names) == 11
+    # timelapse since 0.4.2, the webcam's since 0.7.1.
+    assert len(names) == 12
     for name in names:
         assert f'<details id="guide-{name}" class="guide-section">' in page, name
 

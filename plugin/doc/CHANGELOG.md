@@ -5,6 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.1
+
+**The webcam has its guide**, as every other way of firing does: what you need, how to set it up,
+how to check it, what each of its misses means, and a drawing of the webcam on the printer's USB
+beside a camera on the network. The box card's list of ways of firing links to it as "Webcam".
+
+**The webcam's picture shows with the USB camera companion installed.** With the companion
+installed but no camera on USB open, the print card showed no picture after the webcam's shot. It
+now shows the webcam's latest picture unless a camera on USB is open, and the box card says the
+webcam takes the pictures.
+
 ## 0.7.0
 
 **A webcam takes the pictures.** Plug a USB webcam into the printer and tick **Webcam** under

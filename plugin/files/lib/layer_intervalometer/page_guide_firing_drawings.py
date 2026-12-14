@@ -1,12 +1,17 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The drawings of the five ways of firing (0.6.2, his call and his drafts' review, 2026-12-12).
+"""The drawings of the ways of firing (0.6.2, his call and his drafts' review, 2026-12-12; the
+webcam's since 0.7.1).
 
 Each one shows what the words around it cannot: which way the cable runs, where the light points,
 how the servo's arm meets the button, what the box presses on a phone, and that a hub is optional
 for a camera on USB (his correction). The servo's arm is a single-arm horn, round at the screw
 and tapering to a rounded tip, as a real one is (his ask): drawn resting just off the button, and
 dashed where its turn of about 45 degrees presses it.
+
+The webcam's (0.7.1, his ask of 2026-12-14) shows the two ways a picture reaches the printer: the
+webcam on its USB, and, dashed as optional, a camera on the network asked by its snapshot
+address; and that the pictures stay on the printer.
 """
 
 from __future__ import annotations
@@ -94,4 +99,27 @@ USB_DRAWING = guide_drawing(
     + drawn_text(272, 52, "Camera", "middle"),
     "A camera alone plugs straight in. A hub is for sharing the port with a box; make it a"
     " powered one.",
+)
+
+WEBCAM_DRAWING = guide_drawing(
+    "webcam",
+    104,
+    "A webcam on the printer's USB, its pictures kept on the printer, and a camera on the network"
+    " asked by its snapshot address if one is chosen",
+    '        <rect class="gd-ours" x="16" y="30" width="78" height="30" rx="15"/>\n'
+    '        <circle class="gd-part" cx="55" cy="45" r="9"/>\n'
+    '        <path class="gd-line" d="M55 60 L55 72"/>\n'
+    '        <rect class="gd-line" x="40" y="72" width="30" height="5" rx="2"/>\n'
+    + drawn_text(55, 96, "Webcam", "middle")
+    + '        <path class="gd-cable" d="M94 45 C108 45 108 48 120 48"/>\n'
+    '        <rect class="gd-part" x="120" y="20" width="84" height="56" rx="6"/>\n'
+    + drawn_text(162, 52, "Printer", "middle")
+    + drawn_text(162, 96, "Pictures kept here", "middle")
+    + '        <path class="gd-leader" d="M204 48 L236 48"/>\n'
+    '        <rect class="gd-optional" x="236" y="26" width="72" height="44" rx="6"/>\n'
+    + drawn_text(272, 45, "Network", "middle")
+    + drawn_text(272, 60, "camera", "middle")
+    + drawn_text(272, 96, "Optional", "middle"),
+    "The webcam plugs into the printer's USB. A camera on the network is asked by its snapshot"
+    " address instead, chosen under the outputs.",
 )
