@@ -26,7 +26,7 @@ Read by the plugin itself since 0.7.0.
 
 | Webcam | Printer | Read directly | Through the program streaming it | Notes |
 | --- | --- | --- | --- | --- |
-| Logitech HD Pro Webcam C920 | Snapmaker U1 (The Engineer) | yes, by the step 0 probe: 1080p MJPG, about 0.4 s and 9 MB a picture | yes, Camera HW Accel's `/webcam2/snapshot.jpg`, 12 to 25 ms | Plugin 0.7.0 itself not yet run on a printer. HW Accel 0.1.11 starts its stream only for a webcam plugged in at boot. |
+| Logitech HD Pro Webcam C920 | Snapmaker U1 (The Engineer) | yes, by the step 0 probe: 1080p MJPG, about 0.4 s and 9 MB a picture | yes, Camera HW Accel's `/webcam2/snapshot.jpg`, 12 to 25 ms | Plugin 0.7.1: test shots kept and shown on the page (2026-12-14); a print not yet. HW Accel 0.1.11 starts its stream only for a webcam plugged in at boot. |
 | Logitech C270 | Ender 2 Pro (Klipper, Raspberry Pi 4) | not tried | crowsnest's ustreamer seen holding it, 640 x 480 | Not yet run with the plugin. |
 
 Infrared codes for Canon, Pentax and Sony are sent the same way as Nikon's, but none has been tried

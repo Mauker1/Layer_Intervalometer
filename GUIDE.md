@@ -53,7 +53,9 @@ buy me a coffee:
 - **Two parts:** the **plugin** runs on the printer and follows the print; the **box** is a small
   board on a USB cable that fires the camera. They share a few lines of text over USB, nothing
   more.
-- **Safe by design:** the plugin reads the print's progress and never sends the printer a command, except, when parked pictures are on, the values of its own park macro. It never opens one of the printer's own serial links. With no box plugged in it does nothing.
+- **No box needed for a webcam** (since plugin 0.7.0): the plugin reads a USB webcam itself and
+  keeps its pictures on the printer, a folder per print, ready to download (section 7.6).
+- **Safe by design:** the plugin reads the print's progress and never sends the printer a command, except, when parked pictures are on, the values of its own park macro. It never opens one of the printer's own serial links or cameras, and never takes a webcam another program is streaming. With nothing to fire it does nothing.
 
 ![How the parts fit together: Klipper and Moonraker tell the plugin how the print is going; the plugin tells the box, over USB, when to take a picture; the box fires the camera by cable, infrared, servo or a phone over Bluetooth. A camera on the printer's USB is released by the USB camera companion instead, with no box.](images/how-it-fits.svg)
 
@@ -70,6 +72,7 @@ buy me a coffee:
 
 - **The carrier board (recommended):** a Seeed XIAO ESP32-C3 on our own board, with the shutter cable jack, an infrared light, a servo header, a button and a status light. Currently built on a 4 x 6 cm perfboard (section 3); a printed board is on its way (section 3.5).
 - **A bare ESP32-S3 or ESP32-C5 dev board:** Bluetooth to a phone only, no soldering.
+- **No box**, for a camera on the printer's USB (section 7.5) or a webcam (section 7.6).
 
 **For the camera**, any that fits:
 
@@ -79,6 +82,8 @@ buy me a coffee:
 - **A small hobby servo** for a camera with neither (an MG90S was tested).
 - **A phone** whose camera app takes a picture on volume up (tested: Samsung Galaxy S23 Ultra, iPhone 17 PM).
 - **The camera's own USB cable**, for a camera `gphoto2` can release (section 7.5).
+- **A USB webcam**, or a camera on your network that gives a picture at a snapshot address
+  (section 7.6).
 
 **Tools:** a soldering iron, a multimeter, and a computer with Python for the box's firmware.
 
@@ -388,9 +393,11 @@ board.
   ticked: they are kept on the printer and fill its disk (a 1080p picture is about 300 KB, so a
   450-layer print is about 140 MB).
 - **Its pictures stay on the printer**, a folder per print (its start and its file's name), the
-  test shots in `test-shots`, the timer's by day. The Recent prints card lists them: **Download**
-  gives a folder as a zip for the video tool, **Delete** asks once more, then deletes it. Nothing
-  is kept below 200 MB of free disk: the shot counts as missed (`disk-full`).
+  test shots in `test-shots`, the timer's by day, numbered `00001.jpg` up in the order taken. The
+  Recent prints card lists them under **Webcam pictures**, with their count and size:
+  **Download** gives a folder as a zip, to unzip and make the video from (section 10), and
+  **Delete** asks once more, then deletes it (not during a print). Nothing is kept below 200 MB
+  of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
   - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.
   - A program streams it: it is never taken away. On a U1 with Camera HW Accel, and on printers
@@ -403,6 +410,12 @@ board.
     the webcam is not opened.
 - **On a U1 with Camera HW Accel:** plug the webcam in before switching the printer on. Camera
   HW Accel 0.1.11 starts its stream for a webcam only at boot, not when one is plugged in later.
+- **A camera on the network** works when it gives one JPEG at an address with no login (an
+  ESP32-CAM's `/capture`, ustreamer's or mjpg-streamer's `?action=snapshot`, many IP cameras'
+  snapshot address). A stream address (RTSP, or an MJPEG stream) is not a picture: look for the
+  camera's snapshot address instead.
+- **The page's Webcam guide** (Guides card, since plugin 0.7.1) has the same steps, and what each
+  miss means.
 
 ## 8. Use it
 
@@ -611,7 +624,9 @@ a print that reaches it can stop.
 
 ## 10. Make the video
 
-The pictures are on the camera's card (or the phone). Copy them to a computer, in one folder.
+The pictures are on the camera's card (or the phone). Copy them to a computer, in one folder. A
+webcam's pictures are on the printer: download the print's folder under Recent prints, Webcam
+pictures, and unzip it (section 7.6).
 
 ### 10.1 With the video tool
 
@@ -713,6 +728,15 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.JPG' -vf "scale=1920:-2,format=yuv
       <li>The stock <code>TIMELAPSE_TAKE_FRAME</code> is still in the slicer's Before layer change G-code: its frame comes first and is not parked. Take it out and slice again (section 9).</li>
       <li>The park macro is older than 0.3.2: the plan card says to update it.</li>
       <li>Parking or Take pictures is off: the frames are then taken where the head is, as before.</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">The webcam misses its pictures</td>
+    <td valign="middle"><ul>
+      <li>No webcam found: check its cable; the box card's Webcam row shows it within a few seconds.</li>
+      <li>Another program streams the webcam: the Webcam row names it. Choose its snapshot under "Webcam pictures from" (section 7.6).</li>
+      <li>The printer's disk is nearly full: download the folders you want, then delete them under Recent prints.</li>
+      <li>Nothing happens at all: Webcam is not ticked under "What fires on each shot".</li>
     </ul></td>
   </tr>
   <tr>
