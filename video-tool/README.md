@@ -8,6 +8,10 @@ It encodes with the browser's own H.264 encoder (WebCodecs) and writes the MP4 i
 (`mp4_file.mjs`), so it needs no library, no build step and no server of its own. Published to this
 repository's GitHub Pages site by `.github/workflows/pages.yml`.
 
+It has a version of its own, apart from the plugin's, in `VERSION` and the page's footer; each
+one has an entry in `CHANGELOG.md`, and a test holds the three together. A change to the page
+bumps it and writes its entry in the same change.
+
 ## What it does
 
 - Takes the pictures chosen, a folder or dropped files, and puts them in the order they were taken
@@ -43,6 +47,8 @@ raw_preview.mjs     the JPEG inside a raw file (NEF, CR2, ORF, ARW; CR3 by the m
 cr3_preview.mjs     the JPEG inside a Canon CR3, an ISO media file like an MP4
 plan_wording.mjs    the sentences the page shows
 kofi-button.svg     Ko-fi's own button, a copy kept here so the page fetches nothing from elsewhere
+VERSION             the tool's version, shown in the footer (CHANGELOG.md has each one)
+CHANGELOG.md        what each version changed for someone making a video
 tests/              node --test, no browser needed
 ```
 
