@@ -1310,7 +1310,7 @@ on USB took (`last_shot`), and the page says when the small picture it shows is 
 shot, 20 s after that shot; the print card says when the built-in timelapse records and links to
 Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
 
-### 4.11 A webcam (plugin 0.7.0, his calls of 2026-12-14; step 0 measured, the plugin not yet on a printer)
+### 4.11 A webcam (plugin 0.7.0, his calls of 2026-12-14; step 0 measured, prints with 0.7.1, the stale snapshot fixed in 0.7.2)
 
 **The story:** as someone with a USB webcam and no camera with a remote, I want the webcam to take
 the picture at each shot, so that I can make the timelapse with what I have.
@@ -1338,6 +1338,18 @@ the picture at each shot, so that I can make the timelapse with what I have.
   200 in 11 to 25 ms. So we can never break another program's stream by trying.
 - **HW Accel's snapshot** `/webcam2/snapshot.jpg` through the U1's nginx on loopback: 200, about
   305 KB, 12 to 25 ms, no login needed from loopback.
+- **HW Accel's snapshot answers the first ask late (measured on prints, 2026-12-14; fixed in
+  0.7.2).** On parked prints with 0.7.1 every webcam picture showed the head over the print,
+  while the macro's count, the head's live position from Moonraker and the plugin's log all put
+  the picture 0.35 to 0.6 s after the count and 1.2 to 1.4 s before the head left the spot. A
+  probe asking the same address right after the plugin got the park every time (six of six), and
+  the plugin's own picture, the first ask after about ten quiet seconds, never did: that first
+  answer is about two seconds old. Not a viewer's load (the same with Fluidd open or closed), not
+  opening the webcam first (the same with the address chosen on the page). 0.7.2 asks every
+  snapshot twice and keeps the second. The cause inside HW Accel is for Lucio; its code as read
+  in its repo hands out the next frame. Without HW Accel the plugin opens the webcam itself and
+  keeps the first frame after starting it, which cannot be stale; that path is still to be timed
+  on a print.
 - **crowsnest on the Pi:** `ustreamer.bin --host 127.0.0.1 -p 8080 -d /dev/video0 -r 640x480`.
   Its picture is the stream's size.
 - **Found on the way (Camera HW Accel 0.1.11, reported to Lucio):** its udev rule runs

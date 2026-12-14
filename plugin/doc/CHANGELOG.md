@@ -5,6 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.2
+
+**Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every
+picture from the webcam showed the head over the print, although the head was waiting at the park
+spot when the picture was asked for. HW Accel's snapshot answered the first request after a quiet
+spell with a picture about two seconds old, and a request right after it with the picture of that
+moment. A snapshot is now asked for twice and the second one kept, so the picture is the park's.
+This holds for every snapshot the webcam takes: the program that streams it, or an address chosen
+on the page. It costs about 20 ms a picture.
+
 ## 0.7.1
 
 **The webcam has its guide**, as every other way of firing does: what you need, how to set it up,

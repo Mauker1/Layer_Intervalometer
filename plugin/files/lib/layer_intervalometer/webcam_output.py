@@ -42,7 +42,7 @@ from layer_intervalometer.webcam_pictures import (
     print_folder_name,
     timer_folder_name,
 )
-from layer_intervalometer.webcam_snapshot import SnapshotError, snapshot_bytes
+from layer_intervalometer.webcam_snapshot import SnapshotError, fresh_snapshot_bytes
 
 _log = logging.getLogger("bespok3d.layer_intervalometer")
 
@@ -190,7 +190,7 @@ class WebcamOutput:
         with self.lock:
             self.last_source = source
         try:
-            return snapshot_bytes(snapshot_url)
+            return fresh_snapshot_bytes(snapshot_url)
         except SnapshotError as failure:
             return failure.reason
 

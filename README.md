@@ -40,7 +40,7 @@ Olympus and OM System. [GUIDE.md section 10](GUIDE.md#101-with-the-video-tool) h
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due, and reads a USB webcam itself; its page shows the box, the plan and a record of every print | 0.7.1 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due, and reads a USB webcam itself; its page shows the box, the plan and a record of every print | 0.7.2 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture, and on a U1 for each frame of the printer's own timelapse | 0.3.4 |
 | The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.4.2 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |

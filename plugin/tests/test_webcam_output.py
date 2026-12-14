@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from layer_intervalometer import webcam_output
+from layer_intervalometer import webcam_output, webcam_snapshot
 from layer_intervalometer.webcam_nodes import WebcamNode
 from layer_intervalometer.webcam_output import WebcamOutput
 from layer_intervalometer.webcam_owner import WebcamOwner
@@ -50,7 +50,7 @@ def an_output(
     chosen_url: str = "",
     nodes: list[WebcamNode] | None = None,
 ) -> WebcamOutput:
-    monkeypatch.setattr(webcam_output, "snapshot_bytes", recorder.fetch)
+    monkeypatch.setattr(webcam_output, "fresh_snapshot_bytes", recorder.fetch)
     output = WebcamOutput(
         WebcamPictures(tmp_path, free_space_floor=0),
         lambda: chosen_url,
@@ -143,3 +143,24 @@ def test_each_occasion_has_its_folder(tmp_path: Path, monkeypatch: pytest.Monkey
     assert output.folder_for("layer 12 shot").endswith("-cube")
     output.current_print = lambda: None
     assert output.folder_for("last shot (complete)").startswith("timer-")
+
+
+def test_a_snapshot_kept_is_the_moments_not_the_stale_first_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 0.7.2: Camera HW Accel's snapshot answered the first ask after a quiet spell with a picture
+    # about two seconds old (The Engineer, 2026-12-14), so every parked picture showed the head
+    # over the print. The output asks again and keeps the second answer.
+    answers = iter([b"\xff\xd8two seconds old", b"\xff\xd8the head parked"])
+    monkeypatch.setattr(webcam_snapshot, "snapshot_bytes", lambda url, timeout_s=5.0: next(answers))
+    output = WebcamOutput(
+        WebcamPictures(tmp_path, free_space_floor=0),
+        lambda: "http://127.0.0.1/webcam2/snapshot.jpg",
+        lambda: ("cube.gcode", 1_796_000_000.0),
+        take_frame=Recorder().take_frame,
+        find_nodes=lambda: [C920],
+    )
+    report, _ = output.fire(3, "layer 2 shot")
+    assert report["outputs"] == {"webcam": "ok"}
+    kept = tmp_path / output.folder_for("layer 2 shot") / "00001.jpg"
+    assert kept.read_bytes() == b"\xff\xd8the head parked"
