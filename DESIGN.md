@@ -1437,6 +1437,10 @@ camera, the same clock for the request's send time; results kept privately, they
   every 0.5 s on a fixed beat and hands out the last one.** Age 0.18 to 0.69 s (median 0.45 s);
   quiet spells change nothing; a second ask gives the same frame or one as old. From The Engineer:
   165 to 376 ms a request, median 186 ms (from the Mac, median 276 ms).
+- **Third-party cameras adopted into Protect (2026-12-16, three of his):** all refused full HD with
+  the same 400. The normal snapshot: two answered (128 KB and 340 KB, so larger than the G3's);
+  one answered 500 `{"error":"Unexpected error","name":"UNKNOWN_ERROR"}`: the console had no
+  picture of it.
 
 **The shape (his calls):**
 
@@ -1445,9 +1449,11 @@ camera, the same clock for the request's send time; results kept privately, they
   stale after a quiet spell.
 - **High quality first, the small snapshot after a refusal** (his call): the 400 is told apart by
   its words ("does not support full HD"), answered with the normal snapshot, and remembered for
-  that camera until the service restarts; `/status` says `small_only` and the Webcam row says why
-  the pictures are 640 x 360. Any other refusal is the shot's reason (`protect-key-refused` for 401
-  and 403, `snapshot-http-<code>`).
+  that camera until the service restarts; `/status` says `small_only` and the Webcam row says why,
+  with the last picture's size (`last_size`, read from its JPEG frame header: no fixed size is
+  claimed, the third-party cameras' normal snapshots are larger than the G3's). Any other refusal
+  is the shot's reason (`protect-key-refused` for 401 and 403, `protect-http-<code>`; a 500 is
+  worded as the console having no picture of the camera).
 - **Settings with the outputs, the key apart** (his pick B of the two mocks,
   `li-0.7.4-patch/protect-source-mock.html`): `network_camera_kind` ("protect"),
   `network_camera_address`, `network_camera_id` and `network_camera_own_certificate` are saved
@@ -1461,7 +1467,7 @@ camera, the same clock for the request's send time; results kept privately, they
 - **Standard library only:** `urllib` with an `HTTPSHandler` of its own context, never a proxy.
 
 *Not yet:* Home Assistant camera entities (step 0 first: HA's `camera_proxy` for the G3, and the
-Tapo C100 when it arrives); the size of the last picture on the Webcam row; RTSP and ONVIF.
+Tapo C100 when it arrives); RTSP and ONVIF.
 
 ## 5. The line protocol (proposal)
 

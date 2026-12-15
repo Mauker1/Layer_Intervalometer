@@ -271,9 +271,13 @@ WEBCAM = FiringGuide(
         "<q>the UniFi Protect console refused the API key</q>: make a new key in Protect, then"
         " Replace it. <q>the console's certificate was refused</q>: tick The console uses its own"
         " certificate.",
-        "A Protect camera's pictures are 640 x 360: the console gives that camera only its small"
-        " snapshot (a G3 Instant, for one), and the Webcam row says so. A camera that gives a full"
-        " HD snapshot (a G4 Bullet) gives its whole picture.",
+        "A Protect camera's pictures are smaller than it records: the console refuses a full HD"
+        " snapshot for some cameras (a G3 Instant gives 640 x 360, third-party cameras their"
+        " normal snapshot), and the Webcam row says so with the size. A G4 Bullet gives its"
+        " whole picture.",
+        "<q>the UniFi Protect console could not get a picture from this camera (500)</q>: the"
+        " console itself has no picture of it; check that it shows live in Protect. Some"
+        " third-party cameras adopted into Protect give none.",
         "The picture is smaller than the webcam can take: it comes from the stream of the program"
         " that holds the webcam. Raise that stream's resolution (crowsnest's, for one).",
     ],

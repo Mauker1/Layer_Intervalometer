@@ -24,6 +24,7 @@ from protect_console_stand_in import (
     FAKE_KEY,
     FULL_HD_CAMERA,
     PICTURE,
+    PICTURELESS_CAMERA,
     SMALL_ONLY_CAMERA,
     SMALL_PICTURE,
     protect_console,
@@ -66,7 +67,7 @@ def test_a_wrong_key_an_unknown_camera_and_a_missing_key_each_say_why() -> None:
         known = ProtectCamera(address, FULL_HD_CAMERA)
         assert source_for(known, "not-the-key").picture(known) == "protect-key-refused"
         unknown = ProtectCamera(address, "6628ffff0000000000000009")
-        assert source_for(unknown).picture(unknown) == "snapshot-http-404"
+        assert source_for(unknown).picture(unknown) == "protect-http-404"
         asked_before = len(record.requests)
         assert source_for(known, key="").picture(known) == "protect-no-key"
         nameless = ProtectCamera(address, "")
@@ -115,6 +116,7 @@ def test_the_page_is_told_whether_a_key_is_set_and_never_the_key(tmp_path: Path)
     assert fired == ["webcam"] and webcam.last_result == "ok"
     assert report["last_source"] == "UniFi Protect"
     assert report["network_camera"] == {"chosen": True, "key_set": True, "small_only": False}
+    assert report["last_size"] == [2688, 1512]
     assert FAKE_KEY not in json.dumps(report)
 
 
@@ -128,3 +130,15 @@ def test_the_settings_choose_a_protect_camera_only_when_its_kind_is_protect() ->
     assert chosen_protect_camera(settings) == ProtectCamera(
         "https://192.0.2.1", FULL_HD_CAMERA, own_certificate=True
     )
+
+
+def test_a_camera_the_console_has_no_picture_of_is_missed_with_the_consoles_answer() -> None:
+    # 2026-12-15: a third-party camera adopted into Protect, refused full HD, then 500
+    # "Unexpected error" for its normal snapshot too.
+    with protect_console() as (address, record):
+        camera = ProtectCamera(address, PICTURELESS_CAMERA)
+        assert source_for(camera).picture(camera) == "protect-http-500"
+    assert record.paths() == [
+        f"{API}/cameras/{PICTURELESS_CAMERA}/snapshot?highQuality=true",
+        f"{API}/cameras/{PICTURELESS_CAMERA}/snapshot",
+    ]

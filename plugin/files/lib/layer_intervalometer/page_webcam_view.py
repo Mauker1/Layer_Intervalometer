@@ -92,6 +92,13 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   }
   function webcamResultWords(result) {
     if (webcamResultText[result]) { return webcamResultText[result]; }
+    if (result === "protect-http-500") {
+      return "the UniFi Protect console could not get a picture from this camera (500): check "
+        + "that it shows live in Protect";
+    }
+    if (result.indexOf("protect-http-") === 0) {
+      return "the UniFi Protect console answered " + result.slice("protect-http-".length);
+    }
     if (result.indexOf("snapshot-http-") === 0) {
       return "the snapshot address answered " + result.slice("snapshot-http-".length);
     }

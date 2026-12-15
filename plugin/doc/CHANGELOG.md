@@ -10,9 +10,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 **A UniFi Protect camera can take the pictures.** "Webcam pictures from", under the outputs, has
 a new choice: a UniFi Protect camera. Give the console's address, set its API key (made in
 Protect's settings, under Integrations), and pick the camera from the console's own list. Each
-shot asks the console once for the camera's picture, in the best quality it gives. Most cameras
-give their whole picture; some, such as a G3 Instant, give Protect's small 640 x 360 snapshot
-only, and the Webcam row says so. Measured on two cameras, a picture from the console is at most
+shot asks the console once for the camera's picture, in the best quality it gives. A G4 Bullet
+gives its whole picture; for some cameras the console refuses a full HD snapshot (a G3 Instant,
+third-party cameras adopted into Protect) and gives its normal one instead, and the Webcam row
+says so, with the size of the last picture. A camera the console has no picture of is a missed
+shot that says so. Measured on two cameras, a picture from the console is at most
 about 0.7 s old, so parked pictures stay parked. The key is kept on the printer in a file of its
 own: the page only ever shows whether one is set, with Replace and Clear, and it is never in the
 settings, the status or the log. Consoles come with a certificate of their own, accepted while

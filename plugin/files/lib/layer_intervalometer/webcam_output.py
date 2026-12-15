@@ -35,6 +35,7 @@ from typing import Any
 
 from layer_intervalometer.box_shot import SHOT_FIRED
 from layer_intervalometer.free_running_timer import TIMER_SHOT
+from layer_intervalometer.jpeg_size import jpeg_size
 from layer_intervalometer.protect_snapshot import ProtectCamera
 from layer_intervalometer.protect_source import ProtectSource
 from layer_intervalometer.shot_spacing import TEST_SHOT
@@ -123,6 +124,8 @@ class WebcamOutput:
         self.owner_node = ""
         self.last_source = ""
         self.last_result = ""
+        # The last picture's width and height (0.7.4): a console's picture is the size it gives.
+        self.last_size: tuple[int, int] | None = None
         self.last_look = -LOOK_INTERVAL_S
 
     def look_if_due(self) -> None:
@@ -148,6 +151,7 @@ class WebcamOutput:
                 "owner": None if self.owner is None else self.owner.as_report(),
                 "last_source": self.last_source,
                 "last_result": self.last_result,
+                "last_size": None if self.last_size is None else list(self.last_size),
                 "latest": latest_report(self.pictures),
                 "folders": self.pictures.folders(),
                 "free_bytes": self.pictures.free_bytes(),
@@ -171,6 +175,8 @@ class WebcamOutput:
         if isinstance(picture, str):
             _log.info("%s: webcam missed: %s", occasion, picture)
             return picture
+        with self.lock:
+            self.last_size = jpeg_size(picture)
         try:
             kept = self.pictures.keep(self.folder_for(occasion), shot_number, picture)
         except DiskFullError:

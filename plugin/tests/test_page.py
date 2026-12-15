@@ -768,5 +768,8 @@ def test_the_page_only_ever_shows_whether_a_protect_key_is_set() -> None:
 
 def test_a_protect_camera_with_only_its_small_picture_is_said_on_the_webcam_row() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
-    assert "This camera gives only its small picture through Protect" in page
+    assert "The console refuses a full HD snapshot for this camera" in page
+    assert '"Last picture" + size' in page and "webcam.last_size[0]" in page
+    row_parts = page.split("function protectRowParts(webcam) {")[1].split("\n  }\n")[0]
+    assert "640 x 360" not in row_parts
     assert "if (protectIsInForce(webcam)) { return protectRowParts(webcam); }" in page

@@ -14,6 +14,9 @@ is asked, quiet or not; a second ask brings the same frame or one as old, so it 
 `highQuality=true` asks for 1080p or more: a G4 Bullet gives 2688 x 1512 either way, a G3 Instant
 is refused with 400 "Camera does not support full HD snapshot" and gives only 640 x 360. That
 refusal is told apart from any other by its words, and answered with the normal snapshot.
+Third-party cameras adopted into Protect are refused full HD the same way; most then give their
+normal snapshot, but one of his answered even that with 500 "Unexpected error": the console could
+not get a picture from it, which the page says as the console's answer (`protect-http-500`).
 """
 
 from __future__ import annotations
@@ -71,7 +74,7 @@ def refusal_reason(refusal: HTTPError) -> str:
     said = refusal.read(LONGEST_REFUSAL_READ).decode("utf-8", errors="replace")
     if refusal.code == BAD_REQUEST and FULL_HD_REFUSAL in said:
         return FULL_HD_REFUSED
-    return f"snapshot-http-{refusal.code}"
+    return f"protect-http-{refusal.code}"
 
 
 def failure_reason(failure: URLError | OSError) -> str:

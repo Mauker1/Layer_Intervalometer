@@ -14,7 +14,7 @@ emptied after. The camera list is read from the console through the service
 a key is saved, and on Read the list again.
 
 On the Webcam row: the camera and its console; a warning when no key is set, and when the camera
-gives only its small picture (640 x 360), with why.
+gives only Protect's normal snapshot, with why; the last picture's size, read from its header.
 
 Function declarations only, inside the page script's scope; `startProtect` is called once when the
 script starts, `showProtect` with every `/status` read. Camera names are written as text.
@@ -151,12 +151,13 @@ PROTECT_VIEW_SCRIPT = """  var PROTECT_KIND = "protect";
     if (!webcam.network_camera.key_set) {
       return ["warn", where, "Set the console's API key under the outputs."];
     }
+    var size = webcam.last_size
+      ? " (" + webcam.last_size[0] + " x " + webcam.last_size[1] + ")" : "";
     if (webcam.network_camera.small_only) {
-      return ["warn", where, "This camera gives only its small picture through Protect "
-        + "(640 x 360): the console refuses a full HD snapshot for it. Pictures are still "
-        + "taken, at that size."];
+      return ["warn", where, "The console refuses a full HD snapshot for this camera, so its "
+        + "pictures are Protect's normal snapshot" + size + ". They are still taken."];
     }
-    return ["ok", where, ""];
+    return ["ok", where, size ? "Last picture" + size + "." : ""];
   }
   function protectIsInForce(webcam) {
     return Boolean(webcam && webcam.network_camera && webcam.network_camera.chosen);

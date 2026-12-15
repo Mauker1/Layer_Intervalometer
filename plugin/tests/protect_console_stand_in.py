@@ -14,9 +14,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 FAKE_KEY = "fake-protect-key-not-real"
 FULL_HD_CAMERA = "6628aaaa0000000000000001"
 SMALL_ONLY_CAMERA = "6628aaaa0000000000000002"
-PICTURE = b"\xff\xd8a console's picture"
+# A third-party camera adopted into Protect whose console has no picture of it (2026-12-15).
+PICTURELESS_CAMERA = "6628aaaa0000000000000003"
+# A G4 Bullet's size in its frame header, so the size read from it can be checked (0.7.4).
+PICTURE = b"\xff\xd8\xff\xc0\x00\x11\x08\x05\xe8\x0a\x80\x01" + bytes(9) + b"\xff\xd9"
 SMALL_PICTURE = b"\xff\xd8a small console picture"
 FULL_HD_REFUSAL = b'{"error":"Camera does not support full HD snapshot","name":"BAD_REQUEST"}'
+UNEXPECTED_ERROR = b'{"error":"Unexpected error","name":"UNKNOWN_ERROR"}'
 CAMERAS = [
     {"id": FULL_HD_CAMERA, "name": "Workshop", "state": "CONNECTED"},
     {"id": SMALL_ONLY_CAMERA, "name": "Front door", "state": "CONNECTED"},
@@ -66,6 +70,16 @@ ANSWERS = {
     f"{API}/cameras/{SMALL_ONLY_CAMERA}/snapshot": (200, SMALL_PICTURE, "image/jpeg"),
     f"{API}/cameras/{FULL_HD_CAMERA}/snapshot?highQuality=true": (200, PICTURE, "image/jpeg"),
     f"{API}/cameras/{FULL_HD_CAMERA}/snapshot": (200, PICTURE, "image/jpeg"),
+    f"{API}/cameras/{PICTURELESS_CAMERA}/snapshot?highQuality=true": (
+        400,
+        FULL_HD_REFUSAL,
+        "application/json; charset=utf-8",
+    ),
+    f"{API}/cameras/{PICTURELESS_CAMERA}/snapshot": (
+        500,
+        UNEXPECTED_ERROR,
+        "application/json; charset=utf-8",
+    ),
 }
 NOT_FOUND = (404, b'{"error":"Not found"}', "application/json")
 
