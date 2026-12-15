@@ -12,7 +12,7 @@ on a USB cable, and the box presses the camera's shutter. By cable, by infrared,
 shutter button, or through a phone over Bluetooth (the phone pairs with the box, not with the
 printer). A camera on the printer's USB works too, with no box at all, when it can be fired over
 USB, and so does a USB webcam, which the plugin reads itself and whose pictures it keeps on the
-printer.
+printer, or any camera on your network that gives a picture at a snapshot address.
 
 An intervalometer is the remote that makes a camera take a picture every so often. This one's
 interval is a layer.
@@ -27,8 +27,9 @@ useful to you:
 
 ## From the pictures to the video
 
-The pictures stay on your camera's card; a webcam's are kept on the printer, a folder per print,
-to download as a zip from the page. **To turn them into the timelapse, open the
+The pictures stay on your camera's card; a webcam's are kept on the printer, a folder per print:
+the page shows them (View), hands a folder straight to the video tool in a new tab (Make the
+video, nothing uploaded), or gives it as a zip. **To turn them into the timelapse, open the
 [video tool](https://mauker.com.br/tools/timelapse-video-maker/)**: drop the folder of pictures
 on the page, choose the frames a second and the size, and download the MP4. It runs in your own
 browser, so nothing is uploaded, and it reads JPEG and the raw files of Canon, Nikon, Sony,
