@@ -60,6 +60,7 @@ OUTPUT_KINDS = ("bluetooth", "cable", "infrared", "usb")
 OPT_IN_OUTPUT_KINDS = ("servo", "webcam")
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
 SNAPSHOT_ADDRESS_STARTS = ("/", "http://", "https://")
+VIDEO_STREAM_STARTS = ("rtsp://", "rtsps://")
 LONGEST_SNAPSHOT_ADDRESS = 500
 FAULTS_SEEN_MARK = re.compile(r"^(\d{1,9}:\d{0,12})?$")
 # The printer's own timelapse during a print with parked pictures (0.6.3, his call 2026-12-13):
@@ -122,6 +123,13 @@ def snapshot_address_value(name: str, value: object) -> str:
     none (0.7.0). One line of printable text with no spaces."""
     if not isinstance(value, str):
         raise BadRequestError(f"{name} must be text")
+    if value.lower().startswith(VIDEO_STREAM_STARTS):
+        # 0.7.3: the address people have for a network camera is often its stream; say what to
+        # give instead rather than only what the address must start with.
+        raise BadRequestError(
+            f"{name} is a video stream (rtsp), not a picture: give the camera's snapshot address,"
+            " or one a bridge such as go2rtc gives for it"
+        )
     if value and not value.startswith(SNAPSHOT_ADDRESS_STARTS):
         raise BadRequestError(f"{name} must start with /, http:// or https://")
     if len(value) > LONGEST_SNAPSHOT_ADDRESS or not value.isprintable() or " " in value:

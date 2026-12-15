@@ -15,7 +15,10 @@ A 1080p picture is about 300 KB, so a 450-layer print is about 140 MB (The Engin
 
 The page lists the folders, offers each as a zip and deletes one when asked. The zip is written as
 it is sent, stored rather than compressed (JPEGs do not shrink), so it needs no room of its own.
-A folder is only ever named from the list, checked against it, never a path from the request.
+Since 0.7.3 a folder's pictures are also listed by name and read one at a time, for the page's
+"Make the video", which hands them to the video tool's tab. A folder is only ever named from the
+list and a picture from its folder's, each checked against it, never a path from the request.
+Since 0.7.3 the page also shows the disk left beside them, and can clear every folder at once.
 """
 
 from __future__ import annotations
@@ -142,6 +145,41 @@ class WebcamPictures:
             self.latest = None
         return True
 
+    def picture_names(self, folder_name: str) -> list[str] | None:
+        """The folder's pictures by file name, in the order taken; None for a folder not listed."""
+        folder = self.kept_folder(folder_name)
+        if folder is None:
+            return None
+        return [picture.name for picture in pictures_in(folder)]
+
+    def picture_bytes(self, folder_name: str, file_name: str) -> bytes | None:
+        """One picture, named as `picture_names` names it; None for anything else."""
+        folder = self.kept_folder(folder_name)
+        if folder is None:
+            return None
+        picture = folder / file_name
+        if picture not in pictures_in(folder):
+            return None
+        try:
+            return picture.read_bytes()
+        except OSError:
+            return None
+
+    def delete_all(self) -> int:
+        """Delete every folder listed; how many were deleted."""
+        folder_names = [report["folder"] for report in self.folders()]
+        deleted = [folder_name for folder_name in folder_names if self.delete(folder_name)]
+        return len(deleted)
+
+    def free_bytes(self) -> int | None:
+        """The disk left where the pictures are kept; None when that cannot be read."""
+        if self.base is None:
+            return None
+        try:
+            return shutil.disk_usage(nearest_existing(self.base)).free
+        except OSError:
+            return None
+
     def write_zip(self, folder_name: str, stream: BinaryIO) -> bool:
         """The folder's pictures as a zip, written to the stream as it goes."""
         folder = self.kept_folder(folder_name)
@@ -151,6 +189,11 @@ class WebcamPictures:
             for picture in pictures_in(folder):
                 archive.write(picture, f"{folder_name}/{picture.name}")
         return True
+
+
+def nearest_existing(path: Path) -> Path:
+    """The folder itself, or before the first picture is kept, the nearest one above it."""
+    return next(candidate for candidate in (path, *path.parents) if candidate.exists())
 
 
 def folder_report(folder: Path) -> dict[str, Any]:

@@ -114,6 +114,12 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
         ({"webcam_snapshot_url": "webcam/snap"}, "must start with /, http:// or https://"),
         ({"webcam_snapshot_url": "/a b"}, "one address of printable text with no spaces"),
         ({"webcam_snapshot_url": 5}, "webcam_snapshot_url must be text"),
+        # 0.7.3: a camera's stream address is refused with what to give instead.
+        (
+            {"webcam_snapshot_url": "rtsp://cam.example:554/stream1"},
+            "rtsp., not a picture: give the camera's snapshot address",
+        ),
+        ({"webcam_snapshot_url": "RTSPS://cam.example/s"}, "is a video stream"),
         ({"box_faults_cleared": "three"}, "box_faults_cleared must be <count>:<milliseconds>"),
         ({"shutter_hold_ms": 150}, "no such setting: shutter_hold_ms"),
         ({}, "the post names no setting to change"),

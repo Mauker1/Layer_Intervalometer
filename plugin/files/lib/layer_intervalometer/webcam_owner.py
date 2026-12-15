@@ -16,8 +16,10 @@ is used, the same picture at no cost to the camera:
 
 Camera Controls (Bespok3d) holds the webcam open too, beside HW Accel's capture, to set its
 controls; the program we know is preferred. Any other program is named, and the page asks for its
-snapshot address to be chosen. A process this service may not read (not running as root) is left
-out; the webcam then reads as busy with an unknown program.
+snapshot address to be chosen. Since 0.7.3 the program found is remembered with its process,
+and while that process still holds the webcam the next shot goes straight to its snapshot, without
+opening the webcam to be told it is busy (`still_holds`). A process this service may not read
+(not running as root) is left out; the webcam then reads as busy with an unknown program.
 """
 
 from __future__ import annotations
@@ -43,6 +45,8 @@ class WebcamOwner:
 
     program: str
     snapshot_url: str | None
+    # The process, so a later shot can check it still holds the webcam (0.7.3); not reported.
+    pid: int | None = None
 
     def as_report(self) -> dict[str, str | None]:
         return {"program": self.program, "snapshot_url": self.snapshot_url}
@@ -124,25 +128,30 @@ def webcam_owner(node: str, proc_directory: Path = PROC_DIRECTORY) -> WebcamOwne
     Several may hold it open: Camera Controls keeps it open beside Camera HW Accel's capture, to
     set its controls. One we know the snapshot of is preferred; otherwise the first seen.
     """
-    owners = [owner_of(words, node) for words in holders_of(node, proc_directory)]
+    owners = [owner_of(pid, words, node) for pid, words in holders_of(node, proc_directory)]
     known = [owner for owner in owners if owner.snapshot_url is not None]
     preferred = known or owners
     return preferred[0] if preferred else None
 
 
-def owner_of(words: list[str], node: str) -> WebcamOwner:
-    return WebcamOwner(program_name(words), known_snapshot_url(words, node))
+def owner_of(pid: int, words: list[str], node: str) -> WebcamOwner:
+    return WebcamOwner(program_name(words), known_snapshot_url(words, node), pid)
 
 
-def holders_of(node: str, proc_directory: Path) -> list[list[str]]:
-    """The command lines of the processes holding the node open, this service left out."""
+def still_holds(owner: WebcamOwner, node: str, proc_directory: Path = PROC_DIRECTORY) -> bool:
+    """Whether the owner found before still has the webcam open: its open files, read only."""
+    return owner.pid is not None and holds(proc_directory / str(owner.pid), node)
+
+
+def holders_of(node: str, proc_directory: Path) -> list[tuple[int, list[str]]]:
+    """The processes holding the node open, by pid and command line, this service left out."""
     own_pid = str(os.getpid())
     try:
         processes = [folder for folder in proc_directory.iterdir() if folder.name.isdigit()]
     except OSError:
         return []
     return [
-        command_words(folder)
+        (int(folder.name), command_words(folder))
         for folder in processes
         if folder.name != own_pid and holds(folder, node)
     ]

@@ -1368,7 +1368,12 @@ the picture at each shot, so that I can make the timelapse with what I have.
   after 10 s, so a driver that hangs costs that process only); on EBUSY the program holding it is
   found under `/proc` (read only) and, when it is HW Accel or ustreamer, its snapshot is used;
   any other program is named and the shot is missed (`webcam-busy`) until an address is chosen.
-  Nothing here ever stops, restarts or reconfigures another program.
+  Nothing here ever stops, restarts or reconfigures another program. Since 0.7.3 the program
+  found is remembered with its pid, and while that pid still has the node open (its `fd/`, read
+  only) the next shot asks its snapshot at once, skipping the process that opens the webcam only
+  to hear EBUSY (about 0.36 s a shot, recorded on The Engineer 2026-12-14; not measured again);
+  once it lets go, the next shot opens the webcam as before. An `rtsp://` or `rtsps://` address
+  is refused by the settings check with a hint (go2rtc), not only for its start.
 - **It is an output like the others**, `webcam`, fired on its own thread beside a box and the
   camera on USB, counted per output in the shot record, and, with neither found, shown as "the
   box" (board `webcam`) so the test shot and the header work as they do for the companion.
@@ -1378,9 +1383,28 @@ the picture at each shot, so that I can make the timelapse with what I have.
   `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
   folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
   one when asked twice, never during a print.
+- **Make the video** (0.7.3, his call of 2026-12-14, his preferred way over a zip into the tool):
+  the page opens the video tool on his site in a new tab (`#from-printer`) and, once the tool
+  says it is ready, sends it the folder with `postMessage`: a start (folder, count), each picture
+  read from `/webcam/picture` as an `ArrayBuffer` handed over, an end. The tool cannot be served
+  from the printer (plain http has no encoder, section 10 of the guide), so the pictures cross
+  from the printer's tab to the tool's inside the browser, and the tool's `connect-src 'none'`
+  still holds. The printer's page takes the ready only from the tab it opened at the tool's
+  origin and sends only to that origin; the tool takes messages only from `window.opener`, in
+  order, from one sender, JPEG only (`video-tool/printer_handoff.mjs`, a test on each side holds
+  the kinds together). *Passed on The Engineer (2026-12-15) in Chrome and Safari*, Download and
+  Delete unchanged; how long a 450-picture folder takes is not measured yet.
+- **View and the storage line** (0.7.3): View draws a card of the folder's pictures, each tile the
+  picture itself from `/webcam/picture`, `loading="lazy"`, so only what is scrolled to is read;
+  no small copies are made on the printer (standard library only). The card is drawn on View, not
+  on each `/status`, and closes when its folder goes. `/status`'s webcam report carries
+  `free_bytes` (the disk left where the pictures are kept, read with `shutil.disk_usage` on the
+  nearest folder that exists), shown above the folders with their count and size; **Clear all**
+  is `/webcam/delete-all`, asked twice on the page, refused during a print (409), its own exact
+  nginx block.
 - **Not yet:** a camera that leaves out the Huffman tables (the C920 does not); choosing which of
   several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
-  to 1080p); a stand-alone webcam picture on the page beyond the latest.
+  to 1080p). (A folder's pictures on the page beyond the latest: View, 0.7.3.)
 
 *To measure:* the plugin on The Engineer with the C920 plugged in at boot (HW Accel streaming:
 pictures from its snapshot), then with HW Accel's USB stream stopped (read directly); on the

@@ -13,6 +13,11 @@ import layer_intervalometer
 from layer_intervalometer.page_faults_view import FAULTS_VIEW_SCRIPT
 from layer_intervalometer.page_park_view import BUILTIN_PARK_COST, STOCK_FRAME_LINE
 from layer_intervalometer.page_prints_view import VIDEO_TOOL_ADDRESS
+from layer_intervalometer.page_video_handoff_view import (
+    HANDOFF_KINDS,
+    OPENED_BY_PRINTER,
+    video_tool_origin,
+)
 from layer_intervalometer.setting_checks import INFRARED_CODES, OUTPUT_KINDS
 from layer_intervalometer.settings import IntervalometerSettings
 
@@ -658,3 +663,61 @@ def test_the_webcams_picture_shows_unless_a_camera_on_usb_is_open() -> None:
     page = layer_intervalometer.render_status_page("0.0.0")
     assert "if (webcamLatest && !cameraOnUsbIsOpen(companion)) {" in page
     assert "if (cameraOnUsbIsOpen(status.usb_camera)) {" in page
+
+
+def test_make_the_video_speaks_the_same_talk_as_the_video_tool() -> None:
+    # 0.7.3: the page hands a folder to the video tool's tab; both sides spell each kind of
+    # message, and the address marker the tool listens for, the same way, or nothing arrives.
+    tool_module = Path(__file__).parents[2] / "video-tool" / "printer_handoff.mjs"
+    tool_source = tool_module.read_text(encoding="utf-8")
+    tool_kinds = dict(re.findall(r"^  (\w+): '([^']+)',$", tool_source, flags=re.MULTILINE))
+    assert tool_kinds == HANDOFF_KINDS
+    assert f"OPENED_BY_PRINTER = '{OPENED_BY_PRINTER}'" in tool_source
+
+
+def test_make_the_video_sends_only_to_the_tool_it_opened_and_reads_pictures_relatively() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert video_tool_origin() == "https://mauker.com.br"
+    assert f"var VIDEO_TOOL_ORIGIN = {json.dumps(video_tool_origin())};" in page
+    assert json.dumps(VIDEO_TOOL_ADDRESS + OPENED_BY_PRINTER) in page
+    # The ready answer is taken only from the tab it opened, from the tool's own origin, and
+    # every message goes to that origin and no other ("*" would send to whatever the tab became).
+    assert "event.source === videoHandoff.tool" in page
+    assert "event.origin === VIDEO_TOOL_ORIGIN" in page
+    assert "postMessage(message, VIDEO_TOOL_ORIGIN, handedOver || [])" in page
+    assert '"*"' not in page.split("<script>")[1]
+    assert '"./webcam/pictures?folder=" + encodeURIComponent(folderName)' in page
+    assert '"./webcam/picture?folder=" + encodeURIComponent(folderName)' in page
+
+
+def test_each_webcam_folder_has_make_the_video_and_a_line_for_how_it_went() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert 'makeVideo.textContent = "Make the video";' in page
+    assert "buttons.append(makeVideo, view, download, remove);" in page
+    assert '<p id="webcam-video-line" class="sentence" hidden></p>' in page
+    assert "startVideoHandoff();" in page
+
+
+def test_each_webcam_folder_can_be_seen_on_the_page_in_a_card_of_its_own() -> None:
+    # 0.7.3: View opens the folder's pictures across the page; each tile loads as it comes into
+    # sight and opens whole in a new tab, and the card is not redrawn with every status read.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<section id="webcam-folder-card" class="card whole" hidden>' in page
+    assert '<ul id="webcam-folder-pictures" class="picture-grid"></ul>' in page
+    assert 'view.textContent = "View";' in page
+    assert 'tile.loading = "lazy";' in page
+    assert 'link.target = "_blank";' in page and 'link.rel = "noopener";' in page
+    assert "startWebcamFolderView();" in page
+    show_webcam = page.split("function showWebcam(status) {")[1].split("\n  }\n")[0]
+    assert "viewWebcamFolder" not in show_webcam
+
+
+def test_the_webcam_pictures_say_what_they_take_and_clear_all_asks_twice() -> None:
+    # 0.7.3: the folders' count and size and the disk left above them; Clear all posts
+    # relatively, only on its second press, and is disabled during a print.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<p id="webcam-storage" class="hint"></p>' in page
+    assert 'sizeText(webcam.free_bytes) + " left on its disk."' in page
+    assert 'fetch("./webcam/delete-all", {' in page
+    assert "if (!webcamClearAsked) {" in page
+    assert "clearAll.disabled = printing;" in page

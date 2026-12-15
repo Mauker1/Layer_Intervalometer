@@ -5,6 +5,36 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.3
+
+**Make the video, straight from the printer's page.** Each folder of webcam pictures on the Recent
+prints card has a **Make the video** button. It opens the video tool on mauker.com.br in a new tab
+and hands it the folder from this tab to that one, so there is no zip to download and unpack
+first. Nothing is uploaded: the pictures come from the printer to your browser, as a Download
+does, and go from one tab to the other inside it. The page sends them only to the tool it opened,
+and the tool takes them only from the page that opened it. A line under the folders says how far
+it got, or why it stopped (a pop-up blocked, the tool not answering because the computer is
+offline, its tab closed on the way). It needs the video tool 1.1.0, published with this version.
+Download still gives the zip.
+
+**See a folder's pictures on the page.** Each folder also has a **View**, which opens its pictures
+across the page as small tiles in the order taken, each opening whole in a new tab. Tiles load as
+you scroll to them, so a folder of a few hundred pictures costs only what you look at, and the
+printer makes no copies of its own to show them.
+
+**What the webcam's pictures take, and Clear all.** Above the folders, a line says how many
+folders and pictures are kept, their size, and the disk left on the printer. **Clear all** deletes
+every folder at once; like Delete, it asks once more first and is not offered during a print.
+
+**A stream address is refused with a hint.** An `rtsp://` address saved as the webcam's snapshot
+address now says it is a video stream, not a picture, and what to give instead (the camera's
+snapshot address, or one a bridge such as go2rtc gives), rather than only what an address must
+start with.
+
+**A little faster with a webcam that another program streams.** Once the program streaming the
+webcam is found (Camera HW Accel, crowsnest), the next shots ask its snapshot at once for as long
+as it keeps streaming, instead of first opening the webcam only to be told it is busy.
+
 ## 0.7.2
 
 **Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every

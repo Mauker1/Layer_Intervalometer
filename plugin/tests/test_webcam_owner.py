@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from layer_intervalometer.webcam_owner import webcam_owner
+from layer_intervalometer.webcam_owner import still_holds, webcam_owner
 
 
 def a_process(proc: Path, pid: int, command: list[str], open_files: list[Path]) -> None:
@@ -89,3 +89,18 @@ def test_a_program_streaming_another_webcam_is_not_this_ones_owner(tmp_path: Pat
     proc = tmp_path / "proc"
     a_process(proc, 30, ["capture-v4l2-jpeg-mpp", "--device", str(other)], [other])
     assert webcam_owner(str(ours), proc) is None
+
+
+def test_the_owner_found_is_known_to_still_hold_the_webcam_until_it_lets_go(tmp_path: Path) -> None:
+    # 0.7.3: a later shot checks the same process's open files instead of opening the webcam.
+    webcam = a_node(tmp_path, "video18")
+    other = a_node(tmp_path, "video19")
+    proc = tmp_path / "proc"
+    a_process(proc, 12649, ["capture-v4l2-jpeg-mpp", "--device", str(webcam)], [webcam])
+    owner = webcam_owner(str(webcam), proc)
+    assert owner is not None and owner.pid == 12649
+    assert "pid" not in owner.as_report()
+    assert still_holds(owner, str(webcam), proc)
+    assert not still_holds(owner, str(other), proc)
+    (proc / "12649" / "fd" / "0").unlink()
+    assert not still_holds(owner, str(webcam), proc)

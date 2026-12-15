@@ -9,6 +9,7 @@ import { mp4FileParts } from './mp4_file.mjs'
 import {
   cannotEncodeSentence, picturesSentence, planSentence, resultSentence, setAsideLines, shapeNote,
 } from './plan_wording.mjs'
+import { HANDOFF_KINDS, HandoffRefused, OPENED_BY_PRINTER, handoffReceiver } from './printer_handoff.mjs'
 import { isLaidOutAsKnown } from './raw_preview.mjs'
 import { picturesInShootingOrder, withRawLayoutsChecked } from './shooting_order.mjs'
 import { videoPlan } from './video_plan.mjs'
@@ -39,6 +40,7 @@ const screen = {
   resultNotes: document.getElementById('result-notes'),
   downloadVideo: document.getElementById('download-video'),
   videoProblem: document.getElementById('video-problem'),
+  toolVersion: document.getElementById('tool-version'),
 }
 
 const chosen = { pictures: [], pictureWidth: 0, pictureHeight: 0, videoAddress: null, making: null }
@@ -47,6 +49,7 @@ sayIfBrowserCannot()
 screen.pictureFiles.addEventListener('change', () => takePictures([...screen.pictureFiles.files]))
 screen.pictureFolder.addEventListener('change', () => takePictures([...screen.pictureFolder.files]))
 listenForDrops()
+listenForPrinter()
 ;[screen.framesPerSecond, screen.videoSize, screen.endHoldSeconds].forEach((setting) =>
   setting.addEventListener('input', () => showPlan()))
 screen.makeVideo.addEventListener('click', () => makeVideo())
@@ -191,6 +194,36 @@ function listenForDrops() {
     const nestedFiles = await Promise.all(entries.map((entry) => filesUnder(entry)))
     await takePictures(nestedFiles.flat())
   })
+}
+
+// Opened by a printer's page with OPENED_BY_PRINTER: say so to the tab that opened this one, then
+// take the pictures it sends, from that tab only (printer_handoff.mjs has the rest of the talk).
+// Saying ready carries nothing but this page's version, so it goes to whatever the opener is.
+function listenForPrinter() {
+  if (!window.opener || window.location.hash !== OPENED_BY_PRINTER) return
+  const receiver = handoffReceiver()
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.opener) return
+    takeFromPrinter(receiver, event)
+  })
+  showText(screen.picturesSummary, 'Waiting for the pictures from the printer.')
+  window.opener.postMessage({ kind: HANDOFF_KINDS.ready, version: screen.toolVersion.textContent }, '*')
+}
+
+async function takeFromPrinter(receiver, event) {
+  try {
+    const step = receiver.take(event.data, event.origin)
+    if (step?.step === 'complete') {
+      await takePictures(step.files)
+
+      return
+    }
+    if (step) showText(screen.picturesSummary, `Receiving ${step.folder} from the printer: ${step.count ?? 0} of ${step.expected} pictures.`)
+  } catch (refusal) {
+    if (!(refusal instanceof HandoffRefused)) throw refusal
+    showText(screen.picturesSummary, refusal.message)
+    hide(screen.videoCard)
+  }
 }
 
 // A dropped folder is read whole, folders inside it too (a camera card keeps DCIM/100NCD3100/...).

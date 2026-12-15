@@ -213,6 +213,8 @@ GET_ROUTES: dict[str, Route] = {
     "/webcam/latest.jpg": IntervalometerRequestHandler.serve_webcam_latest,
     "/webcam/sources": IntervalometerRequestHandler.serve_webcam_sources,
     "/webcam/download": IntervalometerRequestHandler.serve_webcam_download,
+    "/webcam/pictures": IntervalometerRequestHandler.serve_webcam_picture_names,
+    "/webcam/picture": IntervalometerRequestHandler.serve_webcam_picture,
 }
 
 POST_ROUTES: dict[str, Route] = {
@@ -225,6 +227,7 @@ POST_ROUTES: dict[str, Route] = {
     "/timer/stop": IntervalometerRequestHandler.stop_timer,
     "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
     "/webcam/delete": IntervalometerRequestHandler.delete_webcam_folder,
+    "/webcam/delete-all": IntervalometerRequestHandler.delete_all_webcam_folders,
 }
 
 
