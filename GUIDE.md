@@ -423,7 +423,9 @@ board.
 - **A camera on the network** works when it gives one JPEG at an address with no login (an
   ESP32-CAM's `/capture`, ustreamer's or mjpg-streamer's `?action=snapshot`, many IP cameras'
   snapshot address). A stream address (RTSP, or an MJPEG stream) is not a picture: look for the
-  camera's snapshot address instead.
+  camera's snapshot address instead. Since 0.7.3 an `rtsp://` address is refused when saved, with
+  that hint; a camera with only a stream can be given a snapshot address by a bridge such as
+  go2rtc.
 - **The page's Webcam guide** (Guides card, since plugin 0.7.1) has the same steps, and what each
   miss means.
 

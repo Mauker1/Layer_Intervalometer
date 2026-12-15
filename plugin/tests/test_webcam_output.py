@@ -164,3 +164,26 @@ def test_a_snapshot_kept_is_the_moments_not_the_stale_first_answer(
     assert report["outputs"] == {"webcam": "ok"}
     kept = tmp_path / output.folder_for("layer 2 shot") / "00001.jpg"
     assert kept.read_bytes() == b"\xff\xd8the head parked"
+
+
+def test_a_program_we_know_still_streaming_is_asked_at_once_without_opening_the_webcam(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 0.7.3: the first shot opens the webcam to learn it is busy and who holds it; the next ones
+    # go straight to that program's snapshot while it still holds the webcam, and open it again
+    # once it has let go.
+    recorder = Recorder(frame_answer="busy")
+    hw_accel = WebcamOwner("capture-v4l2-jpeg-mpp", "http://127.0.0.1/webcam2/snapshot.jpg", 12649)
+    monkeypatch.setattr(webcam_output, "webcam_owner", lambda node: hw_accel)
+    holding = {"now": True}
+    monkeypatch.setattr(webcam_output, "still_holds", lambda owner, node: holding["now"])
+    output = an_output(tmp_path, recorder, monkeypatch)
+    output.fire(1, "test shot")
+    output.fire(2, "test shot")
+    output.fire(3, "test shot")
+    assert recorder.frames_asked == ["/dev/video18"]
+    assert len(recorder.snapshots_asked) == 3
+    assert output.report()["owner"] == hw_accel.as_report()
+    holding["now"] = False
+    output.fire(4, "test shot")
+    assert recorder.frames_asked == ["/dev/video18", "/dev/video18"]

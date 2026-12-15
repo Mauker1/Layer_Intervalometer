@@ -26,6 +26,15 @@ printer makes no copies of its own to show them.
 folders and pictures are kept, their size, and the disk left on the printer. **Clear all** deletes
 every folder at once; like Delete, it asks once more first and is not offered during a print.
 
+**A stream address is refused with a hint.** An `rtsp://` address saved as the webcam's snapshot
+address now says it is a video stream, not a picture, and what to give instead (the camera's
+snapshot address, or one a bridge such as go2rtc gives), rather than only what an address must
+start with.
+
+**A little faster with a webcam that another program streams.** Once the program streaming the
+webcam is found (Camera HW Accel, crowsnest), the next shots ask its snapshot at once for as long
+as it keeps streaming, instead of first opening the webcam only to be told it is busy.
+
 ## 0.7.2
 
 **Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every

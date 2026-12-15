@@ -1368,7 +1368,12 @@ the picture at each shot, so that I can make the timelapse with what I have.
   after 10 s, so a driver that hangs costs that process only); on EBUSY the program holding it is
   found under `/proc` (read only) and, when it is HW Accel or ustreamer, its snapshot is used;
   any other program is named and the shot is missed (`webcam-busy`) until an address is chosen.
-  Nothing here ever stops, restarts or reconfigures another program.
+  Nothing here ever stops, restarts or reconfigures another program. Since 0.7.3 the program
+  found is remembered with its pid, and while that pid still has the node open (its `fd/`, read
+  only) the next shot asks its snapshot at once, skipping the process that opens the webcam only
+  to hear EBUSY (about 0.36 s a shot, recorded on The Engineer 2026-12-14; not measured again);
+  once it lets go, the next shot opens the webcam as before. An `rtsp://` or `rtsps://` address
+  is refused by the settings check with a hint (go2rtc), not only for its start.
 - **It is an output like the others**, `webcam`, fired on its own thread beside a box and the
   camera on USB, counted per output in the shot record, and, with neither found, shown as "the
   box" (board `webcam`) so the test shot and the header work as they do for the companion.

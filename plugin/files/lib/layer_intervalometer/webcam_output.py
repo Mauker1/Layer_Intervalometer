@@ -11,7 +11,9 @@ only, and a picture comes one of three ways, decided again at every shot:
    (`webcam_frame.py`).
 3. **A webcam another program streams** (the kernel answers EBUSY): its snapshot, when that
    program is one we know (`webcam_owner.py`); otherwise the shot is missed (`webcam-busy`) and
-   the page names the program and asks for its snapshot address.
+   the page names the program and asks for its snapshot address. Since 0.7.3 a program we know is
+   remembered, and while it still holds the webcam the next shot asks its snapshot at once,
+   without opening the webcam first (about 0.36 s a shot, recorded on The Engineer).
 
 The webcam is never fought for: nothing here stops or restarts another program. The picture is
 kept on the printer (`webcam_pictures.py`), a folder per print. A shot answers as a box's output
@@ -34,7 +36,7 @@ from layer_intervalometer.free_running_timer import TIMER_SHOT
 from layer_intervalometer.shot_spacing import TEST_SHOT
 from layer_intervalometer.webcam_frame import BUSY as FRAME_BUSY
 from layer_intervalometer.webcam_nodes import WebcamNode, is_webcam, webcam_nodes
-from layer_intervalometer.webcam_owner import WebcamOwner, webcam_owner
+from layer_intervalometer.webcam_owner import WebcamOwner, still_holds, webcam_owner
 from layer_intervalometer.webcam_pictures import (
     TEST_SHOTS_FOLDER,
     DiskFullError,
@@ -111,6 +113,7 @@ class WebcamOutput:
         self.lock = threading.Lock()
         self.nodes: list[WebcamNode] = []
         self.owner: WebcamOwner | None = None
+        self.owner_node = ""
         self.last_source = ""
         self.last_result = ""
         self.last_look = -LOOK_INTERVAL_S
@@ -177,12 +180,15 @@ class WebcamOutput:
         return self.picture_from_the_webcam(node)
 
     def picture_from_the_webcam(self, node: str) -> bytes | str:
+        known = self.owner_still_streaming(node)
+        if known is not None and known.snapshot_url is not None:
+            return self.snapshot_from(known.snapshot_url, f"{known.program}'s snapshot")
         frame = self.take_frame(node)
         if frame != FRAME_BUSY:
-            self.note_source("webcam", None)
+            self.note_source("webcam", None, node)
             return frame
         owner = webcam_owner(node)
-        self.note_source("busy", owner)
+        self.note_source("busy", owner, node)
         if owner is None or owner.snapshot_url is None:
             return WEBCAM_BUSY
         return self.snapshot_from(owner.snapshot_url, f"{owner.program}'s snapshot")
@@ -195,10 +201,17 @@ class WebcamOutput:
         except SnapshotError as failure:
             return failure.reason
 
-    def note_source(self, source: str, owner: WebcamOwner | None) -> None:
+    def owner_still_streaming(self, node: str) -> WebcamOwner | None:
+        """The program found streaming this webcam at an earlier shot, if it still holds it."""
+        with self.lock:
+            owner = self.owner if self.owner_node == node else None
+        return owner if owner is not None and still_holds(owner, node) else None
+
+    def note_source(self, source: str, owner: WebcamOwner | None, node: str) -> None:
         with self.lock:
             self.last_source = source
             self.owner = owner
+            self.owner_node = node
 
     def folder_for(self, occasion: str) -> str:
         """The folder a shot's picture goes in: the test shots, the timer's day, or the print."""
