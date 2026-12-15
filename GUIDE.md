@@ -400,7 +400,8 @@ board.
   whole in a new tab; **Download** gives a folder as a zip, and
   **Delete** asks once more, then deletes it (not during a print). Above the folders, a line
   says what they take and the disk left on the printer; **Clear all** below them deletes every
-  folder, asking once more too (0.7.3). Nothing is kept below 200 MB
+  folder, asking once more too (0.7.3). Since 0.7.4 that second ask lasts a few seconds: left
+  unpressed, the button goes back to its first words. Nothing is kept below 200 MB
   of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
   - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.

@@ -5,6 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.4
+
+**Delete and Clear all ask once more for a few seconds only.** The first press still turns the
+button into "Delete ... for good", but left unpressed it goes back to its first words after a few
+seconds. Before, it stayed that way until a second press or a reload, so a stray press much later
+deleted a folder, or every folder, for good. Asking to delete one folder also forgets an earlier
+ask for another folder or for Clear all.
+
 ## 0.7.3
 
 **Make the video, straight from the printer's page.** Each folder of webcam pictures on the Recent

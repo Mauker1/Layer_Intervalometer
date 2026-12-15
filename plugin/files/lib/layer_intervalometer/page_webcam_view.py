@@ -17,7 +17,9 @@ Laid out as the camera on USB is, so it reads the same:
   `page_video_handoff_view.py`), View (since 0.7.3, `page_webcam_folder_view.py`), a zip to
   download, and Delete, which asks once more before it deletes (refused during a print). Above
   them, since 0.7.3, what they take on the printer and the disk left; below, Clear all, which
-  deletes every folder and asks once more too.
+  deletes every folder and asks once more too. Since 0.7.4 (his call of 2026-12-15) that second
+  ask lasts a few seconds: unpressed, the button goes back to its first words, so a stray press
+  much later is a first press again. Asking for one of them forgets the other's ask.
 
 The webcam is ticked under "What fires on each shot" before it takes pictures: it writes them to
 the printer's disk (`webcam` in `outputs_on`, `output_choice.py`).
@@ -65,6 +67,8 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   var webcamSourceSettled = false;
   var webcamFolderAsked = null;
   var webcamClearAsked = false;
+  var webcamAskTimer = null;
+  var WEBCAM_ASK_LASTS_MS = 5000;
   var webcamResultText = {
     "no-webcam": "no webcam is plugged in, and no snapshot address is chosen",
     "webcam-busy": "another program streams the webcam: choose its snapshot address",
@@ -197,13 +201,22 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       ? "Delete all " + countText(folders.length, "folder", "folders") + " for good"
       : "Clear all";
   }
+  function askWebcamOnceMore(folderName, clearAll) {
+    clearTimeout(webcamAskTimer);
+    webcamFolderAsked = folderName;
+    webcamClearAsked = clearAll;
+    if (folderName !== null || clearAll) {
+      webcamAskTimer = setTimeout(function () { askWebcamOnceMore(null, false); },
+        WEBCAM_ASK_LASTS_MS);
+    }
+    redrawWebcamFolders();
+  }
   function clearAllWebcamFolders() {
     if (!webcamClearAsked) {
-      webcamClearAsked = true;
-      redrawWebcamFolders();
+      askWebcamOnceMore(null, true);
       return;
     }
-    webcamClearAsked = false;
+    askWebcamOnceMore(null, false);
     fetch("./webcam/delete-all", {
       method: "POST",
       cache: "no-store",
@@ -217,11 +230,10 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   }
   function deleteWebcamFolder(folderName) {
     if (webcamFolderAsked !== folderName) {
-      webcamFolderAsked = folderName;
-      redrawWebcamFolders();
+      askWebcamOnceMore(folderName, false);
       return;
     }
-    webcamFolderAsked = null;
+    askWebcamOnceMore(null, false);
     fetch("./webcam/delete", {
       method: "POST",
       cache: "no-store",

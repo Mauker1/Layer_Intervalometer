@@ -27,7 +27,8 @@ Read by the plugin itself since 0.7.0.
 | Webcam | Printer | Read directly | Through the program streaming it | Notes |
 | --- | --- | --- | --- | --- |
 | Logitech HD Pro Webcam C920 | Snapmaker U1 (The Engineer) | yes, by the step 0 probe: 1080p MJPG, about 0.4 s and 9 MB a picture | yes, Camera HW Accel's `/webcam2/snapshot.jpg`, 12 to 25 ms | Plugin 0.7.1: test shots kept and shown on the page; on parked prints every picture showed the head over the print, HW Accel's snapshot answering the first ask late (2026-12-14). Plugin 0.7.2 asks twice: a parked print through HW Accel's snapshot, every picture parked; and a whole parked print with HW Accel's USB stream stopped, the plugin opening the webcam itself, every picture parked (2026-12-14). HW Accel 0.1.11 starts its stream only for a webcam plugged in at boot. |
-| Logitech C270 | Ender 2 Pro (Klipper, Raspberry Pi 4) | not tried | crowsnest's ustreamer seen holding it, 640 x 480 | Not yet run with the plugin. |
+| Logitech C270 | Ender 2 Pro (Klipper, Raspberry Pi 4) | not tried | yes, crowsnest's ustreamer (`http://127.0.0.1:8080/snapshot`), 640 x 480 | Plugin 0.7.3, standalone install: the plugin found ustreamer by its command line and asked its snapshot; test shots kept (2026-12-15). |
+| The Ender 2 Pro's C270, as a network camera | Snapmaker U1 (The Engineer) | | yes, Mainsail's snapshot address of the other printer (`http://<printer>/webcam/?action=snapshot`) | Plugin 0.7.3, as "an address of my own": test shots kept with the other printer's view (2026-12-15). ustreamer itself answers only on its own printer's loopback; Mainsail's web server is what serves it to the network. |
 
 Infrared codes for Canon, Pentax and Sony are sent the same way as Nikon's, but none has been tried
 on one of their cameras yet.

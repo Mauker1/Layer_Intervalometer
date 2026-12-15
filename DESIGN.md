@@ -1352,7 +1352,11 @@ the picture at each shot, so that I can make the timelapse with what I have.
   Engineer the same day: a whole parked print opening the C920 cold at every shot, and a parked
   print with 0.7.2 through HW Accel's snapshot, every picture parked in both.
 - **crowsnest on the Pi:** `ustreamer.bin --host 127.0.0.1 -p 8080 -d /dev/video0 -r 640x480`.
-  Its picture is the stream's size.
+  Its picture is the stream's size. *Measured 2026-12-15 (plugin 0.7.3 standalone, the C270):*
+  the plugin finds it by its command line (a plain `pgrep ustreamer` does not: ustreamer renames
+  its process) and asks `http://127.0.0.1:8080/snapshot`; test shots kept. The same picture
+  reaches the network only through Mainsail's web server (`/webcam/?action=snapshot`), which The
+  Engineer used as its own snapshot address, test shots kept.
 - **Found on the way (Camera HW Accel 0.1.11, reported to Lucio):** its udev rule runs
   `/userdata/bespok3d/etc/init.d/s65camera-usb`, but the manifest links the script into
   `.../init.d/autostart/`, so plugging a webcam in, or out, while the printer runs does nothing;
@@ -1382,7 +1386,8 @@ the picture at each shot, so that I can make the timelapse with what I have.
   a folder per print (its start in the printer's time, then its file's name), `test-shots`, and
   `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
   folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
-  one when asked twice, never during a print.
+  one when asked twice, never during a print. Since 0.7.4 the page forgets the first ask after
+  5 s, and an ask for one folder or for Clear all forgets any other (his call, 2026-12-15).
 - **Make the video** (0.7.3, his call of 2026-12-14, his preferred way over a zip into the tool):
   the page opens the video tool on his site in a new tab (`#from-printer`) and, once the tool
   says it is ready, sends it the folder with `postMessage`: a start (folder, count), each picture
@@ -1406,10 +1411,9 @@ the picture at each shot, so that I can make the timelapse with what I have.
   several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
   to 1080p). (A folder's pictures on the page beyond the latest: View, 0.7.3.)
 
-*To measure:* the plugin on The Engineer with the C920 plugged in at boot (HW Accel streaming:
-pictures from its snapshot), then with HW Accel's USB stream stopped (read directly); on the
-Ender 2 Pro through crowsnest; a print's folder downloaded and made into a video; memory on the
-printer while it shoots.
+*To measure:* a print's folder downloaded and made into a video; memory on the printer while it
+shoots. (Measured since: the C920 through HW Accel and read directly, 2026-12-14; the Ender 2 Pro
+through crowsnest, 2026-12-15.)
 
 ## 5. The line protocol (proposal)
 

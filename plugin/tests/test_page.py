@@ -721,3 +721,23 @@ def test_the_webcam_pictures_say_what_they_take_and_clear_all_asks_twice() -> No
     assert 'fetch("./webcam/delete-all", {' in page
     assert "if (!webcamClearAsked) {" in page
     assert "clearAll.disabled = printing;" in page
+
+
+def test_the_second_ask_of_delete_and_clear_all_lasts_a_few_seconds_only() -> None:
+    # 0.7.4 (his call of 2026-12-15): unpressed, "for good" goes back to the first words after a
+    # few seconds, so a stray press much later is a first press again; asking for one forgets the
+    # other's ask. Before 0.7.4 the ask stayed until a second press or a reload.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    ask = page.split("function askWebcamOnceMore(folderName, clearAll) {")[1].split("\n  }\n")[0]
+    assert "clearTimeout(webcamAskTimer);" in ask
+    assert "webcamFolderAsked = folderName;" in ask and "webcamClearAsked = clearAll;" in ask
+    assert "setTimeout(function () { askWebcamOnceMore(null, false); }" in ask
+    assert "var WEBCAM_ASK_LASTS_MS = 5000;" in page
+    pressed_buttons = (
+        "function clearAllWebcamFolders() {",
+        "function deleteWebcamFolder(folderName) {",
+    )
+    for pressed in pressed_buttons:
+        body = page.split(pressed)[1].split("\n  }\n")[0]
+        assert "askWebcamOnceMore(" in body
+        assert "webcamFolderAsked = " not in body and "webcamClearAsked = " not in body
