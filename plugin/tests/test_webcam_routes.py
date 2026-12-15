@@ -106,3 +106,43 @@ def test_a_folder_is_deleted_between_prints_and_never_during_one(
 def test_the_snapshot_list_says_nothing_when_moonraker_does_not_answer(service_url: str) -> None:
     with DIRECT.open(f"{service_url}/webcam/sources", timeout=10) as reply:
         assert json.loads(reply.read()) == {"sources": None}
+
+
+def test_a_folders_pictures_are_listed_by_name_in_the_order_taken(service_url: str) -> None:
+    address = f"{service_url}/webcam/pictures?folder=2026-12-14-0103-cube"
+    with DIRECT.open(address, timeout=5) as reply:
+        assert json.loads(reply.read()) == {
+            "folder": "2026-12-14-0103-cube",
+            "pictures": ["00001.jpg", "00002.jpg"],
+        }
+
+
+def test_one_picture_of_a_folder_is_served_as_a_jpeg(service_url: str) -> None:
+    address = f"{service_url}/webcam/picture?folder=2026-12-14-0103-cube&file=00002.jpg"
+    with DIRECT.open(address, timeout=5) as reply:
+        assert reply.headers["Content-Type"] == "image/jpeg"
+        assert reply.read() == PICTURE
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "folder=..%2F..%2Fetc&file=passwd",
+        "folder=2026-12-14-0103-cube&file=..%2F..%2F..%2Fetc%2Fpasswd",
+        "folder=2026-12-14-0103-cube&file=.00003.jpg.part",
+        "folder=2026-12-14-0103-cube&file=00009.jpg",
+        "folder=2026-12-14-0103-cube",
+    ],
+)
+def test_a_picture_not_listed_in_a_listed_folder_is_never_served(
+    service_url: str, query: str
+) -> None:
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        DIRECT.open(f"{service_url}/webcam/picture?{query}", timeout=5)
+    assert refused.value.code == 404
+
+
+def test_the_pictures_of_a_folder_not_listed_are_never_listed(service_url: str) -> None:
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        DIRECT.open(f"{service_url}/webcam/pictures?folder=..%2F..%2Fetc", timeout=5)
+    assert refused.value.code == 404

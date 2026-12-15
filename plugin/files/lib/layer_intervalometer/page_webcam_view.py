@@ -13,7 +13,9 @@ Laid out as the camera on USB is, so it reads the same:
 - **Its latest picture** in the print card's picture row, as the camera on USB's small picture
   is, when no USB camera companion is found (`page_picture_view.py`).
 - **Its pictures, a folder per print**, on the Recent prints card: each with its count and size,
-  a zip to download, and Delete, which asks once more before it deletes (refused during a print).
+  Make the video (since 0.7.3: the video tool opens in a new tab and is handed the folder,
+  `page_video_handoff_view.py`), a zip to download, and Delete, which asks once more before it
+  deletes (refused during a print).
 
 The webcam is ticked under "What fires on each shot" before it takes pictures: it writes them to
 the printer's disk (`webcam` in `outputs_on`, `output_choice.py`).
@@ -47,8 +49,10 @@ WEBCAM_SOURCE_ROW = """  <div id="webcam-source-part" class="webcam-source" hidd
 WEBCAM_PICTURES_PART = """  <div id="webcam-pictures-part" hidden>
   <h3>Webcam pictures</h3>
   <ul id="webcam-folders" class="rows"></ul>
-  <p class="hint">Kept on the printer, a folder per print. Download one as a zip, then make the
-    video from it; delete it when you have it.</p>
+  <p id="webcam-video-line" class="sentence" hidden></p>
+  <p class="hint">Kept on the printer, a folder per print. Make the video opens the video tool in
+    a new tab and hands it the folder, with nothing uploaded; or Download it as a zip. Delete it
+    when you have the video.</p>
   </div>
 """
 
@@ -129,6 +133,12 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     words.textContent = folder.folder + ": " + count + ", " + sizeText(folder.bytes) + ".";
     var buttons = document.createElement("div");
     buttons.className = "buttons";
+    var makeVideo = document.createElement("button");
+    makeVideo.className = "btn primary";
+    makeVideo.type = "button";
+    makeVideo.textContent = "Make the video";
+    makeVideo.disabled = handoffIsRunning();
+    makeVideo.addEventListener("click", function () { makeVideoOf(folder.folder); });
     var download = document.createElement("a");
     download.className = "btn";
     download.textContent = "Download";
@@ -140,7 +150,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     var asked = webcamFolderAsked === folder.folder;
     remove.textContent = asked ? "Delete " + count + " for good" : "Delete";
     remove.addEventListener("click", function () { deleteWebcamFolder(folder.folder); });
-    buttons.append(download, remove);
+    buttons.append(makeVideo, download, remove);
     item.append(words, buttons);
     return item;
   }
@@ -155,7 +165,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   function deleteWebcamFolder(folderName) {
     if (webcamFolderAsked !== folderName) {
       webcamFolderAsked = folderName;
-      if (lastStatus) { listWebcamFolders(lastStatus.webcam, isUnderway(lastStatus.print)); }
+      redrawWebcamFolders();
       return;
     }
     webcamFolderAsked = null;

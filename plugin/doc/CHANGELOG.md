@@ -5,6 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.7.3
+
+**Make the video, straight from the printer's page.** Each folder of webcam pictures on the Recent
+prints card has a **Make the video** button. It opens the video tool on mauker.com.br in a new tab
+and hands it the folder from this tab to that one, so there is no zip to download and unpack
+first. Nothing is uploaded: the pictures come from the printer to your browser, as a Download
+does, and go from one tab to the other inside it. The page sends them only to the tool it opened,
+and the tool takes them only from the page that opened it. A line under the folders says how far
+it got, or why it stopped (a pop-up blocked, the tool not answering because the computer is
+offline, its tab closed on the way). It needs the video tool 1.1.0, published with this version.
+Download still gives the zip.
+
 ## 0.7.2
 
 **Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every

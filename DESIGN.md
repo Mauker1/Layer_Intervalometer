@@ -1378,6 +1378,17 @@ the picture at each shot, so that I can make the timelapse with what I have.
   `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
   folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
   one when asked twice, never during a print.
+- **Make the video** (0.7.3, his call of 2026-12-14, his preferred way over a zip into the tool):
+  the page opens the video tool on his site in a new tab (`#from-printer`) and, once the tool
+  says it is ready, sends it the folder with `postMessage`: a start (folder, count), each picture
+  read from `/webcam/picture` as an `ArrayBuffer` handed over, an end. The tool cannot be served
+  from the printer (plain http has no encoder, section 10 of the guide), so the pictures cross
+  from the printer's tab to the tool's inside the browser, and the tool's `connect-src 'none'`
+  still holds. The printer's page takes the ready only from the tab it opened at the tool's
+  origin and sends only to that origin; the tool takes messages only from `window.opener`, in
+  order, from one sender, JPEG only (`video-tool/printer_handoff.mjs`, a test on each side holds
+  the kinds together). *Proposed, not yet seen on a printer:* how long 450 pictures take, and
+  Safari's pop-up rules.
 - **Not yet:** a camera that leaves out the Huffman tables (the C920 does not); choosing which of
   several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
   to 1080p); a stand-alone webcam picture on the page beyond the latest.

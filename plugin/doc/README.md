@@ -79,8 +79,9 @@ until you switch it on.
   fires on each shot". No box and nothing else to install: the plugin reads it, or, when another
   program streams it (Camera HW Accel on a U1, crowsnest elsewhere), takes that program's
   snapshot; a camera on the network can be chosen by its snapshot address. Its pictures are kept
-  on the printer, a folder per print; the Recent prints card lists them to download as a zip or
-  delete, and the print card shows the latest. The page's Webcam guide (since 0.7.1) has the
+  on the printer, a folder per print; the Recent prints card lists them to make the video from
+  (since 0.7.3: the video tool opens in a new tab and is handed the folder, nothing uploaded), to
+  download as a zip, or to delete, and the print card shows the latest. The page's Webcam guide (since 0.7.1) has the
   steps.
 - **A faults line can be cleared** (since 0.7.0): the line under the box or the USB camera
   companion saying it got past a fault has a **Clear**; it comes back with the next fault, and the

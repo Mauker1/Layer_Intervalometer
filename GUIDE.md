@@ -395,7 +395,8 @@ board.
 - **Its pictures stay on the printer**, a folder per print (its start and its file's name), the
   test shots in `test-shots`, the timer's by day, numbered `00001.jpg` up in the order taken. The
   Recent prints card lists them under **Webcam pictures**, with their count and size:
-  **Download** gives a folder as a zip, to unzip and make the video from (section 10), and
+  **Make the video** (since 0.7.3) opens the video tool in a new tab and hands it the folder,
+  nothing uploaded (section 10); **Download** gives a folder as a zip, and
   **Delete** asks once more, then deletes it (not during a print). Nothing is kept below 200 MB
   of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
@@ -631,8 +632,11 @@ a print that reaches it can stop.
 ## 10. Make the video
 
 The pictures are on the camera's card (or the phone). Copy them to a computer, in one folder. A
-webcam's pictures are on the printer: download the print's folder under Recent prints, Webcam
-pictures, and unzip it (section 7.6).
+webcam's pictures are on the printer: under Recent prints, Webcam pictures, press **Make the
+video** beside the print's folder (plugin 0.7.3 and later). The video tool opens in a new tab with
+the pictures already in it, handed over from the printer's page inside your browser; go on from
+step 2 of the tool. If the browser blocks the new tab, allow pop-ups for the printer's page. Or
+download the folder as a zip and unzip it (section 7.6).
 
 ### 10.1 With the video tool
 

@@ -14,6 +14,10 @@ bumps it and writes its entry in the same change.
 
 ## What it does
 
+- Takes pictures handed over by a printer's page (since 1.1.0, `printer_handoff.mjs`): the
+  plugin's Make the video opens this page in a new tab and sends one folder of webcam pictures
+  across, tab to tab, with nothing uploaded. Only from the tab that opened it, JPEG only, and in
+  the order start, pictures, end; anything else ends it with its reason.
 - Takes the pictures chosen, a folder or dropped files, and puts them in the order they were taken
   (file names with the numbers read as numbers). HEIC, raw files it does not read (DNG, for one),
   and anything else it cannot open are set aside and named, one line per kind.
@@ -43,6 +47,7 @@ frame_encoding.mjs  the pictures through WebCodecs into encoded samples (browser
 mp4_file.mjs        the encoded samples into an MP4 file
 video_plan.mjs      size, frame count, bitrate and H.264 level, worked out before encoding
 shooting_order.mjs  which files are pictures, in the order they were taken
+printer_handoff.mjs the pictures a printer's page hands over from the tab that opened this one
 raw_preview.mjs     the JPEG inside a raw file (NEF, CR2, ORF, ARW; CR3 by the module below)
 cr3_preview.mjs     the JPEG inside a Canon CR3, an ISO media file like an MP4
 plan_wording.mjs    the sentences the page shows

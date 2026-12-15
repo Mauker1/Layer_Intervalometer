@@ -15,7 +15,9 @@ A 1080p picture is about 300 KB, so a 450-layer print is about 140 MB (The Engin
 
 The page lists the folders, offers each as a zip and deletes one when asked. The zip is written as
 it is sent, stored rather than compressed (JPEGs do not shrink), so it needs no room of its own.
-A folder is only ever named from the list, checked against it, never a path from the request.
+Since 0.7.3 a folder's pictures are also listed by name and read one at a time, for the page's
+"Make the video", which hands them to the video tool's tab. A folder is only ever named from the
+list and a picture from its folder's, each checked against it, never a path from the request.
 """
 
 from __future__ import annotations
@@ -141,6 +143,26 @@ class WebcamPictures:
         if self.latest is not None and self.latest.folder == folder_name:
             self.latest = None
         return True
+
+    def picture_names(self, folder_name: str) -> list[str] | None:
+        """The folder's pictures by file name, in the order taken; None for a folder not listed."""
+        folder = self.kept_folder(folder_name)
+        if folder is None:
+            return None
+        return [picture.name for picture in pictures_in(folder)]
+
+    def picture_bytes(self, folder_name: str, file_name: str) -> bytes | None:
+        """One picture, named as `picture_names` names it; None for anything else."""
+        folder = self.kept_folder(folder_name)
+        if folder is None:
+            return None
+        picture = folder / file_name
+        if picture not in pictures_in(folder):
+            return None
+        try:
+            return picture.read_bytes()
+        except OSError:
+            return None
 
     def write_zip(self, folder_name: str, stream: BinaryIO) -> bool:
         """The folder's pictures as a zip, written to the stream as it goes."""

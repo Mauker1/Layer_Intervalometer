@@ -1,12 +1,15 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The webcam's routes (since 0.7.0): its latest picture, the snapshot addresses Moonraker lists,
-a folder of pictures as a zip, and deleting a folder.
+a folder of pictures as a zip, a folder's pictures one by one, and deleting a folder.
 
-Three read: `/webcam/latest.jpg`, `/webcam/sources` (Moonraker's webcams with a snapshot address,
-asked when the page's chooser opens, not every refresh) and `/webcam/download?folder=<name>`. One
-acts: `/webcam/delete`, a POST naming the folder, refused while a print runs, since the print's
-own folder is being written. A folder is only ever one of those listed (`webcam_pictures.py`).
+Five read: `/webcam/latest.jpg`, `/webcam/sources` (Moonraker's webcams with a snapshot address,
+asked when the page's chooser opens, not every refresh), `/webcam/download?folder=<name>`, and
+since 0.7.3 `/webcam/pictures?folder=<name>` (the folder's pictures by name, in the order taken)
+and `/webcam/picture?folder=<name>&file=<name>` (one of them), which the page reads to hand a
+folder to the video tool's tab. One acts: `/webcam/delete`, a POST naming the folder, refused
+while a print runs, since the print's own folder is being written. A folder is only ever one of
+those listed, and a picture one of its folder's (`webcam_pictures.py`).
 All are guarded by nginx, as every other picture is: a picture shows the inside of a room.
 
 The zip is written to the connection as it is made, so its length is not known before: it is
@@ -28,6 +31,7 @@ JPEG_CONTENT_TYPE = "image/jpeg"
 ZIP_CONTENT_TYPE = "application/zip"
 PRINT_RUNNING_STATES = ("printing", "paused")
 NO_PICTURES = {"error": "the webcam keeps no pictures here"}
+NO_SUCH_FOLDER = {"error": "no such folder of pictures"}
 
 
 class WebcamRoutes(JsonRequestHandler):
@@ -55,7 +59,7 @@ class WebcamRoutes(JsonRequestHandler):
         folder_name = self.asked_folder()
         pictures = self.webcam_pictures()
         if pictures is None or pictures.kept_folder(folder_name) is None:
-            self.respond_json(HTTPStatus.NOT_FOUND, {"error": "no such folder of pictures"})
+            self.respond_json(HTTPStatus.NOT_FOUND, NO_SUCH_FOLDER)
             return
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", ZIP_CONTENT_TYPE)
@@ -67,6 +71,24 @@ class WebcamRoutes(JsonRequestHandler):
         # The connection's stream, which zipfile writes to as to any file it cannot seek.
         pictures.write_zip(folder_name, cast(BinaryIO, self.wfile))
 
+    def serve_webcam_picture_names(self) -> None:
+        folder_name = self.asked_folder()
+        pictures = self.webcam_pictures()
+        names = None if pictures is None else pictures.picture_names(folder_name)
+        if names is None:
+            self.respond_json(HTTPStatus.NOT_FOUND, NO_SUCH_FOLDER)
+            return
+        self.respond_json(HTTPStatus.OK, {"folder": folder_name, "pictures": names})
+
+    def serve_webcam_picture(self) -> None:
+        pictures = self.webcam_pictures()
+        folder_name, file_name = self.asked_folder(), self.asked_value("file")
+        picture = None if pictures is None else pictures.picture_bytes(folder_name, file_name)
+        if picture is None:
+            self.respond_json(HTTPStatus.NOT_FOUND, {"error": "no such picture"})
+            return
+        self.respond(HTTPStatus.OK, picture, JPEG_CONTENT_TYPE)
+
     def delete_webcam_folder(self) -> None:
         pictures = self.webcam_pictures()
         if pictures is None:
@@ -77,13 +99,16 @@ class WebcamRoutes(JsonRequestHandler):
             return
         folder_name = str(self.posted.get("folder", ""))
         if not pictures.delete(folder_name):
-            self.respond_json(HTTPStatus.NOT_FOUND, {"error": "no such folder of pictures"})
+            self.respond_json(HTTPStatus.NOT_FOUND, NO_SUCH_FOLDER)
             return
         self.respond_json(HTTPStatus.OK, {"outcome": "deleted", "folders": pictures.folders()})
 
     def asked_folder(self) -> str:
+        return self.asked_value("folder")
+
+    def asked_value(self, name: str) -> str:
         asked: dict[str, Any] = parse_qs(urlsplit(self.path).query)
-        return str((asked.get("folder") or [""])[0])
+        return str((asked.get(name) or [""])[0])
 
     def print_is_running(self) -> bool:
         print_state = (self.route_sources().prints.snapshot().get("print") or {}).get("state")
