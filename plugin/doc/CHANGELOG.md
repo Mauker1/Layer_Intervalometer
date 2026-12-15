@@ -17,6 +17,15 @@ it got, or why it stopped (a pop-up blocked, the tool not answering because the 
 offline, its tab closed on the way). It needs the video tool 1.1.0, published with this version.
 Download still gives the zip.
 
+**See a folder's pictures on the page.** Each folder also has a **View**, which opens its pictures
+across the page as small tiles in the order taken, each opening whole in a new tab. Tiles load as
+you scroll to them, so a folder of a few hundred pictures costs only what you look at, and the
+printer makes no copies of its own to show them.
+
+**What the webcam's pictures take, and Clear all.** Above the folders, a line says how many
+folders and pictures are kept, their size, and the disk left on the printer. **Clear all** deletes
+every folder at once; like Delete, it asks once more first and is not offered during a print.
+
 ## 0.7.2
 
 **Parked pictures from a webcam are parked.** On a Snapmaker U1 with Camera HW Accel, every

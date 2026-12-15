@@ -139,6 +139,7 @@ class WebcamOutput:
                 "last_result": self.last_result,
                 "latest": latest_report(self.pictures),
                 "folders": self.pictures.folders(),
+                "free_bytes": self.pictures.free_bytes(),
             }
 
     def fire(self, shot_number: int, occasion: str) -> tuple[dict[str, Any], list[str]]:

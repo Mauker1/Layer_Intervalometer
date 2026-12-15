@@ -18,6 +18,7 @@ it is sent, stored rather than compressed (JPEGs do not shrink), so it needs no 
 Since 0.7.3 a folder's pictures are also listed by name and read one at a time, for the page's
 "Make the video", which hands them to the video tool's tab. A folder is only ever named from the
 list and a picture from its folder's, each checked against it, never a path from the request.
+Since 0.7.3 the page also shows the disk left beside them, and can clear every folder at once.
 """
 
 from __future__ import annotations
@@ -164,6 +165,21 @@ class WebcamPictures:
         except OSError:
             return None
 
+    def delete_all(self) -> int:
+        """Delete every folder listed; how many were deleted."""
+        folder_names = [report["folder"] for report in self.folders()]
+        deleted = [folder_name for folder_name in folder_names if self.delete(folder_name)]
+        return len(deleted)
+
+    def free_bytes(self) -> int | None:
+        """The disk left where the pictures are kept; None when that cannot be read."""
+        if self.base is None:
+            return None
+        try:
+            return shutil.disk_usage(nearest_existing(self.base)).free
+        except OSError:
+            return None
+
     def write_zip(self, folder_name: str, stream: BinaryIO) -> bool:
         """The folder's pictures as a zip, written to the stream as it goes."""
         folder = self.kept_folder(folder_name)
@@ -173,6 +189,11 @@ class WebcamPictures:
             for picture in pictures_in(folder):
                 archive.write(picture, f"{folder_name}/{picture.name}")
         return True
+
+
+def nearest_existing(path: Path) -> Path:
+    """The folder itself, or before the first picture is kept, the nearest one above it."""
+    return next(candidate for candidate in (path, *path.parents) if candidate.exists())
 
 
 def folder_report(folder: Path) -> dict[str, Any]:

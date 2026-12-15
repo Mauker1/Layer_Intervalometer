@@ -179,6 +179,11 @@ code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-sunken); 
 .device-row > div { display: flex; flex-direction: column; gap: 4px; }
 .points { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.picture-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.picture-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain;
+  background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 8px; }
+.picture-grid span { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-3); }
 .whole-picture { display: block; max-width: 100%; max-height: 75vh; width: auto; height: auto;
   border-radius: 8px; border: 1px solid var(--line); }
 .more > summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }

@@ -46,7 +46,7 @@ VIDEO_HANDOFF_TEMPLATE = """  var VIDEO_TOOL_OPENING = __opening__;
   var VIDEO_TOOL_ORIGIN = __origin__;
   var HANDOFF_KINDS = __kinds__;
   var videoHandoff = null;
-  var HANDOFF_READ = { cache: "no-store", credentials: "same-origin" };
+  var WEBCAM_READ = { cache: "no-store", credentials: "same-origin" };
   function setVideoLine(text) {
     var line = document.getElementById("webcam-video-line");
     line.textContent = text;
@@ -100,7 +100,7 @@ VIDEO_HANDOFF_TEMPLATE = """  var VIDEO_TOOL_OPENING = __opening__;
   function sendPicturesFrom(names, place) {
     if (place >= names.length) { return Promise.resolve(); }
     var folderName = videoHandoff.folder;
-    return fetch(pictureAddress(folderName, names[place]), HANDOFF_READ)
+    return fetch(pictureAddress(folderName, names[place]), WEBCAM_READ)
       .then(pictureBytes)
       .then(function (bytes) {
         sendToTool({ kind: HANDOFF_KINDS.picture, name: names[place], bytes: bytes }, [bytes]);
@@ -112,7 +112,7 @@ VIDEO_HANDOFF_TEMPLATE = """  var VIDEO_TOOL_OPENING = __opening__;
   function sendFolder() {
     var folderName = videoHandoff.folder;
     var count = 0;
-    fetch("./webcam/pictures?folder=" + encodeURIComponent(folderName), HANDOFF_READ)
+    fetch("./webcam/pictures?folder=" + encodeURIComponent(folderName), WEBCAM_READ)
       .then(jsonOf)
       .then(function (answer) {
         var names = answer.pictures || [];

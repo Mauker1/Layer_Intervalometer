@@ -34,6 +34,7 @@ from layer_intervalometer.page_script import page_script
 from layer_intervalometer.page_settings_view import PLAN_CARD
 from layer_intervalometer.page_style import PAGE_STYLE
 from layer_intervalometer.page_timer_view import TIMER_CARD
+from layer_intervalometer.page_webcam_folder_view import WEBCAM_FOLDER_CARD
 
 PAGE_TITLE = "Layer Intervalometer"
 
@@ -111,7 +112,7 @@ def render_status_page(version: str) -> str:
     help_card = HELP_CARD.substitute(what_it_does=points, sent_means=html.escape(SENT_MEANS))
     cards = (
         NOW_CARD + BOX_CARD + WHOLE_PICTURE_CARD + PLAN_CARD + NEXT_CARD + PRINTS_CARD
-        + TIMER_CARD + FAULTS_CARD + GUIDES_CARD + help_card
+        + TIMER_CARD + WEBCAM_FOLDER_CARD + FAULTS_CARD + GUIDES_CARD + help_card
     )
     return PAGE_TEMPLATE.substitute(
         title=html.escape(PAGE_TITLE),

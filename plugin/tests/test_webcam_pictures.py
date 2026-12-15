@@ -100,3 +100,24 @@ def test_with_no_folder_given_nothing_is_kept(tmp_path: Path) -> None:
     with pytest.raises(OSError, match="no folder"):
         pictures.keep("test-shots", 1, PICTURE)
     assert pictures.folders() == []
+
+
+def test_every_folder_is_deleted_at_once_and_the_latest_with_them(tmp_path: Path) -> None:
+    # 0.7.3: Clear all, as each folder's Delete does, for every folder listed.
+    pictures = WebcamPictures(tmp_path / "webcam", free_space_floor=0)
+    pictures.keep("test-shots", 1, PICTURE)
+    pictures.keep("2026-12-14-0103-cube", 2, PICTURE)
+    (tmp_path / "webcam" / ".not-a-folder-of-ours").mkdir()
+    assert pictures.delete_all() == 2
+    assert pictures.folders() == []
+    assert pictures.latest is None
+    assert (tmp_path / "webcam" / ".not-a-folder-of-ours").exists()
+    assert pictures.delete_all() == 0
+
+
+def test_the_disk_left_is_read_even_before_the_first_picture(tmp_path: Path) -> None:
+    # 0.7.3: the page shows it beside the folders; the folder itself appears with the first one.
+    pictures = WebcamPictures(tmp_path / "webcam" / "not-yet", free_space_floor=0)
+    free = pictures.free_bytes()
+    assert isinstance(free, int) and free > 0
+    assert WebcamPictures(None).free_bytes() is None

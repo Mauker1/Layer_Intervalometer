@@ -1387,11 +1387,19 @@ the picture at each shot, so that I can make the timelapse with what I have.
   still holds. The printer's page takes the ready only from the tab it opened at the tool's
   origin and sends only to that origin; the tool takes messages only from `window.opener`, in
   order, from one sender, JPEG only (`video-tool/printer_handoff.mjs`, a test on each side holds
-  the kinds together). *Proposed, not yet seen on a printer:* how long 450 pictures take, and
-  Safari's pop-up rules.
+  the kinds together). *Passed on The Engineer (2026-12-15) in Chrome and Safari*, Download and
+  Delete unchanged; how long a 450-picture folder takes is not measured yet.
+- **View and the storage line** (0.7.3): View draws a card of the folder's pictures, each tile the
+  picture itself from `/webcam/picture`, `loading="lazy"`, so only what is scrolled to is read;
+  no small copies are made on the printer (standard library only). The card is drawn on View, not
+  on each `/status`, and closes when its folder goes. `/status`'s webcam report carries
+  `free_bytes` (the disk left where the pictures are kept, read with `shutil.disk_usage` on the
+  nearest folder that exists), shown above the folders with their count and size; **Clear all**
+  is `/webcam/delete-all`, asked twice on the page, refused during a print (409), its own exact
+  nginx block.
 - **Not yet:** a camera that leaves out the Huffman tables (the C920 does not); choosing which of
   several webcams (the lowest node is used); the webcam's own size or controls (the best MJPG up
-  to 1080p); a stand-alone webcam picture on the page beyond the latest.
+  to 1080p). (A folder's pictures on the page beyond the latest: View, 0.7.3.)
 
 *To measure:* the plugin on The Engineer with the C920 plugged in at boot (HW Accel streaming:
 pictures from its snapshot), then with HW Accel's USB stream stopped (read directly); on the

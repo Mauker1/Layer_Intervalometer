@@ -7,8 +7,9 @@ Five read: `/webcam/latest.jpg`, `/webcam/sources` (Moonraker's webcams with a s
 asked when the page's chooser opens, not every refresh), `/webcam/download?folder=<name>`, and
 since 0.7.3 `/webcam/pictures?folder=<name>` (the folder's pictures by name, in the order taken)
 and `/webcam/picture?folder=<name>&file=<name>` (one of them), which the page reads to hand a
-folder to the video tool's tab. One acts: `/webcam/delete`, a POST naming the folder, refused
-while a print runs, since the print's own folder is being written. A folder is only ever one of
+folder to the video tool's tab. Two act: `/webcam/delete`, a POST naming the folder, and since 0.7.3
+`/webcam/delete-all`, every folder; both refused while a print runs, since the print's own
+folder is being written. A folder is only ever one of
 those listed, and a picture one of its folder's (`webcam_pictures.py`).
 All are guarded by nginx, as every other picture is: a picture shows the inside of a room.
 
@@ -102,6 +103,17 @@ class WebcamRoutes(JsonRequestHandler):
             self.respond_json(HTTPStatus.NOT_FOUND, NO_SUCH_FOLDER)
             return
         self.respond_json(HTTPStatus.OK, {"outcome": "deleted", "folders": pictures.folders()})
+
+    def delete_all_webcam_folders(self) -> None:
+        pictures = self.webcam_pictures()
+        if pictures is None:
+            self.respond_json(HTTPStatus.NOT_FOUND, NO_PICTURES)
+            return
+        if self.print_is_running():
+            self.respond_json(HTTPStatus.CONFLICT, {"outcome": "printing"})
+            return
+        deleted = pictures.delete_all()
+        self.respond_json(HTTPStatus.OK, {"outcome": "deleted", "deleted": deleted, "folders": []})
 
     def asked_folder(self) -> str:
         return self.asked_value("folder")

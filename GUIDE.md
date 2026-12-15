@@ -396,8 +396,11 @@ board.
   test shots in `test-shots`, the timer's by day, numbered `00001.jpg` up in the order taken. The
   Recent prints card lists them under **Webcam pictures**, with their count and size:
   **Make the video** (since 0.7.3) opens the video tool in a new tab and hands it the folder,
-  nothing uploaded (section 10); **Download** gives a folder as a zip, and
-  **Delete** asks once more, then deletes it (not during a print). Nothing is kept below 200 MB
+  nothing uploaded (section 10); **View** (0.7.3) shows its pictures on the page, each opening
+  whole in a new tab; **Download** gives a folder as a zip, and
+  **Delete** asks once more, then deletes it (not during a print). Above the folders, a line
+  says what they take and the disk left on the printer; **Clear all** below them deletes every
+  folder, asking once more too (0.7.3). Nothing is kept below 200 MB
   of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
   - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.

@@ -146,3 +146,32 @@ def test_the_pictures_of_a_folder_not_listed_are_never_listed(service_url: str) 
     with pytest.raises(urllib.error.HTTPError) as refused:
         DIRECT.open(f"{service_url}/webcam/pictures?folder=..%2F..%2Fetc", timeout=5)
     assert refused.value.code == 404
+
+
+def post_delete_all(service_url: str) -> tuple[int, dict[str, object]]:
+    request = urllib.request.Request(
+        f"{service_url}/webcam/delete-all",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with DIRECT.open(request, timeout=5) as reply:
+            return reply.status, json.loads(reply.read())
+    except urllib.error.HTTPError as refused:
+        return refused.code, json.loads(refused.read())
+
+
+def test_every_folder_is_deleted_between_prints_and_never_during_one(
+    service_url: str, prints: StandInPrints, pictures: WebcamPictures
+) -> None:
+    pictures.keep("test-shots", 3, PICTURE)
+    prints.state = "paused"
+    assert post_delete_all(service_url) == (409, {"outcome": "printing"})
+    assert len(pictures.folders()) == 2
+    prints.state = "complete"
+    assert post_delete_all(service_url) == (
+        200,
+        {"outcome": "deleted", "deleted": 2, "folders": []},
+    )
+    assert pictures.folders() == []

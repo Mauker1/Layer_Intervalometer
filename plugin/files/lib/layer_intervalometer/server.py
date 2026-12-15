@@ -227,6 +227,7 @@ POST_ROUTES: dict[str, Route] = {
     "/timer/stop": IntervalometerRequestHandler.stop_timer,
     "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
     "/webcam/delete": IntervalometerRequestHandler.delete_webcam_folder,
+    "/webcam/delete-all": IntervalometerRequestHandler.delete_all_webcam_folders,
 }
 
 
