@@ -70,6 +70,13 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default=None,
         help="Where the webcam's pictures are kept, a folder per print. Without it none are.",
     )
+    parser.add_argument(
+        "--network-camera-key-file",
+        type=Path,
+        default=None,
+        help="Where a camera console's key is kept, readable by this user only. Without it the "
+        "key lives in memory until a restart.",
+    )
     return parser
 
 

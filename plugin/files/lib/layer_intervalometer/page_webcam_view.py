@@ -9,7 +9,8 @@ Laid out as the camera on USB is, so it reads the same:
   hint at most: what to do next.
 - **Where its pictures come from**, under the outputs and saved with them: the webcam itself, one
   of the snapshot addresses Moonraker lists (read once when the page opens, `/webcam/sources`),
-  or an address typed. The setting is `webcam_snapshot_url`; empty is the webcam itself.
+  or an address typed. The setting is `webcam_snapshot_url`; empty is the webcam itself. Since
+  0.7.4 also a UniFi Protect camera (`page_protect_view.py`, `network_camera_kind` "protect").
 - **Its latest picture** in the print card's picture row, as the camera on USB's small picture
   is, when no USB camera companion is found (`page_picture_view.py`).
 - **Its pictures, a folder per print**, on the Recent prints card: each with its count and size,
@@ -31,6 +32,8 @@ and a folder's name is written as text.
 
 from __future__ import annotations
 
+from layer_intervalometer.page_protect_view import PROTECT_FIELDS
+
 WEBCAM_ROW = """  <div id="webcam-row" class="device-row" hidden><span id="webcam-label"
     class="pill idle">Webcam</span><div>
     <p id="webcam-state"></p>
@@ -42,11 +45,13 @@ WEBCAM_SOURCE_ROW = """  <div id="webcam-source-part" class="webcam-source" hidd
   <p><label>Webcam pictures from <select id="webcam-source-choice">
     <option value="">the webcam on the printer's USB</option>
     <option value="typed">an address of my own</option>
+    <option value="protect">a UniFi Protect camera</option>
   </select></label></p>
   <p id="webcam-address-row" hidden><label>Snapshot address <input id="webcam-snapshot-url"
     type="text" placeholder="/webcam/?action=snapshot" spellcheck="false"></label></p>
-  <p class="hint">A snapshot address is asked for each picture, and the webcam is not opened: use
-    it for a camera on your network, or for the program that streams the webcam.</p>
+""" + PROTECT_FIELDS + """  <p id="webcam-address-hint" class="hint">A snapshot address is asked
+    for each picture, and the webcam is not opened: use it for a camera on your network, or for
+    the program that streams the webcam.</p>
   </div>
 """
 
@@ -75,7 +80,12 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     "disk-full": "the printer's disk is nearly full, so the picture was not kept",
     "no-frame": "the webcam sent no picture in time",
     "snapshot-unreachable": "the snapshot address did not answer",
-    "snapshot-not-jpeg": "the snapshot address did not send a JPEG picture"
+    "snapshot-not-jpeg": "the snapshot address did not send a JPEG picture",
+    "protect-no-key": "no API key is set for the UniFi Protect console",
+    "protect-no-camera": "no UniFi Protect camera is chosen",
+    "protect-key-refused": "the UniFi Protect console refused the API key",
+    "protect-certificate": "the console's certificate was refused: tick The console uses its "
+      + "own certificate"
   };
   function webcamIsTicked() {
     return (savedSettings.outputs_on || []).indexOf("webcam") >= 0;
@@ -90,6 +100,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   function webcamSourceParts(webcam) {
     var first = webcam.webcams[0];
     var owner = webcam.owner;
+    if (protectIsInForce(webcam)) { return protectRowParts(webcam); }
     if (webcam.snapshot_url) {
       return ["ok", "Pictures from " + webcam.snapshot_url + ".", ""];
     }
@@ -120,7 +131,8 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     return parts;
   }
   function webcamCanShoot(webcam) {
-    return Boolean(webcam) && (webcam.webcams.length > 0 || Boolean(webcam.snapshot_url));
+    var chosen = Boolean(webcam) && (Boolean(webcam.snapshot_url) || protectIsInForce(webcam));
+    return chosen || (Boolean(webcam) && webcam.webcams.length > 0);
   }
   function showWebcamRow(webcam) {
     var shown = Boolean(webcam) && (webcamCanShoot(webcam) || webcamIsTicked());
@@ -250,6 +262,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       webcamSourceSettled = true;
       settleWebcamSource();
     }
+    showProtect(status.webcam);
     showWebcamRow(status.webcam);
     listWebcamFolders(status.webcam, isUnderway(status.print));
   }
@@ -264,13 +277,20 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     var choice = document.getElementById("webcam-source-choice");
     var listed = webcamSources.some(function (source) { return source.snapshot_url === address; });
     choice.value = address === "" || listed ? address : "typed";
+    if (protectIsChosen()) { choice.value = PROTECT_KIND; }
     document.getElementById("webcam-address-row").hidden = choice.value !== "typed";
+    showProtectPart();
   }
   function chooseWebcamSource() {
     var choice = document.getElementById("webcam-source-choice").value;
-    if (choice !== "typed") { fieldOf("webcam_snapshot_url").value = choice; }
+    var protect = choice === PROTECT_KIND;
+    fieldOf("network_camera_kind").value = protect ? PROTECT_KIND : "";
+    if (choice !== "typed") { fieldOf("webcam_snapshot_url").value = protect ? "" : choice; }
     document.getElementById("webcam-address-row").hidden = choice !== "typed";
+    showProtectPart();
+    if (protect && !protectListRead && protectCanBeListed()) { readProtectCameras(); }
     fieldOf("webcam_snapshot_url").dispatchEvent(new Event("input", { bubbles: true }));
+    fieldOf("network_camera_kind").dispatchEvent(new Event("input", { bubbles: true }));
   }
   function loadWebcamSources() {
     fetch("./webcam/sources", { cache: "no-store", credentials: "same-origin" })
@@ -278,7 +298,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       .then(function (answer) {
         webcamSources = answer.sources || [];
         var choice = document.getElementById("webcam-source-choice");
-        var typed = choice.lastElementChild;
+        var typed = choice.querySelector('option[value="typed"]');
         webcamSources.forEach(function (source) {
           choice.insertBefore(sourceOption(source), typed);
         });

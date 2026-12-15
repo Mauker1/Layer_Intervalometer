@@ -11,7 +11,8 @@
 - The free-running timer, which fires on its own clock and asks the follower whether a print is
   being followed.
 - Since 0.7.0 the webcam, held by the box watch and fired beside the box, with its pictures in
-  the folder given on the command line and filed under the print being followed.
+  the folder given on the command line and filed under the print being followed. Since 0.7.4 its
+  pictures can come from a UniFi Protect camera, the console's key in a file of its own.
 """
 
 from __future__ import annotations
@@ -30,9 +31,11 @@ from layer_intervalometer.free_running_timer import FreeRunningTimer
 from layer_intervalometer.job_history import ending_from_history
 from layer_intervalometer.moonraker import read_print_status
 from layer_intervalometer.moonraker_script import run_gcode_script
+from layer_intervalometer.network_camera_key import NetworkCameraKey
 from layer_intervalometer.output_choice import chosen_for, webcam_is_chosen
 from layer_intervalometer.print_follower import PrintFollower
 from layer_intervalometer.printer_reach import read_reach
+from layer_intervalometer.protect_source import ProtectSource, chosen_protect_camera
 from layer_intervalometer.route_sources import RouteSources
 from layer_intervalometer.serial_devices import SERIAL_BY_ID_DIRECTORY
 from layer_intervalometer.settings import IntervalometerSettings
@@ -89,11 +92,16 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         partial(run_gcode_script, arguments.moonraker)
     ).send
     print_follower.parked.read_reach = partial(read_reach, arguments.moonraker)
+    protect = ProtectSource(
+        NetworkCameraKey(arguments.network_camera_key_file),
+        lambda: chosen_protect_camera(settings_store.current()),
+    )
     box_watch.webcam = WebcamOutput(
         WebcamPictures(arguments.webcam_pictures_dir),
         lambda: settings_store.current().webcam_snapshot_url,
         print_follower.followed_print,
     )
+    box_watch.webcam.protect = protect
     box_watch.webcam_wanted = lambda: webcam_is_chosen(
         settings_store.current().outputs_off, settings_store.current().outputs_on
     )
@@ -110,5 +118,6 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         timer,
         box_watch.webcam.pictures,
         arguments.moonraker,
+        protect,
     )
     return ServiceParts(box_watch, print_follower, timer, sources)

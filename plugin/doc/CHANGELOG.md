@@ -7,6 +7,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 ## 0.7.4
 
+**A UniFi Protect camera can take the pictures.** "Webcam pictures from", under the outputs, has
+a new choice: a UniFi Protect camera. Give the console's address, set its API key (made in
+Protect's settings, under Integrations), and pick the camera from the console's own list. Each
+shot asks the console once for the camera's picture, in the best quality it gives. Most cameras
+give their whole picture; some, such as a G3 Instant, give Protect's small 640 x 360 snapshot
+only, and the Webcam row says so. Measured on two cameras, a picture from the console is at most
+about 0.7 s old, so parked pictures stay parked. The key is kept on the printer in a file of its
+own: the page only ever shows whether one is set, with Replace and Clear, and it is never in the
+settings, the status or the log. Consoles come with a certificate of their own, accepted while
+"The console uses its own certificate" is ticked (it is by default).
+
 **Delete and Clear all ask once more for a few seconds only.** The first press still turns the
 button into "Delete ... for good", but left unpressed it goes back to its first words after a few
 seconds. Before, it stayed that way until a second press or a reload, so a stray press much later

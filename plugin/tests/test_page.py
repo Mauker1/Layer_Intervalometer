@@ -741,3 +741,32 @@ def test_the_second_ask_of_delete_and_clear_all_lasts_a_few_seconds_only() -> No
         body = page.split(pressed)[1].split("\n  }\n")[0]
         assert "askWebcamOnceMore(" in body
         assert "webcamFolderAsked = " not in body and "webcamClearAsked = " not in body
+
+
+def test_a_protect_camera_is_a_choice_saved_with_the_outputs_and_its_key_apart() -> None:
+    # 0.7.4, his pick B of 2026-12-15: the console, the tick and the camera with the outputs; the
+    # key posted on its own to ./webcam/protect/key, from a password field emptied once sent.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<option value="protect">a UniFi Protect camera</option>' in page
+    assert '<input id="protect-key" type="password" autocomplete="off"' in page
+    assert 'fetch("./webcam/protect/" + path, {' in page
+    save_key = page.split("function saveProtectKey() {")[1].split("\n  }\n")[0]
+    assert 'postProtect("key", { key: typed })' in save_key
+    assert 'document.getElementById("protect-key").value = "";' in save_key
+    outputs = page.split("var OUTPUT_SETTINGS = [")[1].split("];")[0]
+    assert '"network_camera_id"' in outputs and "key" not in outputs.replace("network", "")
+
+
+def test_the_page_only_ever_shows_whether_a_protect_key_is_set() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    shown = page.split("function showProtectKey(keySet) {")[1].split("\n  }\n")[0]
+    assert '"a key is set" : "none set"' in shown
+    assert "protect-key\").value = " not in page.split("function showProtect(webcam) {")[1].split(
+        "\n  }\n"
+    )[0]
+
+
+def test_a_protect_camera_with_only_its_small_picture_is_said_on_the_webcam_row() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert "This camera gives only its small picture through Protect" in page
+    assert "if (protectIsInForce(webcam)) { return protectRowParts(webcam); }" in page

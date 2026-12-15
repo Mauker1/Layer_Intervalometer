@@ -49,7 +49,9 @@ OUTPUT_ROWS = """  <div id="outputs-part" class="outputs-part">
 """
 
 OUTPUTS_VIEW_SCRIPT = """  var OUTPUT_SETTINGS = [
-    "outputs_off", "outputs_on", "infrared_codes", "webcam_snapshot_url"
+    "outputs_off", "outputs_on", "infrared_codes", "webcam_snapshot_url",
+    "network_camera_kind", "network_camera_address", "network_camera_id",
+    "network_camera_own_certificate"
   ];
   var OUTPUT_KINDS = [
     ["bluetooth", "Phone over Bluetooth"], ["cable", "Shutter cable"],

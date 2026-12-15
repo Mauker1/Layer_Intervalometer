@@ -63,7 +63,8 @@ SETTINGS_VIEW_SCRIPT = """  var picturesSwitch = document.getElementById("take-p
     park_for_shots: "checkbox", park_x: "number", park_y: "number", park_lift_mm: "number",
     park_dwell_s: "number", builtin_settle_s: "number", builtin_frames: "text",
     outputs_off: "list", outputs_on: "list", infrared_codes: "list",
-    webcam_snapshot_url: "text"
+    webcam_snapshot_url: "text", network_camera_kind: "text", network_camera_address: "text",
+    network_camera_id: "text", network_camera_own_certificate: "checkbox"
   };
   var PLAN_SETTINGS = [
     "shot_mode", "every_n_layers", "print_interval_s", "frame_at_print_end", "minimum_gap_s",

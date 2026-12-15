@@ -36,6 +36,7 @@ from layer_intervalometer.latest_picture import (
 )
 from layer_intervalometer.output_choice import NOTHING_CHOSEN
 from layer_intervalometer.page import render_status_page
+from layer_intervalometer.protect_routes import ProtectRoutes
 from layer_intervalometer.request_body import BadRequestError
 from layer_intervalometer.request_handling import Route
 from layer_intervalometer.route_sources import RouteSources
@@ -82,9 +83,9 @@ class IntervalometerServer(ThreadingHTTPServer):
         self.picture_directory = picture_directory
 
 
-class IntervalometerRequestHandler(WebcamRoutes):
+class IntervalometerRequestHandler(WebcamRoutes, ProtectRoutes):
     """The routes, each a method, registered by exact path in the tables below; the webcam's are
-    `webcam_routes.py` (0.7.0)."""
+    `webcam_routes.py` (0.7.0), a UniFi Protect console's `protect_routes.py` (0.7.4)."""
 
     server_version = f"{SERVICE_NAME}/{SERVICE_VERSION}"
     server: IntervalometerServer
@@ -228,6 +229,9 @@ POST_ROUTES: dict[str, Route] = {
     "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
     "/webcam/delete": IntervalometerRequestHandler.delete_webcam_folder,
     "/webcam/delete-all": IntervalometerRequestHandler.delete_all_webcam_folders,
+    "/webcam/protect/key": IntervalometerRequestHandler.save_protect_key,
+    "/webcam/protect/key-clear": IntervalometerRequestHandler.clear_protect_key,
+    "/webcam/protect/cameras": IntervalometerRequestHandler.serve_protect_cameras,
 }
 
 

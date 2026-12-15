@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from layer_intervalometer.moonraker import DEFAULT_MOONRAKER_URL
+from layer_intervalometer.protect_source import ProtectSource
 from layer_intervalometer.webcam_pictures import WebcamPictures
 
 
@@ -63,3 +64,5 @@ class RouteSources:
     # (0.7.0); none in the tests that do not ask for them.
     webcam_pictures: WebcamPictures | None = None
     moonraker_url: str = DEFAULT_MOONRAKER_URL
+    # The console's key and its cameras (0.7.4); none in the tests that do not ask for them.
+    protect: ProtectSource | None = None

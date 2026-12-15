@@ -252,7 +252,9 @@ WEBCAM = FiringGuide(
         " pictures until ticked: they are kept on the printer, about 300 KB each.",
         'Leave "Webcam pictures from" on the webcam on the printer\'s USB. Choose a snapshot'
         " there only for a camera on your network, or when the box card says another program"
-        " streams the webcam.",
+        " streams the webcam. For a UniFi Protect camera, choose it there, give the console's"
+        " address, set its API key (made in Protect's settings, under Integrations), pick the"
+        " camera, then Save the outputs.",
     ],
     "The box card's Webcam row names the webcam, or the program streaming it. Press Test shot:"
     ' "webcam: sent" means its picture was kept, and the print card shows it. Recent prints'
@@ -266,6 +268,12 @@ WEBCAM = FiringGuide(
         " folders you want under Recent prints, then delete them.",
         "<q>the snapshot address did not answer</q>: check the address, and that whatever serves"
         " it is running.",
+        "<q>the UniFi Protect console refused the API key</q>: make a new key in Protect, then"
+        " Replace it. <q>the console's certificate was refused</q>: tick The console uses its own"
+        " certificate.",
+        "A Protect camera's pictures are 640 x 360: the console gives that camera only its small"
+        " snapshot (a G3 Instant, for one), and the Webcam row says so. A camera that gives a full"
+        " HD snapshot (a G4 Bullet) gives its whole picture.",
         "The picture is smaller than the webcam can take: it comes from the stream of the program"
         " that holds the webcam. Raise that stream's resolution (crowsnest's, for one).",
     ],

@@ -427,6 +427,16 @@ board.
   camera's snapshot address instead. Since 0.7.3 an `rtsp://` address is refused when saved, with
   that hint; a camera with only a stream can be given a snapshot address by a bridge such as
   go2rtc.
+- **A UniFi Protect camera** (since 0.7.4): choose **a UniFi Protect camera** under **Webcam
+  pictures from**. Give the console's address (`https://` and its address on your network), then
+  **Set a key**: make an API key in Protect's settings, under Integrations, paste it, and **Save
+  key**. The key is kept on the printer and never shown again: the page says only that a key is
+  set, with **Replace** and **Clear**. The camera list is read from the console; pick the camera,
+  then **Save the outputs**. Leave **The console uses its own certificate** ticked unless your
+  console has a certificate your network trusts. Each shot asks the console once, in the best
+  quality the camera gives: a G4 Bullet gives its whole picture (2688 x 1512), a G3 Instant only
+  Protect's small one (640 x 360), which the Webcam row says. A picture from the console is at
+  most about 0.7 s old (measured on both), so parked pictures work with the park's usual wait.
 - **The page's Webcam guide** (Guides card, since plugin 0.7.1) has the same steps, and what each
   miss means.
 

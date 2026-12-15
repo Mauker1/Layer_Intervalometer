@@ -48,6 +48,10 @@ def test_pictures_start_off_and_the_rest_as_designed() -> None:
         "misses_acknowledged_for": 0.0,
         "print_card_cleared_at": 0.0,
         "webcam_snapshot_url": "",
+        "network_camera_kind": "",
+        "network_camera_address": "",
+        "network_camera_id": "",
+        "network_camera_own_certificate": True,
         "box_faults_cleared": "",
         "usb_camera_faults_cleared": "",
     }
@@ -120,6 +124,12 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
             "rtsp., not a picture: give the camera's snapshot address",
         ),
         ({"webcam_snapshot_url": "RTSPS://cam.example/s"}, "is a video stream"),
+        # 0.7.4: a camera's console.
+        ({"network_camera_kind": "nest"}, "network_camera_kind must be one of , protect"),
+        ({"network_camera_address": "console.example"}, "must start with https:// or http://"),
+        ({"network_camera_address": "https://a b"}, "one address of printable text"),
+        ({"network_camera_id": "../cameras"}, "a camera's id as its console lists it"),
+        ({"network_camera_own_certificate": "yes"}, "must be true or false"),
         ({"box_faults_cleared": "three"}, "box_faults_cleared must be <count>:<milliseconds>"),
         ({"shutter_hold_ms": 150}, "no such setting: shutter_hold_ms"),
         ({}, "the post names no setting to change"),
@@ -233,3 +243,19 @@ def test_a_snapshot_address_and_a_cleared_faults_line_are_kept_as_posted() -> No
     cleared = changed_settings(DEFAULTS, {"usb_camera_faults_cleared": "3:35120"})
     assert cleared.usb_camera_faults_cleared == "3:35120"
     assert changed_settings(DEFAULTS, {"box_faults_cleared": "1:"}).box_faults_cleared == "1:"
+
+
+def test_a_protect_camera_is_kept_as_posted_and_its_key_is_no_setting() -> None:
+    # 0.7.4: the console, its camera and the own certificate tick are settings; the key is not.
+    posted = {
+        "network_camera_kind": "protect",
+        "network_camera_address": "https://192.0.2.1",
+        "network_camera_id": "6628aaaa0000000000000001",
+        "network_camera_own_certificate": False,
+    }
+    changed = changed_settings(DEFAULTS, posted)
+    assert changed.network_camera_kind == "protect"
+    assert changed.network_camera_address == "https://192.0.2.1"
+    assert changed.network_camera_id == "6628aaaa0000000000000001"
+    assert changed.network_camera_own_certificate is False
+    assert not any("key" in name for name in changed.as_report())

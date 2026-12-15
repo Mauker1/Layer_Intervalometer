@@ -10,8 +10,9 @@ faults `page_faults_view.py`, its outputs `page_outputs_view.py` and their infra
 `page_code_order_view.py`), the
 settings (`page_settings_view.py`, `page_settings_saving.py`), the timer (`page_timer_view.py`),
 parked shots (`page_park_view.py`), a video's length (`page_video_view.py`), the webcam
-(`page_webcam_view.py`), Make the video (`page_video_handoff_view.py`) and a folder seen on the
-page (`page_webcam_folder_view.py`), the "Next step"
+(`page_webcam_view.py`, a UniFi Protect camera `page_protect_view.py`), Make the video
+(`page_video_handoff_view.py`) and a folder seen on the page (`page_webcam_folder_view.py`), the
+"Next step"
 card (`page_next_step_view.py`), the links into the guides (`page_guide_links.py`) and the test
 shot (`page_test_shot_view.py`).
 
@@ -37,6 +38,7 @@ from layer_intervalometer.page_park_view import PARK_VIEW_SCRIPT
 from layer_intervalometer.page_picture_view import PICTURE_VIEW_SCRIPT
 from layer_intervalometer.page_print_view import PRINT_VIEW_SCRIPT
 from layer_intervalometer.page_prints_view import PRINTS_VIEW_SCRIPT
+from layer_intervalometer.page_protect_view import PROTECT_VIEW_SCRIPT
 from layer_intervalometer.page_radio_view import RADIO_VIEW_SCRIPT
 from layer_intervalometer.page_settings_saving import SETTINGS_SAVING_SCRIPT
 from layer_intervalometer.page_settings_view import SETTINGS_VIEW_SCRIPT
@@ -67,7 +69,7 @@ $box_texts  var boxIsFound = false;
     });
   }
 $print_view$prints_view$box_view$radio_view$faults_view$settings_view$code_order$outputs_view$park_view$video_view\
-$settings_saving$timer_view$picture_view$webcam_view$video_handoff$webcam_folder_view\
+$settings_saving$timer_view$picture_view$webcam_view$protect_view$video_handoff$webcam_folder_view\
 $next_step$guide_links$test_shot_view$folds\
   function settleShotButton() {
     shotButton.disabled = !boxIsFound || shotInFlight;
@@ -143,6 +145,7 @@ $next_step$guide_links$test_shot_view$folds\
   startClearing();
   startFaultLines();
   startWebcam();
+  startProtect();
   startVideoHandoff();
   startWebcamFolderView();
   refresh();
@@ -170,6 +173,7 @@ def page_script() -> str:
         timer_view=TIMER_VIEW_SCRIPT,
         picture_view=PICTURE_VIEW_SCRIPT,
         webcam_view=WEBCAM_VIEW_SCRIPT,
+        protect_view=PROTECT_VIEW_SCRIPT,
         video_handoff=video_handoff_script(),
         webcam_folder_view=WEBCAM_FOLDER_VIEW_SCRIPT,
         next_step=NEXT_STEP_SCRIPT,

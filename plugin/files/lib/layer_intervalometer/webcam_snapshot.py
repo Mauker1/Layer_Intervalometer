@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.request import OpenerDirector, ProxyHandler, Request, build_opener
 
 from layer_intervalometer.moonraker import fetched_answer
 from layer_intervalometer.webcam_owner import WEB_ROOT
@@ -58,12 +58,18 @@ def snapshot_bytes(snapshot_url: str, timeout_s: float = SNAPSHOT_TIMEOUT_S) -> 
     """The picture at the address. Raises SnapshotError with the reason."""
     request = Request(full_address(snapshot_url), headers={"Accept": "image/jpeg"})  # noqa: S310
     try:
-        with DIRECT.open(request, timeout=timeout_s) as response:
-            picture = bytes(response.read(LARGEST_SNAPSHOT_BYTES + 1))
+        return jpeg_answer(DIRECT, request, timeout_s)
     except HTTPError as refusal:
         raise SnapshotError(f"snapshot-http-{refusal.code}") from refusal
     except (URLError, OSError) as failure:
         raise SnapshotError("snapshot-unreachable") from failure
+
+
+def jpeg_answer(opener: OpenerDirector, request: Request, timeout_s: float) -> bytes:
+    """The JPEG a request answers with; SnapshotError when it is not one. A refusal or a network
+    fault is left to the caller, which knows what to call it (0.7.4: shared with Protect)."""
+    with opener.open(request, timeout=timeout_s) as response:
+        picture = bytes(response.read(LARGEST_SNAPSHOT_BYTES + 1))
     if len(picture) > LARGEST_SNAPSHOT_BYTES or not picture.startswith(JPEG_START):
         raise SnapshotError("snapshot-not-jpeg")
     return picture

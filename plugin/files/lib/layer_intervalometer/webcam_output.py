@@ -5,8 +5,10 @@
 His calls, 2026-12-14 (DESIGN.md section 4.11): the webcam lives in the plugin, standard library
 only, and a picture comes one of three ways, decided again at every shot:
 
-1. **A snapshot address chosen on the page**: always asked, and no webcam is opened. That is a
-   camera on the network, or the snapshot of whatever streams the webcam.
+1. **A camera's console or a snapshot address chosen on the page**: always asked, and no webcam
+   is opened. Since 0.7.4 a UniFi Protect camera, asked of its console with the key kept apart
+   (`protect_source.py`); otherwise a camera on the network, or the snapshot of whatever streams
+   the webcam.
 2. **The webcam itself, when no program streams it**: one frame taken in a process of its own
    (`webcam_frame.py`).
 3. **A webcam another program streams** (the kernel answers EBUSY): its snapshot, when that
@@ -33,6 +35,8 @@ from typing import Any
 
 from layer_intervalometer.box_shot import SHOT_FIRED
 from layer_intervalometer.free_running_timer import TIMER_SHOT
+from layer_intervalometer.protect_snapshot import ProtectCamera
+from layer_intervalometer.protect_source import ProtectSource
 from layer_intervalometer.shot_spacing import TEST_SHOT
 from layer_intervalometer.webcam_frame import BUSY as FRAME_BUSY
 from layer_intervalometer.webcam_nodes import WebcamNode, is_webcam, webcam_nodes
@@ -110,6 +114,9 @@ class WebcamOutput:
         self.current_print = current_print
         self.take_frame = take_frame
         self.find_nodes = find_nodes
+        # A UniFi Protect camera chosen on the page (0.7.4), set by the service's parts after
+        # the webcam is built, as the webcam itself is on the box watch; none in most tests.
+        self.protect: ProtectSource | None = None
         self.lock = threading.Lock()
         self.nodes: list[WebcamNode] = []
         self.owner: WebcamOwner | None = None
@@ -130,7 +137,8 @@ class WebcamOutput:
     def available(self) -> bool:
         """Whether a shot can be asked of it: a webcam plugged in, or an address chosen."""
         with self.lock:
-            return bool(self.nodes) or bool(self.snapshot_url())
+            chosen = bool(self.snapshot_url()) or self.network_camera() is not None
+            return bool(self.nodes) or chosen
 
     def report(self) -> dict[str, Any]:
         with self.lock:
@@ -143,7 +151,12 @@ class WebcamOutput:
                 "latest": latest_report(self.pictures),
                 "folders": self.pictures.folders(),
                 "free_bytes": self.pictures.free_bytes(),
+                "network_camera": None if self.protect is None else self.protect.report(),
             }
+
+    def network_camera(self) -> ProtectCamera | None:
+        """The UniFi Protect camera the settings choose (0.7.4), or None."""
+        return None if self.protect is None else self.protect.chosen()
 
     def fire(self, shot_number: int, occasion: str) -> tuple[dict[str, Any], list[str]]:
         """One picture for the shot, kept; the shot's part as a box's output would answer it."""
@@ -169,7 +182,10 @@ class WebcamOutput:
         return OUTPUT_OK
 
     def picture_from_a_source(self) -> bytes | str:
-        """The picture, from the chosen address or the webcam; or why there is none."""
+        """The picture, from the chosen console or address, or the webcam; or why there is none."""
+        camera = self.network_camera()
+        if camera is not None and self.protect is not None:
+            return self.picture_from_protect(self.protect, camera)
         chosen_url = self.snapshot_url()
         if chosen_url:
             return self.snapshot_from(chosen_url, "chosen snapshot")
@@ -178,6 +194,12 @@ class WebcamOutput:
         if node is None or not is_webcam(node):
             return NO_WEBCAM
         return self.picture_from_the_webcam(node)
+
+    def picture_from_protect(self, protect: ProtectSource, camera: ProtectCamera) -> bytes | str:
+        """Asked once of the console: its picture is at most about 0.7 s old (DESIGN.md 4.12)."""
+        with self.lock:
+            self.last_source = "UniFi Protect"
+        return protect.picture(camera)
 
     def picture_from_the_webcam(self, node: str) -> bytes | str:
         known = self.owner_still_streaming(node)
