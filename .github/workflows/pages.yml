@@ -38,17 +38,16 @@ jobs:
       - name: Run the video tool's tests
         run: node --test video-tool/tests/*.test.mjs
 
-  deploy:
+  # The page's files, uploaded as the Pages artifact. A job of its own, as deploy-pages asks: with
+  # the upload and the deploy in one job, deploy-pages looked for the artifact a moment after the
+  # upload and found none (2026-12-15, twice in a row; the artifact was there a little later).
+  build:
     needs: tests
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      pages: read
     steps:
       - uses: actions/checkout@v7
 
@@ -64,5 +63,15 @@ jobs:
         with:
           path: site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
