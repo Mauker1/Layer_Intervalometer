@@ -76,6 +76,14 @@ templates and places the files, wires the symlinks, and restarts the named servi
   no heading is ever left marked as in development, because by the time it is committed it is
   released. A test holds the manifest's version to an entry of the same number.
 
+- **A release brings its docs** (his rule, 2026-12-15, after the store's description went three
+  versions without naming the webcam). In the same release pull request as the version bump:
+  the store's description (`plugin/manifest.json`, `description`), `README.md` (what it does, and
+  the version table) and `GUIDE.md` (the feature's section) say what is new, as do the plugin's
+  own page guides and `DESIGN.md` where they are touched. `plugin/tests/test_release_docs.py`
+  holds what a test can (every way the plugin fires named in all three, the version table true);
+  the rest is the checklist in `.github/pull_request_template.md`, ticked in the pull request.
+
 - **The plugin is standard library Python, on the system interpreter.** No `requirements.txt`, no
   wheels, no venv. A dependency has to earn a venv on the printer, and the day one does, the
   service command, the requirements file and the test that pins both change together.

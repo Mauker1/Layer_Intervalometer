@@ -235,6 +235,12 @@ Every release also carries the package's `README.md` and `CHANGELOG.md` as
 `<name>-<version>-README.md` and `-CHANGELOG.md`: the store page shows the docs released with the
 version it offers.
 
+Before the tag, the release's pull request carries its docs, as its checklist says
+(`.github/pull_request_template.md`): the store's description in `plugin/manifest.json`, the
+README, the GUIDE, the page's guides and DESIGN.md where the change touches them.
+`plugin/tests/test_release_docs.py` fails the gate when a way of firing goes unnamed in the
+description, README or GUIDE, or the README's version table is behind.
+
 `.github/workflows/release.yml` runs the tests (`tests.yml`), then `scripts/build_release.sh` with
 the publisher key, then creates the release, then points the store entry at the release's files
 and submits it. It refuses to run without the repo secrets `REGISTRY_SIGNING_KEY` (the armored
