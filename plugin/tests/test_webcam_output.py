@@ -149,7 +149,7 @@ def test_a_snapshot_kept_is_the_moments_not_the_stale_first_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # 0.7.2: Camera HW Accel's snapshot answered the first ask after a quiet spell with a picture
-    # about two seconds old (The Engineer, 2026-12-14), so every parked picture showed the head
+    # about two seconds old (a U1, 2026-12-14), so every parked picture showed the head
     # over the print. The output asks again and keeps the second answer.
     answers = iter([b"\xff\xd8two seconds old", b"\xff\xd8the head parked"])
     monkeypatch.setattr(webcam_snapshot, "snapshot_bytes", lambda url, timeout_s=5.0: next(answers))
@@ -187,3 +187,21 @@ def test_a_program_we_know_still_streaming_is_asked_at_once_without_opening_the_
     holding["now"] = False
     output.fire(4, "test shot")
     assert recorder.frames_asked == ["/dev/video18", "/dev/video18"]
+
+
+def test_how_long_the_picture_took_is_reported_and_a_miss_keeps_the_last_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 0.8.0: a camera Home Assistant reads from a stream answers after about 2.5 s, longer than
+    # the park's default wait; the page compares the two.
+    recorder = Recorder()
+    output = an_output(tmp_path, recorder, monkeypatch)
+    assert output.report()["last_answer_s"] is None
+    clock = iter([100.0, 102.5])
+    monkeypatch.setattr(webcam_output.time, "monotonic", lambda: next(clock))
+    output.fire(1, "layer 1 shot")
+    assert output.report()["last_answer_s"] == 2.5
+    recorder.frame_answer = "no-frame"
+    clock = iter([200.0])
+    output.fire(2, "layer 2 shot")
+    assert output.report()["last_answer_s"] == 2.5

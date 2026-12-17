@@ -11,7 +11,7 @@ site included.
 
 A picture is not written when the disk would be left with less than `FREE_SPACE_FLOOR_BYTES`: the
 printer needs its disk more than a timelapse does, and the shot counts as missed (`disk-full`).
-A 1080p picture is about 300 KB, so a 450-layer print is about 140 MB (The Engineer, 2026-12-14).
+A 1080p picture is about 300 KB, so a 450-layer print is about 140 MB (a U1, 2026-12-14).
 
 The page lists the folders, offers each as a zip and deletes one when asked. The zip is written as
 it is sent, stored rather than compressed (JPEGs do not shrink), so it needs no room of its own.

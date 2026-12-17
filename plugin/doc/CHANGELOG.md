@@ -5,6 +5,44 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.8.0
+
+**A UniFi Protect camera can take the pictures.** "Webcam pictures from", under the outputs, has
+a new choice: a UniFi Protect camera. Give the console's address, set its API key (made in
+Protect's settings, under Integrations), and pick the camera from the console's own list. Each
+shot asks the console once for the camera's picture, in the best quality it gives. A G4 Bullet
+gives its whole picture; for some cameras the console refuses a full HD snapshot (a G3 Instant,
+third-party cameras adopted into Protect) and gives its normal one instead, and the Webcam row
+says so, with the size of the last picture. A camera the console has no picture of is a missed
+shot that says so. Measured on two cameras, a picture from the console is at most
+about 0.7 s old, so parked pictures stay parked. The key is kept on the printer in a file of its
+own: the page only ever shows whether one is set, with Replace and Clear, and it is never in the
+settings, the status or the log. Consoles come with a certificate of their own, accepted while
+"The console uses its own certificate" is ticked (it is by default).
+
+**A camera in Home Assistant can take the pictures.** "Webcam pictures from" also offers a camera
+in Home Assistant, laid out as Protect's: Home Assistant's address as you open it in a browser
+(no port is assumed: newer Home Assistant OS installs answer on port 80, older ones on 8123), a
+long-lived access token made on your Home Assistant profile, and the camera picked from Home
+Assistant's own list. Any camera Home Assistant shows works, Home Assistant doing the video
+decoding rather than the printer. The token is kept as Protect's key is, in a file of its own:
+never shown, with Replace and Clear. Measured on two cameras: a UniFi camera through Home
+Assistant is as fresh and as quick as through Protect; a camera Home Assistant reads only from a
+video stream (a Tapo C100, through Generic Camera) gives a picture of the moment, but after about
+2.5 s. An address that does not answer says so by name (Home Assistant's, or the console's), and
+an https address on a Home Assistant that answers plain http says to start it with http://.
+
+**The Webcam row says when a picture is slower than the park's wait.** With parked pictures on,
+a picture that took longer to come back than the head waits at the park may show the head
+leaving. The Webcam row now says how long the last picture took and which wait to set. This
+holds for every source: a stream camera through Home Assistant needs 3 to 3.5 s.
+
+**Delete and Clear all ask once more for a few seconds only.** The first press still turns the
+button into "Delete ... for good", but left unpressed it goes back to its first words after a few
+seconds. Before, it stayed that way until a second press or a reload, so a stray press much later
+deleted a folder, or every folder, for good. Asking to delete one folder also forgets an earlier
+ask for another folder or for Clear all.
+
 ## 0.7.3
 
 **Make the video, straight from the printer's page.** Each folder of webcam pictures on the Recent

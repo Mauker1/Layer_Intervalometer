@@ -25,7 +25,7 @@ def a_node(tmp_path: Path, name: str) -> Path:
 
 
 def test_camera_hw_accel_is_read_from_its_command_line(tmp_path: Path) -> None:
-    # The Engineer, 2026-12-14: HW Accel's capture holds video18; its snapshot answered in 12 ms.
+    # A U1, 2026-12-14: HW Accel's capture holds video18; its snapshot answered in 12 ms.
     webcam = a_node(tmp_path, "video18")
     proc = tmp_path / "proc"
     capture = "/userdata/bespok3d/usr/local/plugins/camera-hw-accel/bin/capture-v4l2-jpeg-mpp"

@@ -233,6 +233,7 @@ def test_the_settings_and_the_record_live_in_the_plugins_own_data_directory() ->
         "--shot-record-file",
         "--fault-history-file",
         "--webcam-pictures-dir",
+        "--network-camera-key-file",
     )
     for option in options:
         assert SERVICE_ARGS[SERVICE_ARGS.index(option) + 1].startswith(data_directory), option

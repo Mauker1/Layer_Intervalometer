@@ -4,7 +4,7 @@
 
 The wheel here is a stand-in made in the test, named as the real one: the installer only unpacks
 it. Whether the printer's Python fits it is asked of `python3`, answered by the recording runner
-as Katana answered on 2026-12-10 (`3.11.8 aarch64`).
+as a stock U1 answered on 2026-12-10 (`3.11.8 aarch64`).
 """
 
 from __future__ import annotations

@@ -652,7 +652,7 @@ def test_the_webcam_has_a_row_a_source_and_its_folders() -> None:
 
 
 def test_the_webcam_takes_pictures_only_once_ticked() -> None:
-    # It writes to the printer's disk, about 140 MB a print (The Engineer, 2026-12-14).
+    # It writes to the printer's disk, about 140 MB a print (a U1, 2026-12-14).
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '["webcam", "Webcam"]' in page.split("var OPT_IN_KINDS = ")[1].split(";")[0]
     assert "Tick Webcam under What fires " in page
@@ -721,3 +721,85 @@ def test_the_webcam_pictures_say_what_they_take_and_clear_all_asks_twice() -> No
     assert 'fetch("./webcam/delete-all", {' in page
     assert "if (!webcamClearAsked) {" in page
     assert "clearAll.disabled = printing;" in page
+
+
+def test_the_second_ask_of_delete_and_clear_all_lasts_a_few_seconds_only() -> None:
+    # 0.8.0 (his call of 2026-12-15): unpressed, "for good" goes back to the first words after a
+    # few seconds, so a stray press much later is a first press again; asking for one forgets the
+    # other's ask. Before 0.8.0 the ask stayed until a second press or a reload.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    ask = page.split("function askWebcamOnceMore(folderName, clearAll) {")[1].split("\n  }\n")[0]
+    assert "clearTimeout(webcamAskTimer);" in ask
+    assert "webcamFolderAsked = folderName;" in ask and "webcamClearAsked = clearAll;" in ask
+    assert "setTimeout(function () { askWebcamOnceMore(null, false); }" in ask
+    assert "var WEBCAM_ASK_LASTS_MS = 5000;" in page
+    pressed_buttons = (
+        "function clearAllWebcamFolders() {",
+        "function deleteWebcamFolder(folderName) {",
+    )
+    for pressed in pressed_buttons:
+        body = page.split(pressed)[1].split("\n  }\n")[0]
+        assert "askWebcamOnceMore(" in body
+        assert "webcamFolderAsked = " not in body and "webcamClearAsked = " not in body
+
+
+def test_a_protect_camera_is_a_choice_saved_with_the_outputs_and_its_key_apart() -> None:
+    # 0.8.0, his pick B of 2026-12-15: the console, the tick and the camera with the outputs; the
+    # key posted on its own to ./webcam/protect/key, from a password field emptied once sent.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<option value="protect">a UniFi Protect camera</option>' in page
+    assert '<input id="console-key"\n    type="password" autocomplete="off"' in page
+    assert 'fetch("./webcam/" + chosenConsole().path + "/" + path, {' in page
+    assert 'path: "protect",' in page
+    save_key = page.split("function saveConsoleKey() {")[1].split("\n  }\n")[0]
+    assert 'postConsole("key", { key: typed })' in save_key
+    assert 'document.getElementById("console-key").value = "";' in save_key
+    outputs = page.split("var OUTPUT_SETTINGS = [")[1].split("];")[0]
+    assert '"network_camera_id"' in outputs and "key" not in outputs.replace("network", "")
+
+
+def test_a_home_assistant_camera_is_a_choice_laid_out_as_protects() -> None:
+    # 0.8.0, his call of 2026-12-17: the same fields, Home Assistant's words, its own routes, and
+    # no port assumed in its address (new Home Assistant OS installs answer on 80).
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert '<option value="home_assistant">a camera in Home Assistant</option>' in page
+    kinds = page.split("var CONSOLE_KINDS = {")[1].split("\n  };\n")[0]
+    assistant = kinds.split("home_assistant: {")[1]
+    assert 'path: "home-assistant",' in assistant and 'secret: "Access token",' in assistant
+    assert "port included (8123, or none on newer installs)" in assistant
+    choose = page.split("function chooseWebcamSource() {")[1].split("\n  }\n")[0]
+    assert 'fieldOf("network_camera_id").value = "";' in choose
+    assert "Home Assistant has no such camera (404)" in page
+
+
+def test_the_page_only_ever_shows_whether_a_console_secret_is_set() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    shown = page.split("function showConsoleKey(keySet) {")[1].split("\n  }\n")[0]
+    assert '"one is set" : "none set"' in shown
+    told = page.split("function consoleKeyIsSetFor(webcam) {")[1].split("\n  }\n")[0]
+    assert "webcam.console_keys" in told
+    assert "console-key\").value = " not in page.split("function showConsole(webcam) {")[1].split(
+        "\n  }\n"
+    )[0]
+
+
+def test_a_protect_camera_with_only_its_small_picture_is_said_on_the_webcam_row() -> None:
+    page = layer_intervalometer.render_status_page("0.0.0")
+    assert "The console refuses a full HD snapshot for this camera" in page
+    assert '"Last picture" + size' in page and "webcam.last_size[0]" in page
+    row_parts = page.split("function consoleRowParts(webcam) {")[1].split("\n  }\n")[0]
+    assert "640 x 360" not in row_parts
+    assert "if (consoleIsInForce(webcam)) { return consoleRowParts(webcam); }" in page
+
+
+def test_a_picture_slower_than_the_parks_wait_is_said_with_the_wait_to_set() -> None:
+    # 0.8.0, his pick 1 of 2026-12-17: a Tapo C100 through Home Assistant answers after about
+    # 2.5 s, longer than the park's default 1.5 s; the row says so for any source.
+    page = layer_intervalometer.render_status_page("0.0.0")
+    too_short = page.split("function parkWaitIsTooShort(webcam) {")[1].split("\n  }\n")[0]
+    assert "savedSettings.park_for_shots" in too_short
+    assert "webcam.last_answer_s > savedSettings.park_dwell_s" in too_short
+    words = page.split("function parkWaitWords(webcam) {")[1].split("\n  }\n")[0]
+    assert "Math.ceil((webcam.last_answer_s + 0.5) * 2) / 2" in words
+    row = page.split("function webcamRowParts(webcam) {")[1].split("\n  }\n")[0]
+    assert 'parts[0] === "ok" && parkWaitIsTooShort(webcam)' in row

@@ -9,7 +9,9 @@ Laid out as the camera on USB is, so it reads the same:
   hint at most: what to do next.
 - **Where its pictures come from**, under the outputs and saved with them: the webcam itself, one
   of the snapshot addresses Moonraker lists (read once when the page opens, `/webcam/sources`),
-  or an address typed. The setting is `webcam_snapshot_url`; empty is the webcam itself.
+  or an address typed. The setting is `webcam_snapshot_url`; empty is the webcam itself. Since
+  0.8.0 also a UniFi Protect camera or a camera Home Assistant knows (`page_console_view.py`,
+  `network_camera_kind` "protect" or "home_assistant").
 - **Its latest picture** in the print card's picture row, as the camera on USB's small picture
   is, when no USB camera companion is found (`page_picture_view.py`).
 - **Its pictures, a folder per print**, on the Recent prints card: each with its count and size,
@@ -17,7 +19,9 @@ Laid out as the camera on USB is, so it reads the same:
   `page_video_handoff_view.py`), View (since 0.7.3, `page_webcam_folder_view.py`), a zip to
   download, and Delete, which asks once more before it deletes (refused during a print). Above
   them, since 0.7.3, what they take on the printer and the disk left; below, Clear all, which
-  deletes every folder and asks once more too.
+  deletes every folder and asks once more too. Since 0.8.0 (his call of 2026-12-15) that second
+  ask lasts a few seconds: unpressed, the button goes back to its first words, so a stray press
+  much later is a first press again. Asking for one of them forgets the other's ask.
 
 The webcam is ticked under "What fires on each shot" before it takes pictures: it writes them to
 the printer's disk (`webcam` in `outputs_on`, `output_choice.py`).
@@ -28,6 +32,8 @@ and a folder's name is written as text.
 """
 
 from __future__ import annotations
+
+from layer_intervalometer.page_console_view import CONSOLE_FIELDS
 
 WEBCAM_ROW = """  <div id="webcam-row" class="device-row" hidden><span id="webcam-label"
     class="pill idle">Webcam</span><div>
@@ -40,11 +46,14 @@ WEBCAM_SOURCE_ROW = """  <div id="webcam-source-part" class="webcam-source" hidd
   <p><label>Webcam pictures from <select id="webcam-source-choice">
     <option value="">the webcam on the printer's USB</option>
     <option value="typed">an address of my own</option>
+    <option value="protect">a UniFi Protect camera</option>
+    <option value="home_assistant">a camera in Home Assistant</option>
   </select></label></p>
   <p id="webcam-address-row" hidden><label>Snapshot address <input id="webcam-snapshot-url"
     type="text" placeholder="/webcam/?action=snapshot" spellcheck="false"></label></p>
-  <p class="hint">A snapshot address is asked for each picture, and the webcam is not opened: use
-    it for a camera on your network, or for the program that streams the webcam.</p>
+""" + CONSOLE_FIELDS + """  <p id="webcam-address-hint" class="hint">A snapshot address is asked
+    for each picture, and the webcam is not opened: use it for a camera on your network, or for
+    the program that streams the webcam.</p>
   </div>
 """
 
@@ -65,19 +74,52 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   var webcamSourceSettled = false;
   var webcamFolderAsked = null;
   var webcamClearAsked = false;
+  var webcamAskTimer = null;
+  var WEBCAM_ASK_LASTS_MS = 5000;
   var webcamResultText = {
     "no-webcam": "no webcam is plugged in, and no snapshot address is chosen",
     "webcam-busy": "another program streams the webcam: choose its snapshot address",
     "disk-full": "the printer's disk is nearly full, so the picture was not kept",
     "no-frame": "the webcam sent no picture in time",
     "snapshot-unreachable": "the snapshot address did not answer",
-    "snapshot-not-jpeg": "the snapshot address did not send a JPEG picture"
+    "snapshot-not-jpeg": "the snapshot address did not send a JPEG picture",
+    "protect-no-key": "no API key is set for the UniFi Protect console",
+    "protect-no-camera": "no UniFi Protect camera is chosen",
+    "protect-key-refused": "the UniFi Protect console refused the API key",
+    "protect-certificate": "the console's certificate was refused: tick The console uses its "
+      + "own certificate",
+    "home-assistant-no-token": "no access token is set for Home Assistant",
+    "home-assistant-no-camera": "no Home Assistant camera is chosen",
+    "home-assistant-token-refused": "Home Assistant refused the access token",
+    "home-assistant-certificate": "Home Assistant's certificate was refused: tick Home Assistant "
+      + "uses its own certificate",
+    "home-assistant-not-json": "the address did not answer as Home Assistant does: check it",
+    "home-assistant-unreachable": "Home Assistant did not answer at that address: check it, and "
+      + "that the printer can reach it",
+    "home-assistant-not-https": "that address does not speak https: if Home Assistant opens "
+      + "with http:// in a browser, start the address with http://",
+    "protect-unreachable": "the UniFi Protect console did not answer at that address: check it, "
+      + "and that the printer can reach it",
+    "protect-not-https": "that address does not speak https: check the console's address"
   };
   function webcamIsTicked() {
     return (savedSettings.outputs_on || []).indexOf("webcam") >= 0;
   }
   function webcamResultWords(result) {
     if (webcamResultText[result]) { return webcamResultText[result]; }
+    if (result === "protect-http-500") {
+      return "the UniFi Protect console could not get a picture from this camera (500): check "
+        + "that it shows live in Protect";
+    }
+    if (result.indexOf("protect-http-") === 0) {
+      return "the UniFi Protect console answered " + result.slice("protect-http-".length);
+    }
+    if (result === "home-assistant-http-404") {
+      return "Home Assistant has no such camera (404): choose it again from the list";
+    }
+    if (result.indexOf("home-assistant-http-") === 0) {
+      return "Home Assistant answered " + result.slice("home-assistant-http-".length);
+    }
     if (result.indexOf("snapshot-http-") === 0) {
       return "the snapshot address answered " + result.slice("snapshot-http-".length);
     }
@@ -86,6 +128,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   function webcamSourceParts(webcam) {
     var first = webcam.webcams[0];
     var owner = webcam.owner;
+    if (consoleIsInForce(webcam)) { return consoleRowParts(webcam); }
     if (webcam.snapshot_url) {
       return ["ok", "Pictures from " + webcam.snapshot_url + ".", ""];
     }
@@ -113,10 +156,14 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       return ["warn", parts[1], "The last picture was missed: "
         + webcamResultWords(webcam.last_result) + "."];
     }
+    if (parts[0] === "ok" && parkWaitIsTooShort(webcam)) {
+      return ["warn", parts[1], parkWaitWords(webcam)];
+    }
     return parts;
   }
   function webcamCanShoot(webcam) {
-    return Boolean(webcam) && (webcam.webcams.length > 0 || Boolean(webcam.snapshot_url));
+    var chosen = Boolean(webcam) && (Boolean(webcam.snapshot_url) || consoleIsInForce(webcam));
+    return chosen || (Boolean(webcam) && webcam.webcams.length > 0);
   }
   function showWebcamRow(webcam) {
     var shown = Boolean(webcam) && (webcamCanShoot(webcam) || webcamIsTicked());
@@ -197,13 +244,22 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       ? "Delete all " + countText(folders.length, "folder", "folders") + " for good"
       : "Clear all";
   }
+  function askWebcamOnceMore(folderName, clearAll) {
+    clearTimeout(webcamAskTimer);
+    webcamFolderAsked = folderName;
+    webcamClearAsked = clearAll;
+    if (folderName !== null || clearAll) {
+      webcamAskTimer = setTimeout(function () { askWebcamOnceMore(null, false); },
+        WEBCAM_ASK_LASTS_MS);
+    }
+    redrawWebcamFolders();
+  }
   function clearAllWebcamFolders() {
     if (!webcamClearAsked) {
-      webcamClearAsked = true;
-      redrawWebcamFolders();
+      askWebcamOnceMore(null, true);
       return;
     }
-    webcamClearAsked = false;
+    askWebcamOnceMore(null, false);
     fetch("./webcam/delete-all", {
       method: "POST",
       cache: "no-store",
@@ -217,11 +273,10 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
   }
   function deleteWebcamFolder(folderName) {
     if (webcamFolderAsked !== folderName) {
-      webcamFolderAsked = folderName;
-      redrawWebcamFolders();
+      askWebcamOnceMore(folderName, false);
       return;
     }
-    webcamFolderAsked = null;
+    askWebcamOnceMore(null, false);
     fetch("./webcam/delete", {
       method: "POST",
       cache: "no-store",
@@ -238,6 +293,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       webcamSourceSettled = true;
       settleWebcamSource();
     }
+    showConsole(status.webcam);
     showWebcamRow(status.webcam);
     listWebcamFolders(status.webcam, isUnderway(status.print));
   }
@@ -252,13 +308,26 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     var choice = document.getElementById("webcam-source-choice");
     var listed = webcamSources.some(function (source) { return source.snapshot_url === address; });
     choice.value = address === "" || listed ? address : "typed";
+    if (consoleIsChosen()) { choice.value = fieldOf("network_camera_kind").value; }
     document.getElementById("webcam-address-row").hidden = choice.value !== "typed";
+    showConsolePart();
   }
   function chooseWebcamSource() {
     var choice = document.getElementById("webcam-source-choice").value;
-    if (choice !== "typed") { fieldOf("webcam_snapshot_url").value = choice; }
+    var isConsole = Boolean(CONSOLE_KINDS[choice]);
+    var kindBefore = fieldOf("network_camera_kind").value;
+    fieldOf("network_camera_kind").value = isConsole ? choice : "";
+    if (choice !== "typed") { fieldOf("webcam_snapshot_url").value = isConsole ? "" : choice; }
+    if (isConsole && kindBefore !== choice) {
+      fieldOf("network_camera_id").value = "";
+      consoleKindChanged();
+    }
     document.getElementById("webcam-address-row").hidden = choice !== "typed";
+    showConsolePart();
+    if (isConsole && !consoleListRead && consoleCanBeListed()) { readConsoleCameras(); }
     fieldOf("webcam_snapshot_url").dispatchEvent(new Event("input", { bubbles: true }));
+    fieldOf("network_camera_kind").dispatchEvent(new Event("input", { bubbles: true }));
+    fieldOf("network_camera_id").dispatchEvent(new Event("input", { bubbles: true }));
   }
   function loadWebcamSources() {
     fetch("./webcam/sources", { cache: "no-store", credentials: "same-origin" })
@@ -266,7 +335,7 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
       .then(function (answer) {
         webcamSources = answer.sources || [];
         var choice = document.getElementById("webcam-source-choice");
-        var typed = choice.lastElementChild;
+        var typed = choice.querySelector('option[value="typed"]');
         webcamSources.forEach(function (source) {
           choice.insertBefore(sourceOption(source), typed);
         });

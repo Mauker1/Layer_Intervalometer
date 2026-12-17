@@ -12,7 +12,8 @@ on a USB cable, and the box presses the camera's shutter. By cable, by infrared,
 shutter button, or through a phone over Bluetooth (the phone pairs with the box, not with the
 printer). A camera on the printer's USB works too, with no box at all, when it can be fired over
 USB, and so does a USB webcam, which the plugin reads itself and whose pictures it keeps on the
-printer, or any camera on your network that gives a picture at a snapshot address.
+printer, or any camera on your network that gives a picture at a snapshot address, a UniFi
+Protect camera through its console, or any camera Home Assistant shows.
 
 An intervalometer is the remote that makes a camera take a picture every so often. This one's
 interval is a layer.
@@ -41,7 +42,7 @@ Olympus and OM System. [GUIDE.md section 10](GUIDE.md#101-with-the-video-tool) h
 
 | Part | What it is | Version |
 | --- | --- | --- |
-| The plugin (`plugin/`) | follows the print and decides when a picture is due, and reads a USB webcam itself; its page shows the box, the plan and a record of every print | 0.7.3 |
+| The plugin (`plugin/`) | follows the print and decides when a picture is due, and reads a USB webcam itself or asks a camera on the network, a UniFi Protect console or Home Assistant for its picture; its page shows the box, the plan and a record of every print | 0.8.0 |
 | The park macro (`park-macro/`) | moves the head out of the camera's way for each picture, and on a U1 for each frame of the printer's own timelapse | 0.3.4 |
 | The USB camera companion (`usb-camera/`) | fires a camera plugged into the printer's USB, through gphoto2, with no box | 0.4.2 |
 | The box firmware (`firmware/`) | MicroPython on a XIAO ESP32-C3 on the carrier board (or an ESP32-S3 or C5 board, Bluetooth only) | 0.6.1 |
@@ -66,8 +67,10 @@ Released: each package has a version of its own and is released when it changes 
   with Klipper and Mainsail (parked prints included), its start at boot, and its uninstall.
 - **Cameras:** Nikon D7000 (cable, infrared, USB), Nikon D3100 (cable, USB), Canon EOS 1000D
   (cable, USB); phones over Bluetooth; a Logitech C920 webcam on a U1 (parked prints with plugin
-  0.7.2, through Camera HW Accel and opened by the plugin itself). [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole
-  list.
+  0.7.2, through Camera HW Accel and opened by the plugin itself); UniFi G4 Bullet, G3 Instant and
+  third-party cameras through UniFi Protect, and a G3 Instant and a Tapo C100 through Home
+  Assistant (plugin 0.8.0, parked prints with the G3 and the C100).
+  [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole list.
 - **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
   is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.
 - **The video tool** works in Chrome and Safari on a Mac. It needs an `https` page or this

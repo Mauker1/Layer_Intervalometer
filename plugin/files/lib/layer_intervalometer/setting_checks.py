@@ -61,6 +61,12 @@ OPT_IN_OUTPUT_KINDS = ("servo", "webcam")
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
 SNAPSHOT_ADDRESS_STARTS = ("/", "http://", "https://")
 VIDEO_STREAM_STARTS = ("rtsp://", "rtsps://")
+# Where the webcam's pictures come from when a camera's console is asked (0.8.0): none, UniFi
+# Protect, or Home Assistant (measured 2026-12-17, DESIGN.md 4.12).
+NETWORK_CAMERA_KINDS = ("", "protect", "home_assistant")
+CONSOLE_ADDRESS_STARTS = ("http://", "https://")
+# A Protect camera's id, or a Home Assistant camera entity (`camera.<area>_<name>_..._channel`).
+NETWORK_CAMERA_ID = re.compile(r"^[A-Za-z0-9._:-]{0,255}$")
 LONGEST_SNAPSHOT_ADDRESS = 500
 FAULTS_SEEN_MARK = re.compile(r"^(\d{1,9}:\d{0,12})?$")
 # The printer's own timelapse during a print with parked pictures (0.6.3, his call 2026-12-13):
@@ -134,6 +140,24 @@ def snapshot_address_value(name: str, value: object) -> str:
         raise BadRequestError(f"{name} must start with /, http:// or https://")
     if len(value) > LONGEST_SNAPSHOT_ADDRESS or not value.isprintable() or " " in value:
         raise BadRequestError(f"{name} must be one address of printable text with no spaces")
+    return value
+
+
+def console_address_value(name: str, value: object) -> str:
+    """A camera console's address, http or https, or empty while none is given (0.8.0)."""
+    if not isinstance(value, str):
+        raise BadRequestError(f"{name} must be text")
+    if value and not value.startswith(CONSOLE_ADDRESS_STARTS):
+        raise BadRequestError(f"{name} must start with https:// or http://")
+    if len(value) > LONGEST_SNAPSHOT_ADDRESS or not value.isprintable() or " " in value:
+        raise BadRequestError(f"{name} must be one address of printable text with no spaces")
+    return value
+
+
+def network_camera_id_value(name: str, value: object) -> str:
+    """A camera's id as its console lists it, or empty while none is chosen (0.8.0)."""
+    if not isinstance(value, str) or not NETWORK_CAMERA_ID.match(value):
+        raise BadRequestError(f"{name} must be a camera's id as its console lists it")
     return value
 
 
@@ -229,6 +253,10 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "misses_acknowledged_for": print_start_value,
     "print_card_cleared_at": print_start_value,
     "webcam_snapshot_url": snapshot_address_value,
+    "network_camera_kind": choice_of(NETWORK_CAMERA_KINDS),
+    "network_camera_address": console_address_value,
+    "network_camera_id": network_camera_id_value,
+    "network_camera_own_certificate": switch_value,
     "box_faults_cleared": faults_seen_value,
     "usb_camera_faults_cleared": faults_seen_value,
 }

@@ -105,7 +105,7 @@ def answer_with_a_camera_and_no_card(request_line: str) -> str:
 
 
 def test_a_camera_with_no_card_is_reported_as_such(tmp_path: Path) -> None:
-    # A 1000D with its card left in a computer, Katana, 2026-12-11 (companion 0.4.1 and later).
+    # A 1000D with its card left in a computer, on a U1, 2026-12-11 (companion 0.4.1 and later).
     pretend_companion = CompanionOnASocket(answer_with_a_camera_and_no_card)
     try:
         watch = BoxWatch(tmp_path / "no-by-id-here", None, pretend_companion.socket_path)

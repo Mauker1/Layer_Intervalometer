@@ -54,7 +54,9 @@ buy me a coffee:
   board on a USB cable that fires the camera. They share a few lines of text over USB, nothing
   more.
 - **No box needed for a webcam** (since plugin 0.7.0): the plugin reads a USB webcam itself and
-  keeps its pictures on the printer, a folder per print, ready to download (section 7.6).
+  keeps its pictures on the printer, a folder per print, ready to download (section 7.6). A
+  camera on your network with a snapshot address, and since plugin 0.8.0 a UniFi Protect camera or
+  any camera Home Assistant shows, take the pictures the same way.
 - **Safe by design:** the plugin reads the print's progress and never sends the printer a command, except, when parked pictures are on, the values of its own park macro. It never opens one of the printer's own serial links or cameras, and never takes a webcam another program is streaming. With nothing to fire it does nothing.
 
 ![How the parts fit together: Klipper and Moonraker tell the plugin how the print is going; the plugin tells the box, over USB, when to take a picture; the box fires the camera by cable, infrared, servo or a phone over Bluetooth. A camera on the printer's USB is released by the USB camera companion instead, with no box.](images/how-it-fits.svg)
@@ -400,7 +402,8 @@ board.
   whole in a new tab; **Download** gives a folder as a zip, and
   **Delete** asks once more, then deletes it (not during a print). Above the folders, a line
   says what they take and the disk left on the printer; **Clear all** below them deletes every
-  folder, asking once more too (0.7.3). Nothing is kept below 200 MB
+  folder, asking once more too (0.7.3). Since 0.8.0 that second ask lasts a few seconds: left
+  unpressed, the button goes back to its first words. Nothing is kept below 200 MB
   of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
   - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.
@@ -426,6 +429,38 @@ board.
   camera's snapshot address instead. Since 0.7.3 an `rtsp://` address is refused when saved, with
   that hint; a camera with only a stream can be given a snapshot address by a bridge such as
   go2rtc.
+- **A UniFi Protect camera** (since 0.8.0): choose **a UniFi Protect camera** under **Webcam
+  pictures from**. Give the console's address (`https://` and its address on your network), then
+  **Set one**: make an API key in Protect's settings, under Integrations, paste it, and **Save
+  key**. The key is kept on the printer and never shown again: the page says only that one is
+  set, with **Replace** and **Clear**. The camera list is read from the console; pick the camera,
+  then **Save the outputs**. Leave **The console uses its own certificate** ticked unless your
+  console has a certificate your network trusts. Each shot asks the console once, in the best
+  quality the camera gives: a G4 Bullet gives its whole picture (2688 x 1512); for a G3 Instant
+  (640 x 360) and third-party cameras adopted into Protect the console refuses a full HD snapshot
+  and gives its normal one, which the Webcam row says, with the last picture's size. A miss
+  saying the console could not get a picture from the camera (500) means Protect itself has
+  none: check that the camera shows live in Protect. A picture from the console is at most about
+  0.7 s old (measured on both), so parked pictures work with the park's usual wait.
+- **A camera in Home Assistant** (since 0.8.0): any camera Home Assistant shows, Home Assistant
+  doing the video decoding rather than the printer. Choose **a camera in Home Assistant** under
+  **Webcam pictures from** and give Home Assistant's address as you open it in a browser, port
+  included: `http://homeassistant.local:8123`, or with no port on newer Home Assistant OS
+  installs, which answer on port 80. Then **Set one**: make a long-lived access token on your
+  Home Assistant profile (your name at the bottom left, then **Security**, **Long-lived access
+  tokens**, **Create token**), ideally logged in as a user made for the printers that is not an
+  administrator, paste it, and **Save key**. As with Protect's key it is kept on the printer and
+  never shown again. Pick the camera from Home Assistant's list, then **Save the outputs**. Each
+  shot asks Home Assistant once for the camera's picture (`/api/camera_proxy`). How long that
+  takes depends on how Home Assistant gets the picture:
+  - A camera that gives Home Assistant a still picture (UniFi Protect's integration, say): as
+    fast as asking that camera's console. A G3 Instant through Home Assistant gave Protect's
+    640 x 360 snapshot on every channel, at most about 0.5 s old, in about 0.14 s.
+  - A camera Home Assistant reads only from a video stream (a Tapo C100 through Generic Camera,
+    since Tapo cameras give no still picture): Home Assistant opens the stream for each picture,
+    so the picture is never old, but it is taken about 2.1 s after the ask and comes back after
+    about 2.5 s. For parked pictures the head has to wait that long: the Webcam row says so when
+    the last picture took longer than the park's wait, and which wait to set (3 to 3.5 s for the C100).
 - **The page's Webcam guide** (Guides card, since plugin 0.7.1) has the same steps, and what each
   miss means.
 

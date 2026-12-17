@@ -29,6 +29,7 @@ from layer_intervalometer.box_finder import NO_BOX
 from layer_intervalometer.box_radio import FORGOTTEN, NOT_SUPPORTED
 from layer_intervalometer.box_shot import SHOT_FIRED, SHOT_NOT_ANSWERED
 from layer_intervalometer.box_watch import ASKED
+from layer_intervalometer.console_routes import ConsoleRoutes
 from layer_intervalometer.latest_picture import (
     PICTURE_DIRECTORY,
     latest_pictures,
@@ -82,9 +83,10 @@ class IntervalometerServer(ThreadingHTTPServer):
         self.picture_directory = picture_directory
 
 
-class IntervalometerRequestHandler(WebcamRoutes):
+class IntervalometerRequestHandler(WebcamRoutes, ConsoleRoutes):
     """The routes, each a method, registered by exact path in the tables below; the webcam's are
-    `webcam_routes.py` (0.7.0)."""
+    `webcam_routes.py` (0.7.0), a UniFi Protect console's and Home Assistant's
+    `console_routes.py` (0.8.0)."""
 
     server_version = f"{SERVICE_NAME}/{SERVICE_VERSION}"
     server: IntervalometerServer
@@ -228,6 +230,12 @@ POST_ROUTES: dict[str, Route] = {
     "/latest-picture/fetch": IntervalometerRequestHandler.fetch_picture,
     "/webcam/delete": IntervalometerRequestHandler.delete_webcam_folder,
     "/webcam/delete-all": IntervalometerRequestHandler.delete_all_webcam_folders,
+    "/webcam/protect/key": IntervalometerRequestHandler.save_protect_key,
+    "/webcam/protect/key-clear": IntervalometerRequestHandler.clear_protect_key,
+    "/webcam/protect/cameras": IntervalometerRequestHandler.serve_protect_cameras,
+    "/webcam/home-assistant/key": IntervalometerRequestHandler.save_home_assistant_token,
+    "/webcam/home-assistant/key-clear": IntervalometerRequestHandler.clear_home_assistant_token,
+    "/webcam/home-assistant/cameras": IntervalometerRequestHandler.serve_home_assistant_cameras,
 }
 
 
