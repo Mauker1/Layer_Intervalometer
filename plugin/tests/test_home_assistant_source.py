@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from home_assistant_stand_in import (
     FAKE_TOKEN,
     PICTURE,
@@ -29,6 +30,7 @@ from layer_intervalometer.settings import IntervalometerSettings
 from layer_intervalometer.shot_spacing import TEST_SHOT
 from layer_intervalometer.webcam_output import WebcamOutput
 from layer_intervalometer.webcam_pictures import WebcamPictures
+from layer_intervalometer.webcam_snapshot import SnapshotError
 
 
 def source_for(camera: ConsoleCamera | None, token: str = FAKE_TOKEN) -> HomeAssistantSource:
@@ -65,7 +67,18 @@ def test_a_wrong_token_an_unknown_entity_and_a_missing_token_each_say_why() -> N
         assert source_for(nameless).picture(nameless) == "home-assistant-no-camera"
         assert len(record.requests) == asked_before
         silent = ConsoleCamera("http://127.0.0.1:9", STREAM_ENTITY)
-        assert source_for(silent).picture(silent) == "snapshot-unreachable"
+        assert source_for(silent).picture(silent) == "home-assistant-unreachable"
+
+
+def test_an_https_address_on_a_plain_http_home_assistant_says_to_use_http() -> None:
+    # His first try on 2026-12-17: https://10.0.1.16 on a Home Assistant answering plain http.
+    with home_assistant() as (address, record):
+        camera = ConsoleCamera(address.replace("http://", "https://"), STREAM_ENTITY)
+        assert source_for(camera).picture(camera) == "home-assistant-not-https"
+        with pytest.raises(SnapshotError) as refused:
+            source_for(None).cameras(camera.address, own_certificate=True)
+        assert refused.value.reason == "home-assistant-not-https"
+    assert record.requests == []
 
 
 def test_only_camera_entities_are_listed_named_by_their_friendly_name() -> None:

@@ -29,7 +29,8 @@ decoding rather than the printer. The token is kept as Protect's key is, in a fi
 never shown, with Replace and Clear. Measured on two cameras: a UniFi camera through Home
 Assistant is as fresh and as quick as through Protect; a camera Home Assistant reads only from a
 video stream (a Tapo C100, through Generic Camera) gives a picture of the moment, but after about
-2.5 s.
+2.5 s. An address that does not answer says so by name (Home Assistant's, or the console's), and
+an https address on a Home Assistant that answers plain http says to start it with http://.
 
 **The Webcam row says when a picture is slower than the park's wait.** With parked pictures on,
 a picture that took longer to come back than the head waits at the park may show the head

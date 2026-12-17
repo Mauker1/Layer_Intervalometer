@@ -93,7 +93,14 @@ WEBCAM_VIEW_SCRIPT = """  var webcamSources = null;
     "home-assistant-token-refused": "Home Assistant refused the access token",
     "home-assistant-certificate": "Home Assistant's certificate was refused: tick Home Assistant "
       + "uses its own certificate",
-    "home-assistant-not-json": "the address did not answer as Home Assistant does: check it"
+    "home-assistant-not-json": "the address did not answer as Home Assistant does: check it",
+    "home-assistant-unreachable": "Home Assistant did not answer at that address: check it, and "
+      + "that the printer can reach it",
+    "home-assistant-not-https": "that address does not speak https: if Home Assistant opens "
+      + "with http:// in a browser, start the address with http://",
+    "protect-unreachable": "the UniFi Protect console did not answer at that address: check it, "
+      + "and that the printer can reach it",
+    "protect-not-https": "that address does not speak https: check the console's address"
   };
   function webcamIsTicked() {
     return (savedSettings.outputs_on || []).indexOf("webcam") >= 0;

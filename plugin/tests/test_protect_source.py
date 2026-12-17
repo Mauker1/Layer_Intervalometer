@@ -74,7 +74,7 @@ def test_a_wrong_key_an_unknown_camera_and_a_missing_key_each_say_why() -> None:
         assert source_for(nameless).picture(nameless) == "protect-no-camera"
         assert len(record.requests) == asked_before
         silent = ConsoleCamera("http://127.0.0.1:9", FULL_HD_CAMERA)
-        assert source_for(silent).picture(silent) == "snapshot-unreachable"
+        assert source_for(silent).picture(silent) == "protect-unreachable"
 
 
 def test_the_cameras_are_listed_by_id_and_name() -> None:

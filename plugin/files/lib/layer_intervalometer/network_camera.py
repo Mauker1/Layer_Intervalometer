@@ -39,8 +39,16 @@ def console_opener(own_certificate: bool) -> OpenerDirector:
     return build_opener(ProxyHandler({}), HTTPSHandler(context=context))
 
 
-def certificate_was_refused(failure: URLError | OSError) -> bool:
-    return isinstance(getattr(failure, "reason", failure), ssl.SSLCertVerificationError)
+def unreachable_reason(failure: URLError | OSError, service: str) -> str:
+    """Why the service did not answer, as `<service>-<why>`: its certificate refused, an https
+    address on a server that speaks plain http (his Home Assistant on port 80, 2026-12-17:
+    OpenSSL's "wrong version number"), or no answer at all."""
+    reason = getattr(failure, "reason", failure)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return f"{service}-certificate"
+    if isinstance(reason, ssl.SSLError):
+        return f"{service}-not-https"
+    return f"{service}-unreachable"
 
 
 class ConsoleSource(Protocol):

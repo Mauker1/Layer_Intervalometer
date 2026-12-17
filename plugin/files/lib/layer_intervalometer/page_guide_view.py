@@ -277,6 +277,8 @@ WEBCAM = FiringGuide(
         " snapshot for some cameras (a G3 Instant gives 640 x 360, third-party cameras their"
         " normal snapshot), and the Webcam row says so with the size. A G4 Bullet gives its"
         " whole picture.",
+        "<q>that address does not speak https</q>: Home Assistant usually answers plain http,"
+        " on port 8123 or, on newer installs, with no port: start its address with http://.",
         "<q>Home Assistant refused the access token</q>: make a new one on your profile, then"
         " Replace it. <q>Home Assistant has no such camera (404)</q>: the camera was renamed or"
         " removed there; choose it again from the list.",

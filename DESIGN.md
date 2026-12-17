@@ -1493,7 +1493,10 @@ a user made for the printers, not an administrator, with a long-lived token):
 - **The token apart, as the key:** posted to `/webcam/home-assistant/key` and `key-clear`, kept
   in `home-assistant-token` beside the key's file (the same argument, no new one), sent as
   `Authorization: Bearer`. Refusals: `home-assistant-token-refused` (401, 403),
-  `home-assistant-http-<code>` (404 worded as no such camera), `home-assistant-certificate`.
+  `home-assistant-http-<code>` (404 worded as no such camera), and, for Protect alike
+  (`<service>-...`, `network_camera.unreachable_reason`): `-certificate`, `-not-https` (an https
+  address on a server speaking plain http, his first try on 2026-12-17: OpenSSL's "wrong version
+  number") and `-unreachable`, so the page names the service instead of "the snapshot address".
 - **One ask a shot.** A picture through Home Assistant is never older than Protect's, and a
   stream camera's is newer than the ask.
 - **The park's wait (his pick 1 of three, 2026-12-17):** every picture's time to come back is

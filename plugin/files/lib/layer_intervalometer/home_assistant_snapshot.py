@@ -27,8 +27,8 @@ from urllib.request import Request
 
 from layer_intervalometer.network_camera import (
     ConsoleCamera,
-    certificate_was_refused,
     console_opener,
+    unreachable_reason,
 )
 from layer_intervalometer.webcam_snapshot import SNAPSHOT_TIMEOUT_S, SnapshotError, jpeg_answer
 
@@ -37,7 +37,6 @@ LIST_TIMEOUT_S = 5.0
 NO_TOKEN = "home-assistant-no-token"
 NO_CAMERA = "home-assistant-no-camera"
 TOKEN_REFUSED = "home-assistant-token-refused"
-CERTIFICATE_REFUSED = "home-assistant-certificate"
 
 
 def home_assistant_request(address: str, path: str, token: str, accept: str) -> Request:
@@ -52,7 +51,7 @@ def refusal_reason(refusal: HTTPError) -> str:
 
 
 def failure_reason(failure: URLError | OSError) -> str:
-    return CERTIFICATE_REFUSED if certificate_was_refused(failure) else "snapshot-unreachable"
+    return unreachable_reason(failure, "home-assistant")
 
 
 def home_assistant_snapshot(camera: ConsoleCamera, token: str) -> bytes:

@@ -29,8 +29,8 @@ from urllib.request import Request
 
 from layer_intervalometer.network_camera import (
     ConsoleCamera,
-    certificate_was_refused,
     console_opener,
+    unreachable_reason,
 )
 from layer_intervalometer.webcam_snapshot import SNAPSHOT_TIMEOUT_S, SnapshotError, jpeg_answer
 
@@ -44,7 +44,6 @@ LONGEST_REFUSAL_READ = 2048
 NO_KEY = "protect-no-key"
 NO_CAMERA = "protect-no-camera"
 KEY_REFUSED = "protect-key-refused"
-CERTIFICATE_REFUSED = "protect-certificate"
 FULL_HD_REFUSED = "protect-full-hd-refused"
 
 
@@ -63,9 +62,7 @@ def refusal_reason(refusal: HTTPError) -> str:
 
 
 def failure_reason(failure: URLError | OSError) -> str:
-    if certificate_was_refused(failure):
-        return CERTIFICATE_REFUSED
-    return "snapshot-unreachable"
+    return unreachable_reason(failure, "protect")
 
 
 def protect_snapshot(camera: ConsoleCamera, key: str, high_quality: bool) -> bytes:
