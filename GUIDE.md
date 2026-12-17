@@ -54,7 +54,9 @@ buy me a coffee:
   board on a USB cable that fires the camera. They share a few lines of text over USB, nothing
   more.
 - **No box needed for a webcam** (since plugin 0.7.0): the plugin reads a USB webcam itself and
-  keeps its pictures on the printer, a folder per print, ready to download (section 7.6).
+  keeps its pictures on the printer, a folder per print, ready to download (section 7.6). A
+  camera on your network with a snapshot address, and since plugin 0.7.4 a UniFi Protect camera or
+  any camera Home Assistant shows, take the pictures the same way.
 - **Safe by design:** the plugin reads the print's progress and never sends the printer a command, except, when parked pictures are on, the values of its own park macro. It never opens one of the printer's own serial links or cameras, and never takes a webcam another program is streaming. With nothing to fire it does nothing.
 
 ![How the parts fit together: Klipper and Moonraker tell the plugin how the print is going; the plugin tells the box, over USB, when to take a picture; the box fires the camera by cable, infrared, servo or a phone over Bluetooth. A camera on the printer's USB is released by the USB camera companion instead, with no box.](images/how-it-fits.svg)

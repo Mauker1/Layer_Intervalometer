@@ -283,8 +283,7 @@ WEBCAM = FiringGuide(
         " Replace it. <q>Home Assistant has no such camera (404)</q>: the camera was renamed or"
         " removed there; choose it again from the list.",
         "<q>The last picture took 2.5 s to come back, longer than the head waits at the"
-        " park</q>: raise the park's wait to the seconds it says. A camera Home Assistant reads"
-        " from a video stream (a Tapo, through Generic Camera) takes about 2.5 s a picture.",
+        " park</q>: raise the park's wait to the seconds it says.",
         "<q>the UniFi Protect console could not get a picture from this camera (500)</q>: the"
         " console itself has no picture of it; check that it shows live in Protect. Some"
         " third-party cameras adopted into Protect give none.",
