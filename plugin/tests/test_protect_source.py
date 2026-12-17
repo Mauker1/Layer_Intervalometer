@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A UniFi Protect camera as where the webcam's pictures come from (0.7.4), against a pretend
+"""A UniFi Protect camera as where the webcam's pictures come from (0.8.0), against a pretend
 console on loopback: the key sent as Protect asks, high quality first, the small picture when the
 camera has no other, one ask per shot, and the key never handed back."""
 

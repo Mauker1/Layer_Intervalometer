@@ -55,7 +55,7 @@ buy me a coffee:
   more.
 - **No box needed for a webcam** (since plugin 0.7.0): the plugin reads a USB webcam itself and
   keeps its pictures on the printer, a folder per print, ready to download (section 7.6). A
-  camera on your network with a snapshot address, and since plugin 0.7.4 a UniFi Protect camera or
+  camera on your network with a snapshot address, and since plugin 0.8.0 a UniFi Protect camera or
   any camera Home Assistant shows, take the pictures the same way.
 - **Safe by design:** the plugin reads the print's progress and never sends the printer a command, except, when parked pictures are on, the values of its own park macro. It never opens one of the printer's own serial links or cameras, and never takes a webcam another program is streaming. With nothing to fire it does nothing.
 
@@ -402,7 +402,7 @@ board.
   whole in a new tab; **Download** gives a folder as a zip, and
   **Delete** asks once more, then deletes it (not during a print). Above the folders, a line
   says what they take and the disk left on the printer; **Clear all** below them deletes every
-  folder, asking once more too (0.7.3). Since 0.7.4 that second ask lasts a few seconds: left
+  folder, asking once more too (0.7.3). Since 0.8.0 that second ask lasts a few seconds: left
   unpressed, the button goes back to its first words. Nothing is kept below 200 MB
   of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
 - **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
@@ -429,7 +429,7 @@ board.
   camera's snapshot address instead. Since 0.7.3 an `rtsp://` address is refused when saved, with
   that hint; a camera with only a stream can be given a snapshot address by a bridge such as
   go2rtc.
-- **A UniFi Protect camera** (since 0.7.4): choose **a UniFi Protect camera** under **Webcam
+- **A UniFi Protect camera** (since 0.8.0): choose **a UniFi Protect camera** under **Webcam
   pictures from**. Give the console's address (`https://` and its address on your network), then
   **Set one**: make an API key in Protect's settings, under Integrations, paste it, and **Save
   key**. The key is kept on the printer and never shown again: the page says only that one is
@@ -442,7 +442,7 @@ board.
   saying the console could not get a picture from the camera (500) means Protect itself has
   none: check that the camera shows live in Protect. A picture from the console is at most about
   0.7 s old (measured on both), so parked pictures work with the park's usual wait.
-- **A camera in Home Assistant** (since 0.7.4): any camera Home Assistant shows, Home Assistant
+- **A camera in Home Assistant** (since 0.8.0): any camera Home Assistant shows, Home Assistant
   doing the video decoding rather than the printer. Choose **a camera in Home Assistant** under
   **Webcam pictures from** and give Home Assistant's address as you open it in a browser, port
   included: `http://homeassistant.local:8123`, or with no port on newer Home Assistant OS

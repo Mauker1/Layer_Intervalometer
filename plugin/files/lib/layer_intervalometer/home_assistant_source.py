@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Home Assistant as where the webcam's pictures come from (since 0.7.4, DESIGN.md 4.12).
+"""Home Assistant as where the webcam's pictures come from (since 0.8.0, DESIGN.md 4.12).
 
 His calls of 2026-12-14 and 17: any camera Home Assistant knows can take the pictures, Home
 Assistant doing the video decoding rather than the printer. The settings name Home Assistant's

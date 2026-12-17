@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A JPEG's width and height, read from its frame header (since 0.7.4).
+"""A JPEG's width and height, read from its frame header (since 0.8.0).
 
 A picture from a camera's console is whatever size the console gives: a G4 Bullet 2688 x 1512,
 a G3 Instant 640 x 360, third-party cameras adopted into Protect something else (2026-12-15). The

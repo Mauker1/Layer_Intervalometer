@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The routes for a UniFi Protect console over real HTTP (0.7.4): the key saved and cleared with
+"""The routes for a UniFi Protect console over real HTTP (0.8.0): the key saved and cleared with
 no answer carrying it, and the console's cameras listed with the saved key."""
 
 from __future__ import annotations

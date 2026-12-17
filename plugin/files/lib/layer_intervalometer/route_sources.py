@@ -65,7 +65,7 @@ class RouteSources:
     # (0.7.0); none in the tests that do not ask for them.
     webcam_pictures: WebcamPictures | None = None
     moonraker_url: str = DEFAULT_MOONRAKER_URL
-    # The console's key and its cameras (0.7.4); none in the tests that do not ask for them.
+    # The console's key and its cameras (0.8.0); none in the tests that do not ask for them.
     protect: ProtectSource | None = None
-    # Home Assistant's token and its cameras (0.7.4); none in the tests that do not ask for them.
+    # Home Assistant's token and its cameras (0.8.0); none in the tests that do not ask for them.
     home_assistant: HomeAssistantSource | None = None

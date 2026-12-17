@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The key a camera's console asks for (since 0.7.4), kept apart from the settings.
+"""The key a camera's console asks for (since 0.8.0), kept apart from the settings.
 
 His calls of 2026-12-14 and 15 (DESIGN.md section 4.12): a UniFi Protect console's API key is the
 one secret the plugin keeps. It is never in the settings, `/status`, the log or an answer to the

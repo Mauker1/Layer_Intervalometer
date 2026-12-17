@@ -67,7 +67,7 @@ def snapshot_bytes(snapshot_url: str, timeout_s: float = SNAPSHOT_TIMEOUT_S) -> 
 
 def jpeg_answer(opener: OpenerDirector, request: Request, timeout_s: float) -> bytes:
     """The JPEG a request answers with; SnapshotError when it is not one. A refusal or a network
-    fault is left to the caller, which knows what to call it (0.7.4: shared with Protect)."""
+    fault is left to the caller, which knows what to call it (0.8.0: shared with Protect)."""
     with opener.open(request, timeout=timeout_s) as response:
         picture = bytes(response.read(LARGEST_SNAPSHOT_BYTES + 1))
     if len(picture) > LARGEST_SNAPSHOT_BYTES or not picture.startswith(JPEG_START):

@@ -61,7 +61,7 @@ OPT_IN_OUTPUT_KINDS = ("servo", "webcam")
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
 SNAPSHOT_ADDRESS_STARTS = ("/", "http://", "https://")
 VIDEO_STREAM_STARTS = ("rtsp://", "rtsps://")
-# Where the webcam's pictures come from when a camera's console is asked (0.7.4): none, UniFi
+# Where the webcam's pictures come from when a camera's console is asked (0.8.0): none, UniFi
 # Protect, or Home Assistant (measured 2026-12-17, DESIGN.md 4.12).
 NETWORK_CAMERA_KINDS = ("", "protect", "home_assistant")
 CONSOLE_ADDRESS_STARTS = ("http://", "https://")
@@ -144,7 +144,7 @@ def snapshot_address_value(name: str, value: object) -> str:
 
 
 def console_address_value(name: str, value: object) -> str:
-    """A camera console's address, http or https, or empty while none is given (0.7.4)."""
+    """A camera console's address, http or https, or empty while none is given (0.8.0)."""
     if not isinstance(value, str):
         raise BadRequestError(f"{name} must be text")
     if value and not value.startswith(CONSOLE_ADDRESS_STARTS):
@@ -155,7 +155,7 @@ def console_address_value(name: str, value: object) -> str:
 
 
 def network_camera_id_value(name: str, value: object) -> str:
-    """A camera's id as its console lists it, or empty while none is chosen (0.7.4)."""
+    """A camera's id as its console lists it, or empty while none is chosen (0.8.0)."""
     if not isinstance(value, str) or not NETWORK_CAMERA_ID.match(value):
         raise BadRequestError(f"{name} must be a camera's id as its console lists it")
     return value

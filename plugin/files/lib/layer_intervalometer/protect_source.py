@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""UniFi Protect as where the webcam's pictures come from (since 0.7.4, DESIGN.md 4.12).
+"""UniFi Protect as where the webcam's pictures come from (since 0.8.0, DESIGN.md 4.12).
 
 His calls of 2026-12-15: the settings name the console, its camera and whether its own
 certificate is accepted (`network_camera_kind` "protect"); the key is kept apart

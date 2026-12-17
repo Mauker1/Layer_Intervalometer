@@ -86,7 +86,7 @@ class IntervalometerServer(ThreadingHTTPServer):
 class IntervalometerRequestHandler(WebcamRoutes, ConsoleRoutes):
     """The routes, each a method, registered by exact path in the tables below; the webcam's are
     `webcam_routes.py` (0.7.0), a UniFi Protect console's and Home Assistant's
-    `console_routes.py` (0.7.4)."""
+    `console_routes.py` (0.8.0)."""
 
     server_version = f"{SERVICE_NAME}/{SERVICE_VERSION}"
     server: IntervalometerServer

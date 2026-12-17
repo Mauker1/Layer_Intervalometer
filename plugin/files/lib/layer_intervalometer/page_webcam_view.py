@@ -10,7 +10,7 @@ Laid out as the camera on USB is, so it reads the same:
 - **Where its pictures come from**, under the outputs and saved with them: the webcam itself, one
   of the snapshot addresses Moonraker lists (read once when the page opens, `/webcam/sources`),
   or an address typed. The setting is `webcam_snapshot_url`; empty is the webcam itself. Since
-  0.7.4 also a UniFi Protect camera or a camera Home Assistant knows (`page_console_view.py`,
+  0.8.0 also a UniFi Protect camera or a camera Home Assistant knows (`page_console_view.py`,
   `network_camera_kind` "protect" or "home_assistant").
 - **Its latest picture** in the print card's picture row, as the camera on USB's small picture
   is, when no USB camera companion is found (`page_picture_view.py`).
@@ -19,7 +19,7 @@ Laid out as the camera on USB is, so it reads the same:
   `page_video_handoff_view.py`), View (since 0.7.3, `page_webcam_folder_view.py`), a zip to
   download, and Delete, which asks once more before it deletes (refused during a print). Above
   them, since 0.7.3, what they take on the printer and the disk left; below, Clear all, which
-  deletes every folder and asks once more too. Since 0.7.4 (his call of 2026-12-15) that second
+  deletes every folder and asks once more too. Since 0.8.0 (his call of 2026-12-15) that second
   ask lasts a few seconds: unpressed, the button goes back to its first words, so a stray press
   much later is a first press again. Asking for one of them forgets the other's ask.
 

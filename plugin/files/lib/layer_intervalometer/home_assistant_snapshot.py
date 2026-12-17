@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A picture and the camera list from Home Assistant, over its REST API (since 0.7.4).
+"""A picture and the camera list from Home Assistant, over its REST API (since 0.8.0).
 
 Every request carries a long-lived access token in `Authorization: Bearer <token>`, made on the
 profile page of a Home Assistant user (a user that is not an administrator is enough). A camera's

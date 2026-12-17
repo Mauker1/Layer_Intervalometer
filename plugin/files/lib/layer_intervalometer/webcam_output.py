@@ -6,7 +6,7 @@ His calls, 2026-12-14 (DESIGN.md section 4.11): the webcam lives in the plugin, 
 only, and a picture comes one of three ways, decided again at every shot:
 
 1. **A camera's console or a snapshot address chosen on the page**: always asked, and no webcam
-   is opened. Since 0.7.4 a UniFi Protect camera, asked of its console with the key kept apart
+   is opened. Since 0.8.0 a UniFi Protect camera, asked of its console with the key kept apart
    (`protect_source.py`), or a camera Home Assistant knows, asked with its token kept apart
    (`home_assistant_source.py`); otherwise a camera on the network, or the snapshot of whatever
    streams the webcam.
@@ -22,7 +22,7 @@ The webcam is never fought for: nothing here stops or restarts another program. 
 kept on the printer (`webcam_pictures.py`), a folder per print. A shot answers as a box's output
 does, `webcam=ok` or the reason it missed, so the shot record counts it with the others.
 
-Since 0.7.4 how long the last picture took to come back is reported too: a camera Home Assistant
+Since 0.8.0 how long the last picture took to come back is reported too: a camera Home Assistant
 reads from a stream answers after about 2.5 s (DESIGN.md 4.12), longer than the park's default
 wait, and the page says so beside the park's wait (his pick, 2026-12-17).
 """
@@ -119,7 +119,7 @@ class WebcamOutput:
         self.current_print = current_print
         self.take_frame = take_frame
         self.find_nodes = find_nodes
-        # The camera consoles a camera can be chosen from on the page (0.7.4): UniFi Protect and
+        # The camera consoles a camera can be chosen from on the page (0.8.0): UniFi Protect and
         # Home Assistant, set by the service's parts after the webcam is built, as the webcam
         # itself is on the box watch; none in most tests.
         self.consoles: tuple[ConsoleSource, ...] = ()
@@ -129,9 +129,9 @@ class WebcamOutput:
         self.owner_node = ""
         self.last_source = ""
         self.last_result = ""
-        # The last picture's width and height (0.7.4): a console's picture is the size it gives.
+        # The last picture's width and height (0.8.0): a console's picture is the size it gives.
         self.last_size: tuple[int, int] | None = None
-        # How long the last picture took to come back, in seconds (0.7.4), whatever its source.
+        # How long the last picture took to come back, in seconds (0.8.0), whatever its source.
         self.last_answer_s: float | None = None
         self.last_look = -LOOK_INTERVAL_S
 
@@ -170,7 +170,7 @@ class WebcamOutput:
             }
 
     def chosen_console(self) -> tuple[ConsoleSource, ConsoleCamera] | None:
-        """The console and camera the settings choose (0.7.4), or None."""
+        """The console and camera the settings choose (0.8.0), or None."""
         for console in self.consoles:
             camera = console.chosen()
             if camera is not None:

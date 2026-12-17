@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A camera's console on the page (since 0.7.4): a UniFi Protect camera, as his pick B of
+"""A camera's console on the page (since 0.8.0): a UniFi Protect camera, as his pick B of
 2026-12-15 lays it out (`li-0.7.4-patch/protect-source-mock.html`, DESIGN.md 4.12), and a camera
 Home Assistant knows, laid out the same way (his call, 2026-12-17).
 

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A pretend Home Assistant on loopback, for the tests of 0.7.4: it answers as his Home Assistant
+"""A pretend Home Assistant on loopback, for the tests of 0.8.0: it answers as his Home Assistant
 (Core 2026.11.2) did on 2026-12-17 and records every request it was sent. Its token and entities
 are fake."""
 

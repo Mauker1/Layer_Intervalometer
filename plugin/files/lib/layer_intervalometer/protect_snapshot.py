@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A picture and the camera list from a UniFi Protect console, over its own API (since 0.7.4).
+"""A picture and the camera list from a UniFi Protect console, over its own API (since 0.8.0).
 
 Ubiquiti's Integration API (spec 7.2.105; his console runs Protect 7.4.114): every request carries
 the key in `X-API-KEY`, on `https://<console>/proxy/protect/integration/v1`. A camera's picture is

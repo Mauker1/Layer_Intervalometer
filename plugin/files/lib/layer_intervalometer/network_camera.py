@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A camera asked of the service that keeps it (since 0.7.4): a UniFi Protect console
+"""A camera asked of the service that keeps it (since 0.8.0): a UniFi Protect console
 (`protect_source.py`) or Home Assistant (`home_assistant_source.py`).
 
 What the two share: the camera as the settings name it (the service's address, the camera's id

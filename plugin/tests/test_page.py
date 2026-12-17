@@ -724,9 +724,9 @@ def test_the_webcam_pictures_say_what_they_take_and_clear_all_asks_twice() -> No
 
 
 def test_the_second_ask_of_delete_and_clear_all_lasts_a_few_seconds_only() -> None:
-    # 0.7.4 (his call of 2026-12-15): unpressed, "for good" goes back to the first words after a
+    # 0.8.0 (his call of 2026-12-15): unpressed, "for good" goes back to the first words after a
     # few seconds, so a stray press much later is a first press again; asking for one forgets the
-    # other's ask. Before 0.7.4 the ask stayed until a second press or a reload.
+    # other's ask. Before 0.8.0 the ask stayed until a second press or a reload.
     page = layer_intervalometer.render_status_page("0.0.0")
     ask = page.split("function askWebcamOnceMore(folderName, clearAll) {")[1].split("\n  }\n")[0]
     assert "clearTimeout(webcamAskTimer);" in ask
@@ -744,7 +744,7 @@ def test_the_second_ask_of_delete_and_clear_all_lasts_a_few_seconds_only() -> No
 
 
 def test_a_protect_camera_is_a_choice_saved_with_the_outputs_and_its_key_apart() -> None:
-    # 0.7.4, his pick B of 2026-12-15: the console, the tick and the camera with the outputs; the
+    # 0.8.0, his pick B of 2026-12-15: the console, the tick and the camera with the outputs; the
     # key posted on its own to ./webcam/protect/key, from a password field emptied once sent.
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '<option value="protect">a UniFi Protect camera</option>' in page
@@ -759,7 +759,7 @@ def test_a_protect_camera_is_a_choice_saved_with_the_outputs_and_its_key_apart()
 
 
 def test_a_home_assistant_camera_is_a_choice_laid_out_as_protects() -> None:
-    # 0.7.4, his call of 2026-12-17: the same fields, Home Assistant's words, its own routes, and
+    # 0.8.0, his call of 2026-12-17: the same fields, Home Assistant's words, its own routes, and
     # no port assumed in its address (new Home Assistant OS installs answer on 80).
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '<option value="home_assistant">a camera in Home Assistant</option>' in page
@@ -793,7 +793,7 @@ def test_a_protect_camera_with_only_its_small_picture_is_said_on_the_webcam_row(
 
 
 def test_a_picture_slower_than_the_parks_wait_is_said_with_the_wait_to_set() -> None:
-    # 0.7.4, his pick 1 of 2026-12-17: a Tapo C100 through Home Assistant answers after about
+    # 0.8.0, his pick 1 of 2026-12-17: a Tapo C100 through Home Assistant answers after about
     # 2.5 s, longer than the park's default 1.5 s; the row says so for any source.
     page = layer_intervalometer.render_status_page("0.0.0")
     too_short = page.split("function parkWaitIsTooShort(webcam) {")[1].split("\n  }\n")[0]

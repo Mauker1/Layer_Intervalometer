@@ -1386,7 +1386,7 @@ the picture at each shot, so that I can make the timelapse with what I have.
   a folder per print (its start in the printer's time, then its file's name), `test-shots`, and
   `timer-<day>`. Never written below 200 MB of free disk (`disk-full`). The page lists the
   folders, gives each as a zip written as it is sent (stored, JPEGs do not shrink), and deletes
-  one when asked twice, never during a print. Since 0.7.4 the page forgets the first ask after
+  one when asked twice, never during a print. Since 0.8.0 the page forgets the first ask after
   5 s, and an ask for one folder or for Clear all forgets any other (his call, 2026-12-15).
 - **Make the video** (0.7.3, his call of 2026-12-14, his preferred way over a zip into the tool):
   the page opens the video tool on his site in a new tab (`#from-printer`) and, once the tool
@@ -1415,7 +1415,7 @@ the picture at each shot, so that I can make the timelapse with what I have.
 shoots. (Measured since: the C920 through HW Accel and read directly, 2026-12-14; the Ender 2 Pro
 through crowsnest, 2026-12-15.)
 
-### 4.12 A camera's console: UniFi Protect and Home Assistant (plugin 0.7.4, his calls of 2026-12-14 to 17; step 0 measured)
+### 4.12 A camera's console: UniFi Protect and Home Assistant (plugin 0.8.0, his calls of 2026-12-14 to 17; step 0 measured)
 
 **Why:** a camera already on the network, behind a console that decodes it, costs the printer one
 HTTP request a picture and no video decoding (ffmpeg is too heavy for printers with 256 to 512 MB;

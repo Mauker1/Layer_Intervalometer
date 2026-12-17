@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A JPEG's size read from its frame header (0.7.4), so the Webcam row says the size a console's
+"""A JPEG's size read from its frame header (0.8.0), so the Webcam row says the size a console's
 picture really has rather than guessing it."""
 
 from __future__ import annotations

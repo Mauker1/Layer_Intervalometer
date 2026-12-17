@@ -192,7 +192,7 @@ def test_a_program_we_know_still_streaming_is_asked_at_once_without_opening_the_
 def test_how_long_the_picture_took_is_reported_and_a_miss_keeps_the_last_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # 0.7.4: a camera Home Assistant reads from a stream answers after about 2.5 s, longer than
+    # 0.8.0: a camera Home Assistant reads from a stream answers after about 2.5 s, longer than
     # the park's default wait; the page compares the two.
     recorder = Recorder()
     output = an_output(tmp_path, recorder, monkeypatch)

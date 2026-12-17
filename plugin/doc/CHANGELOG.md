@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
-## 0.7.4
+## 0.8.0
 
 **A UniFi Protect camera can take the pictures.** "Webcam pictures from", under the outputs, has
 a new choice: a UniFi Protect camera. Give the console's address, set its API key (made in

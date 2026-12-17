@@ -124,7 +124,7 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
             "rtsp., not a picture: give the camera's snapshot address",
         ),
         ({"webcam_snapshot_url": "RTSPS://cam.example/s"}, "is a video stream"),
-        # 0.7.4: a camera's console.
+        # 0.8.0: a camera's console.
         (
             {"network_camera_kind": "nest"},
             "network_camera_kind must be one of , protect, home_assistant",
@@ -249,7 +249,7 @@ def test_a_snapshot_address_and_a_cleared_faults_line_are_kept_as_posted() -> No
 
 
 def test_a_protect_camera_is_kept_as_posted_and_its_key_is_no_setting() -> None:
-    # 0.7.4: the console, its camera and the own certificate tick are settings; the key is not.
+    # 0.8.0: the console, its camera and the own certificate tick are settings; the key is not.
     posted = {
         "network_camera_kind": "protect",
         "network_camera_address": "https://192.0.2.1",
@@ -265,7 +265,7 @@ def test_a_protect_camera_is_kept_as_posted_and_its_key_is_no_setting() -> None:
 
 
 def test_a_home_assistant_camera_entity_is_kept_as_posted() -> None:
-    # 0.7.4: an entity id carries Home Assistant's area and channel, longer than a Protect id.
+    # 0.8.0: an entity id carries Home Assistant's area and channel, longer than a Protect id.
     entity = "camera.bedroom_g3_instant_high_resolution_channel_" + "x" * 150
     posted = {
         "network_camera_kind": "home_assistant",

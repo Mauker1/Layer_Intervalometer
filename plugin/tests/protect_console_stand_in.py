@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A pretend UniFi Protect console on loopback, for the tests of 0.7.4: it answers as Protect
+"""A pretend UniFi Protect console on loopback, for the tests of 0.8.0: it answers as Protect
 7.4.114 did on 2026-12-15 and records every request it was sent. Its key and ids are fake."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ FULL_HD_CAMERA = "6628aaaa0000000000000001"
 SMALL_ONLY_CAMERA = "6628aaaa0000000000000002"
 # A third-party camera adopted into Protect whose console has no picture of it (2026-12-15).
 PICTURELESS_CAMERA = "6628aaaa0000000000000003"
-# A G4 Bullet's size in its frame header, so the size read from it can be checked (0.7.4).
+# A G4 Bullet's size in its frame header, so the size read from it can be checked (0.8.0).
 PICTURE = b"\xff\xd8\xff\xc0\x00\x11\x08\x05\xe8\x0a\x80\x01" + bytes(9) + b"\xff\xd9"
 SMALL_PICTURE = b"\xff\xd8a small console picture"
 FULL_HD_REFUSAL = b'{"error":"Camera does not support full HD snapshot","name":"BAD_REQUEST"}'

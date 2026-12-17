@@ -11,7 +11,7 @@
 - The free-running timer, which fires on its own clock and asks the follower whether a print is
   being followed.
 - Since 0.7.0 the webcam, held by the box watch and fired beside the box, with its pictures in
-  the folder given on the command line and filed under the print being followed. Since 0.7.4 its
+  the folder given on the command line and filed under the print being followed. Since 0.8.0 its
   pictures can come from a UniFi Protect camera, the console's key in a file of its own, or from
   a camera Home Assistant knows, its token in a file beside the key's.
 """

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The routes for Home Assistant over real HTTP (0.7.4): the token saved and cleared with no
+"""The routes for Home Assistant over real HTTP (0.8.0): the token saved and cleared with no
 answer carrying it, and the camera entities listed with the saved token."""
 
 from __future__ import annotations

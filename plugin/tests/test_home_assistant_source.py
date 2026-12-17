@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A camera Home Assistant knows as where the webcam's pictures come from (0.7.4), against a
+"""A camera Home Assistant knows as where the webcam's pictures come from (0.8.0), against a
 pretend Home Assistant on loopback: the token sent as Home Assistant asks, the address taken
 whole (no port assumed), one ask per shot, the camera entities listed, and the token never handed
 back."""

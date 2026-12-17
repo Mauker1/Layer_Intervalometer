@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 Mauker and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The routes for a camera's console (since 0.7.4): its secret, and its cameras.
+"""The routes for a camera's console (since 0.8.0): its secret, and its cameras.
 
 For UniFi Protect under `/webcam/protect/`, for Home Assistant under `/webcam/home-assistant/`,
 three POSTs each, every one answering with whether a secret is set and never with the secret:
