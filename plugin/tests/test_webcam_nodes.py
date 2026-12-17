@@ -21,7 +21,7 @@ def video_folder(sysfs: Path, name: str, driver: str, index: str, label: str) ->
 
 
 def the_engineer(tmp_path: Path) -> Path:
-    """The Engineer with the C920 plugged in, 2026-12-14: the ISP's nodes, then the webcam's two."""
+    """A U1 with the C920 plugged in, 2026-12-14: the ISP's nodes, then the webcam's two."""
     sysfs = tmp_path / "video4linux"
     video_folder(sysfs, "video11", "rkisp_v6", "0", "rkisp_mainpath")
     video_folder(sysfs, "video2", "rkcif", "0", "stream_cif_mipi_id2")

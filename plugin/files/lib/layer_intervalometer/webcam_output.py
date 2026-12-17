@@ -16,7 +16,7 @@ only, and a picture comes one of three ways, decided again at every shot:
    program is one we know (`webcam_owner.py`); otherwise the shot is missed (`webcam-busy`) and
    the page names the program and asks for its snapshot address. Since 0.7.3 a program we know is
    remembered, and while it still holds the webcam the next shot asks its snapshot at once,
-   without opening the webcam first (about 0.36 s a shot, recorded on The Engineer).
+   without opening the webcam first (about 0.36 s a shot, recorded on a U1).
 
 The webcam is never fought for: nothing here stops or restarts another program. The picture is
 kept on the printer (`webcam_pictures.py`), a folder per print. A shot answers as a box's output

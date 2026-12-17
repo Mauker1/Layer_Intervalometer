@@ -581,7 +581,7 @@ when it falls asleep; how long a battery lasts held awake on USB.
   directly to the computer and not through a USB hub **(read: page 180)**. This story plugs the
   camera into the printer's hub, so the hub is the first thing to test on the printer.
 
-**On The Engineer, 2026-12-02 evening (measured, his output; plugin 0.0.20, companion 0.0.2 run
+**On a U1, 2026-12-02 evening (measured, his output; plugin 0.0.20, companion 0.0.2 run
 by hand from `/tmp` on the U1):**
 - **b3-builder cannot bake the companion yet:** it asks pip for `manylinux2014_aarch64` (glibc
   2.17), and every gphoto2 aarch64 wheel for CPython 3.11 on PyPI (2.6.1 to 2.6.4) is
@@ -670,7 +670,7 @@ enrolled, so its write layer is on and Bespok3d's own lines are in place):**
 
 - **Boot:** `/etc/init.d/rcS` runs every `/etc/init.d/S??*` in name order, forking those without
   a `.sh` ending with `start`. ~~So a new `S95layer-intervalometer` runs at boot without an edit
-  to `S90lmd`.~~ **Wrong, measured on his second U1 (Katana, stock) on 2026-11-30:** `rcS`
+  to `S90lmd`.~~ **Wrong, measured on his second U1 (stock) on 2026-11-30:** `rcS`
   expands `/etc/init.d/S??*` once, before `S01aoverlayfs` (on that list) mounts the write layer,
   so a script that exists only in the write layer is never run at boot. A boot trace in our
   script showed only `rcK`'s `stop` at shutdown and no `start` after the reboot; the page
@@ -707,10 +707,10 @@ enrolled, so its write layer is on and Bespok3d's own lines are in place):**
   over `S90lmd`: Bespok3d's `exec` sits at the top of `S90lmd` (whichever line comes first wins,
   and Bespok3d's cleanup may restore that file), and a line there sits in the screen's start.
   The installer refuses, before anything changes, if the script is missing or not a shebang plus
-  `case "$1" in`; the uninstaller removes the marked line, back to the byte. **Passed on Katana
+  `case "$1" in`; the uninstaller removes the marked line, back to the byte. **Passed on a stock U1
   (measured, 2026-11-30):** 0.0.18 installed over 0.0.17, the line at line 2, a reboot, and the
   service was listening a few seconds into the boot with its pid file in `/run`, nothing
-  started by hand. **Uninstalled on Katana the same evening, after Bespok3d had been enrolled
+  started by hand. **Uninstalled on a stock U1 the same evening, after Bespok3d had been enrolled
   on it (measured):** both `printer.cfg` files went from 33,196 to 33,155 bytes (stock plus
   Bespok3d's include, as on his first U1), `S99input-event-daemon` and the `fluidd` site lost
   our lines and kept nothing else of ours, Bespok3d's `S90lmd` hook and include stayed. The
@@ -883,7 +883,7 @@ the wheel is not in the repo). The installer asks for it like the park macro, ye
 settles before changing anything whether it can go: a U1 only for now (his call: elsewhere the
 service runs as the Klipper user, who cannot open a USB camera without a udev rule; a rule is the
 later option b), no copy of it from Bespok3d, a wheel in the download, and the printer's Python
-fitting the wheel's tags (asked of `python3`: Katana answered 3.11.8 on `aarch64` and had `venv`,
+fitting the wheel's tags (asked of `python3`: a stock U1 answered 3.11.8 on `aarch64` and had `venv`,
 2026-12-10, read-only). It places the code in `/userdata/layer-intervalometer-usb/`, makes a venv
 with `--without-pip` and unpacks the wheel into its `site-packages` (no pip on the printer, as
 under Bespok3d), writes `S95layer-intervalometer-usb` from the same U1 boot template and adds a
@@ -1315,7 +1315,7 @@ Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in i
 **The story:** as someone with a USB webcam and no camera with a remote, I want the webcam to take
 the picture at each shot, so that I can make the timelapse with what I have.
 
-**Step 0, measured on The Engineer (a U1 with Camera HW Accel and Camera Controls) and the Ender
+**Step 0, measured on a U1 with Camera HW Accel and Camera Controls, and on the Ender
 2 Pro, 2026-12-14, with a Logitech C920 and a C270:**
 
 - **Where a webcam shows up.** The U1's own camera pipeline is `video0` to `video17` (MIPI, CIF,
@@ -1375,7 +1375,7 @@ the picture at each shot, so that I can make the timelapse with what I have.
   Nothing here ever stops, restarts or reconfigures another program. Since 0.7.3 the program
   found is remembered with its pid, and while that pid still has the node open (its `fd/`, read
   only) the next shot asks its snapshot at once, skipping the process that opens the webcam only
-  to hear EBUSY (about 0.36 s a shot, recorded on The Engineer 2026-12-14; not measured again);
+  to hear EBUSY (about 0.36 s a shot, recorded on a U1 2026-12-14; not measured again);
   once it lets go, the next shot opens the webcam as before. An `rtsp://` or `rtsps://` address
   is refused by the settings check with a hint (go2rtc), not only for its start.
 - **It is an output like the others**, `webcam`, fired on its own thread beside a box and the
@@ -1397,7 +1397,7 @@ the picture at each shot, so that I can make the timelapse with what I have.
   still holds. The printer's page takes the ready only from the tab it opened at the tool's
   origin and sends only to that origin; the tool takes messages only from `window.opener`, in
   order, from one sender, JPEG only (`video-tool/printer_handoff.mjs`, a test on each side holds
-  the kinds together). *Passed on The Engineer (2026-12-15) in Chrome and Safari*, Download and
+  the kinds together). *Passed on a U1 (2026-12-15) in Chrome and Safari*, Download and
   Delete unchanged; how long a 450-picture folder takes is not measured yet.
 - **View and the storage line** (0.7.3): View draws a card of the folder's pictures, each tile the
   picture itself from `/webcam/picture`, `loading="lazy"`, so only what is scrolled to is read;
@@ -1435,7 +1435,7 @@ camera, the same clock for the request's send time; results kept privately, they
 - **G4 Bullet (wired), both:** 82 of 82 answered, 2688 x 1512 with or without `highQuality`
   (about 400 KB). The clock in every picture reads x.18 or x.68: **the console renders a picture
   every 0.5 s on a fixed beat and hands out the last one.** Age 0.18 to 0.69 s (median 0.45 s);
-  quiet spells change nothing; a second ask gives the same frame or one as old. From The Engineer:
+  quiet spells change nothing; a second ask gives the same frame or one as old. From a U1:
   165 to 376 ms a request, median 186 ms (from the Mac, median 276 ms).
 - **Third-party cameras adopted into Protect (2026-12-16, three of his):** all refused full HD with
   the same 400. The normal snapshot: two answered (128 KB and 340 KB, so larger than the G3's);
@@ -1523,9 +1523,9 @@ box answers every line with exactly one line. Baud rate is irrelevant on USB.
 | `forget` | the same as `status`, after the forgetting | Drop every paired phone and the one connected now. **Built in box firmware 0.4.0**, for the page's "Forget paired phones" |
 | `faults` | `faults count=<n>`, then when there was one `name=<exception name>` (absent for a fault with no exception), `at=<ms after the box started>` and, as the rest of the line, `where=<place>` | **Since box firmware 0.6.1** (written 2026-12-05; his call of 2026-11-30). The faults the box got past since it started and the last one, kept in memory; fires nothing. Takes the place of `faults.txt`. The plugin (0.0.27, `box_faults.py`) asks every 30 s, shows it on the box card, and on each rise in the count asks `fault-trace` and keeps the fault in its history (`fault_history.py`); a box that answers `unknown` shows nothing. **Since USB camera companion 0.4.0** (written 2026-12-11) the companion answers it too, `at` being ms since the companion started; a crash of its camera process has no name and its place is `the camera process ended, exit code <n>, <signal>`. Plugin 0.6.0 asks it on the same schedule into the same history |
 | `camera` | `camera present=yes model=<model>`, the model as the rest of the line, or `camera present=no` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call). Whether its camera process has a camera open, and which; fires nothing and answers at once from a block of memory the camera process writes, so a shot in progress never holds it up. The camera process checks the camera is still on its USB port every 5 s between shots (gphoto2's detection, which never talks to the camera), so one switched off, asleep or unplugged reads as none within seconds. The plugin (0.5.0, `companion_camera.py`) asks every 5 s and names the camera on the box card; a box, or an older companion, answers `unknown` and the card says only a test shot can tell |
-| `card` | `card yes`, `card no`, or `card unknown` with no camera open | **The USB camera companion only, since 0.4.1** (written 2026-12-11, his call). Whether the open camera keeps its pictures on a card. `no` once a new file arrives in the camera's own memory, a path with no folder such as `//capt0000.cr2` (a 1000D with no card, Katana, 2026-12-11: the shot is answered and the picture is lost); `yes` again once one arrives in a card's folder. Fires nothing. Kept apart from `camera` so an older plugin's reading of that line does not change. Plugin 0.6.1 asks it after each `camera present=yes` and warns on the Camera on USB row; an older companion answers `unknown`, and nothing is said |
+| `card` | `card yes`, `card no`, or `card unknown` with no camera open | **The USB camera companion only, since 0.4.1** (written 2026-12-11, his call). Whether the open camera keeps its pictures on a card. `no` once a new file arrives in the camera's own memory, a path with no folder such as `//capt0000.cr2` (a 1000D with no card, on a U1, 2026-12-11: the shot is answered and the picture is lost); `yes` again once one arrives in a card's folder. Fires nothing. Kept apart from `camera` so an older plugin's reading of that line does not change. Plugin 0.6.1 asks it after each `camera present=yes` and warns on the Camera on USB row; an older companion answers `unknown`, and nothing is said |
 | `sends-pictures` | `sends-pictures yes`, `sends-pictures chdk-no-pictures`, or `sends-pictures unknown` with no camera open | **The USB camera companion only, since 0.4.2** (written 2026-12-14). Whether the open camera sends pictures to the page. `chdk-no-pictures` for a camera on libgphoto2's CHDK driver, whose files cannot be read after the first (section 4.8). Fires nothing. Kept apart from `camera` for the same reason as `card`. Plugin 0.6.4 asks it after each `camera present=yes` and puts the CHDK line in place of the small picture; an older companion answers `unknown`, and the page is as before |
-| `picture` | `picture saved`, or `picture <reason>`: `no-camera`, `no-picture`, `raw-only`, `busy`, `slow`, `not-kept`, `error-<reason>` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call; the tester's ask of 2026-12-08). Reads the latest shot's whole JPEG off the card into `/tmp/layer-intervalometer-usb-pictures/picture.jpg`, up to 25 s; refused while a shot runs. Each new file's thumbnail is kept there unasked, read after the shot is answered. The plugin (0.5.0) asks it only between prints, serves both pictures behind the same authentication as `/status`, and shows them on a "Latest picture" card while the companion is found (since plugin 0.6.0: the small one in the print card, the whole one in a card of its own). **Measured on Katana, 2026-12-10 (his timing, rough):** a whole 1000D JPEG, RAW and JPEG saved, was kept in a few seconds, under 7 s; the companion's log has the JPEG on the card at 21:14:22.9 and kept at 21:14:29.2, the click falling between. A 1000D on RAW alone answers `raw-only`, and the page says so. Not yet measured: a D7000 JPEG, and whether every camera gives a JPEG thumbnail (one that does not is skipped) |
+| `picture` | `picture saved`, or `picture <reason>`: `no-camera`, `no-picture`, `raw-only`, `busy`, `slow`, `not-kept`, `error-<reason>` | **The USB camera companion only, since 0.3.0** (written 2026-12-10, his call; the tester's ask of 2026-12-08). Reads the latest shot's whole JPEG off the card into `/tmp/layer-intervalometer-usb-pictures/picture.jpg`, up to 25 s; refused while a shot runs. Each new file's thumbnail is kept there unasked, read after the shot is answered. The plugin (0.5.0) asks it only between prints, serves both pictures behind the same authentication as `/status`, and shows them on a "Latest picture" card while the companion is found (since plugin 0.6.0: the small one in the print card, the whole one in a card of its own). **Measured on a U1, 2026-12-10 (his timing, rough):** a whole 1000D JPEG, RAW and JPEG saved, was kept in a few seconds, under 7 s; the companion's log has the JPEG on the card at 21:14:22.9 and kept at 21:14:29.2, the click falling between. A 1000D on RAW alone answers `raw-only`, and the page says so. Not yet measured: a D7000 JPEG, and whether every camera gives a JPEG thumbnail (one that does not is skipped) |
 | `fault-trace` | `trace count=<n> <traceback>`, the traceback on one line (each backslash doubled, each line ending a backslash and an `n`), or `trace count=<n>` when the last fault has none | **Since box firmware 0.6.1** (his call, 2026-12-05: keep the traces). The last fault's traceback, at most 1200 characters (its end), kept in memory; the count says which fault it belongs to. **Since USB camera companion 0.4.0** the companion answers it the same way, with up to 4000 characters of a Python traceback, its end |
 | `exit-to-prompt` | `exiting` | **Since box firmware 0.4.2.** Ends the box's program and switches Ctrl-C back on, so mpremote can take the board. Never sent by the printer; a person sends it before copying files |
 | anything else | `unknown` | |
@@ -1748,7 +1748,7 @@ What it does:
   faults over two starts, every one `UnicodeError` at `box_main.py` line 98,
   `sys.stdin.read(1)`: a byte arrived that is not valid UTF-8, and reading the console as text
   raised. 0.4.0 caught nothing there, so the program ended: the night of 2026-11-29 fits. The
-  last start, ten faults between 35 s and 54 s after power-up, was on Katana with the plugin
+  last start, ten faults between 35 s and 54 s after power-up, was on a U1 with the plugin
   installed (S23 shots). The Mac soak (24 h 50 min, 0.4.1, `notes/box-soak-20261130-093727.log`)
   caught none, so the bytes come from the printer's side. Who sends them is not known: the stock
   `60-usb-serial.rules` on both U1s only sets mode 0666, and the plugin sends only ASCII.

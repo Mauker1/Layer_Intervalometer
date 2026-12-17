@@ -9,14 +9,14 @@ them, most as a path on the printer's own web server (`/webcam/?action=snapshot`
 asked of the printer itself, on loopback, never through a proxy. A full address (a camera on the
 network) is asked as it is. Only a JPEG is kept.
 
-**Asked twice, the second kept** (0.7.2): on The Engineer, Camera HW Accel's snapshot of the C920
+**Asked twice, the second kept** (0.7.2): on a U1, Camera HW Accel's snapshot of the C920
 (`/webcam2/snapshot.jpg`) answered the first request after a quiet spell with a picture about two
 seconds old, and a request right after it with the picture of that moment (2026-12-14: six of six
 second requests showed the head parked, every first request after about ten quiet seconds showed it
 still over the print). A picture taken for a park has to be the park's, so the first answer is
 thrown away. It costs one more picture over loopback, about 20 ms.
 
-Moonraker's list holds more than cameras: on The Engineer, the printer's screen and the thermal
+Moonraker's list holds more than cameras: on a U1, the printer's screen and the thermal
 camera beside the built-in camera (2026-12-14). So nothing is picked from it: the page lists
 them and the choice is the user's.
 """

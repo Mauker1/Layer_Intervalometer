@@ -8,7 +8,7 @@ the key in `X-API-KEY`, on `https://<console>/proxy/protect/integration/v1`. A c
 its own, which no browser or library trusts; the "own certificate" setting accepts it, as Home
 Assistant's integration does, and is on by default.
 
-Measured from The Engineer and his Mac on 2026-12-15 (step 0, DESIGN.md 4.12): the console hands
+Measured from a U1 and his Mac on 2026-12-15 (step 0, DESIGN.md 4.12): the console hands
 out a picture it renders afresh about every 0.5 s, so a picture is 0.2 to 0.7 s old whenever it
 is asked, quiet or not; a second ask brings the same frame or one as old, so it is asked once.
 `highQuality=true` asks for 1080p or more: a G4 Bullet gives 2688 x 1512 either way, a G3 Instant

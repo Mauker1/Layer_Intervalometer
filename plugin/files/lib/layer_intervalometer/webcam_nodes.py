@@ -5,9 +5,9 @@
 A video node counts as a webcam only when its driver is `uvcvideo` and it is the camera's picture
 node, index 0 (a UVC camera also has a metadata node, index 1). Never by number: on a Snapmaker U1
 `video0` to `video17` are the printer's own camera pipeline, and a webcam plugged in takes the
-next free numbers, `video18` on The Engineer; on a Raspberry Pi it was `video0`. Neither is ever
+next free numbers, `video18` on a U1; on a Raspberry Pi it was `video0`. Neither is ever
 guessed. A U1 has no `/dev/v4l/by-id`, so the folder in sysfs is what is read (measured
-2026-12-14, The Engineer and the Ender 2 Pro).
+2026-12-14, a U1 and the Ender 2 Pro).
 """
 
 from __future__ import annotations

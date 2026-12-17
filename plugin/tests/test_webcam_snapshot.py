@@ -24,7 +24,7 @@ NOW_PICTURE = b"\xff\xd8the head parked\xff\xd9"
 
 FIXED_ANSWERS: dict[str, tuple[int, bytes]] = {"/snapshot": (200, PICTURE), "/missing": (404, b"")}
 # Addresses that answer the first ask apart, as (first answer, every later answer). The stale one is
-# how Camera HW Accel's snapshot answered on The Engineer (2026-12-14): an old picture to the first
+# how Camera HW Accel's snapshot answered on a U1 (2026-12-14): an old picture to the first
 # ask after a quiet spell, the picture of the moment right after.
 FIRST_ASK_ANSWERS: dict[str, tuple[tuple[int, bytes], tuple[int, bytes]]] = {
     "/stale-first": ((200, STALE_PICTURE), (200, NOW_PICTURE)),

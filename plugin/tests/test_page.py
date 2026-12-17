@@ -652,7 +652,7 @@ def test_the_webcam_has_a_row_a_source_and_its_folders() -> None:
 
 
 def test_the_webcam_takes_pictures_only_once_ticked() -> None:
-    # It writes to the printer's disk, about 140 MB a print (The Engineer, 2026-12-14).
+    # It writes to the printer's disk, about 140 MB a print (a U1, 2026-12-14).
     page = layer_intervalometer.render_status_page("0.0.0")
     assert '["webcam", "Webcam"]' in page.split("var OPT_IN_KINDS = ")[1].split(";")[0]
     assert "Tick Webcam under What fires " in page

@@ -149,7 +149,7 @@ def test_a_snapshot_kept_is_the_moments_not_the_stale_first_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # 0.7.2: Camera HW Accel's snapshot answered the first ask after a quiet spell with a picture
-    # about two seconds old (The Engineer, 2026-12-14), so every parked picture showed the head
+    # about two seconds old (a U1, 2026-12-14), so every parked picture showed the head
     # over the print. The output asks again and keeps the second answer.
     answers = iter([b"\xff\xd8two seconds old", b"\xff\xd8the head parked"])
     monkeypatch.setattr(webcam_snapshot, "snapshot_bytes", lambda url, timeout_s=5.0: next(answers))

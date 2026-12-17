@@ -305,7 +305,7 @@ def wait_until(condition: Callable[[], bool], seconds: float = 2.0) -> None:
 
 
 def test_a_file_kept_in_the_camera_memory_marks_it_as_having_no_card() -> None:
-    # A 1000D with no card, on Katana, 2026-12-11: `//capt0000.cr2` instead of a card's folder.
+    # A 1000D with no card, on a U1, 2026-12-11: `//capt0000.cr2` instead of a card's folder.
     camera = PretendCamera()
     told = ToldNews()
     camera_worker = CameraWorker(lambda: camera, told, pictures=None)

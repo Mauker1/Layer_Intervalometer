@@ -37,7 +37,7 @@ while one runs:
 
 Since 0.4.1 a camera with no card is told apart. A Canon with no card keeps each picture in its
 own memory and names it there, `//capt0000.cr2`, rather than in a folder of a card,
-`/store_00020001/DCIM/...` (a 1000D on Katana, 2026-12-11), and such a picture is lost. A new file
+`/store_00020001/DCIM/...` (a 1000D on a U1, 2026-12-11), and such a picture is lost. A new file
 with no folder marks the camera as having no card: it is told to `news.card`, for the companion's
 `card` answer, and every shot from then on is answered `no-card`, a miss, until a file lands on a
 card again or the camera is opened again. The shot whose file showed it was answered before the
