@@ -20,6 +20,22 @@ own: the page only ever shows whether one is set, with Replace and Clear, and it
 settings, the status or the log. Consoles come with a certificate of their own, accepted while
 "The console uses its own certificate" is ticked (it is by default).
 
+**A camera in Home Assistant can take the pictures.** "Webcam pictures from" also offers a camera
+in Home Assistant, laid out as Protect's: Home Assistant's address as you open it in a browser
+(no port is assumed: newer Home Assistant OS installs answer on port 80, older ones on 8123), a
+long-lived access token made on your Home Assistant profile, and the camera picked from Home
+Assistant's own list. Any camera Home Assistant shows works, Home Assistant doing the video
+decoding rather than the printer. The token is kept as Protect's key is, in a file of its own:
+never shown, with Replace and Clear. Measured on two cameras: a UniFi camera through Home
+Assistant is as fresh and as quick as through Protect; a camera Home Assistant reads only from a
+video stream (a Tapo C100, through Generic Camera) gives a picture of the moment, but after about
+2.5 s.
+
+**The Webcam row says when a picture is slower than the park's wait.** With parked pictures on,
+a picture that took longer to come back than the head waits at the park may show the head
+leaving. The Webcam row now says how long the last picture took and which wait to set. This
+holds for every source: a stream camera through Home Assistant needs 3 to 3.5 s.
+
 **Delete and Clear all ask once more for a few seconds only.** The first press still turns the
 button into "Delete ... for good", but left unpressed it goes back to its first words after a few
 seconds. Before, it stayed that way until a second press or a reload, so a stray press much later

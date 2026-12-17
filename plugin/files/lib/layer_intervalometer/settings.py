@@ -93,10 +93,11 @@ class IntervalometerSettings:
     # Where the webcam's pictures come from when not from the webcam itself (0.7.0): a snapshot
     # address chosen or typed on the page; empty for the webcam on the printer's USB.
     webcam_snapshot_url: str = ""
-    # A camera's console asked for each picture instead (0.7.4, his calls of 2026-12-15): UniFi
-    # Protect, its address, the camera's id, and whether the console's own certificate is
-    # accepted (on: consoles come with one no library trusts). The key is not a setting: it is
-    # kept apart and never shown (`network_camera_key.py`).
+    # A camera's console asked for each picture instead (0.7.4, his calls of 2026-12-15 and 17):
+    # UniFi Protect or Home Assistant, its address, the camera's id (a Home Assistant camera
+    # entity), and whether its own certificate is accepted (on: consoles come with one no library
+    # trusts). The key or token is not a setting: it is kept apart and never shown
+    # (`network_camera_key.py`).
     network_camera_kind: str = ""
     network_camera_address: str = ""
     network_camera_id: str = ""

@@ -61,11 +61,12 @@ OPT_IN_OUTPUT_KINDS = ("servo", "webcam")
 INFRARED_CODES = ("nikon", "canon", "pentax", "sony")
 SNAPSHOT_ADDRESS_STARTS = ("/", "http://", "https://")
 VIDEO_STREAM_STARTS = ("rtsp://", "rtsps://")
-# Where the webcam's pictures come from when a camera's console is asked (0.7.4): none, or UniFi
-# Protect. Home Assistant joins it once measured (DESIGN.md 4.12).
-NETWORK_CAMERA_KINDS = ("", "protect")
+# Where the webcam's pictures come from when a camera's console is asked (0.7.4): none, UniFi
+# Protect, or Home Assistant (measured 2026-12-17, DESIGN.md 4.12).
+NETWORK_CAMERA_KINDS = ("", "protect", "home_assistant")
 CONSOLE_ADDRESS_STARTS = ("http://", "https://")
-NETWORK_CAMERA_ID = re.compile(r"^[A-Za-z0-9._:-]{0,100}$")
+# A Protect camera's id, or a Home Assistant camera entity (`camera.<area>_<name>_..._channel`).
+NETWORK_CAMERA_ID = re.compile(r"^[A-Za-z0-9._:-]{0,255}$")
 LONGEST_SNAPSHOT_ADDRESS = 500
 FAULTS_SEEN_MARK = re.compile(r"^(\d{1,9}:\d{0,12})?$")
 # The printer's own timelapse during a print with parked pictures (0.6.3, his call 2026-12-13):

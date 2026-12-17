@@ -12,8 +12,8 @@ on a USB cable, and the box presses the camera's shutter. By cable, by infrared,
 shutter button, or through a phone over Bluetooth (the phone pairs with the box, not with the
 printer). A camera on the printer's USB works too, with no box at all, when it can be fired over
 USB, and so does a USB webcam, which the plugin reads itself and whose pictures it keeps on the
-printer, or any camera on your network that gives a picture at a snapshot address, or a UniFi
-Protect camera through its console.
+printer, or any camera on your network that gives a picture at a snapshot address, a UniFi
+Protect camera through its console, or any camera Home Assistant shows.
 
 An intervalometer is the remote that makes a camera take a picture every so often. This one's
 interval is a layer.

@@ -22,13 +22,16 @@ not get a picture from it, which the page says as the console's answer (`protect
 from __future__ import annotations
 
 import json
-import ssl
-from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
-from urllib.request import HTTPSHandler, OpenerDirector, ProxyHandler, Request, build_opener
+from urllib.request import Request
 
+from layer_intervalometer.network_camera import (
+    ConsoleCamera,
+    certificate_was_refused,
+    console_opener,
+)
 from layer_intervalometer.webcam_snapshot import SNAPSHOT_TIMEOUT_S, SnapshotError, jpeg_answer
 
 INTEGRATION_API = "/proxy/protect/integration/v1"
@@ -43,24 +46,6 @@ NO_CAMERA = "protect-no-camera"
 KEY_REFUSED = "protect-key-refused"
 CERTIFICATE_REFUSED = "protect-certificate"
 FULL_HD_REFUSED = "protect-full-hd-refused"
-
-
-@dataclass(frozen=True)
-class ProtectCamera:
-    """One camera of one console, as the settings name it."""
-
-    address: str
-    camera_id: str
-    own_certificate: bool = True
-
-
-def console_opener(own_certificate: bool) -> OpenerDirector:
-    """Straight to the console, never through a proxy; its own certificate accepted if asked."""
-    context = ssl.create_default_context()
-    if own_certificate:
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
-    return build_opener(ProxyHandler({}), HTTPSHandler(context=context))
 
 
 def console_request(address: str, path: str, key: str, accept: str) -> Request:
@@ -78,13 +63,12 @@ def refusal_reason(refusal: HTTPError) -> str:
 
 
 def failure_reason(failure: URLError | OSError) -> str:
-    reason = getattr(failure, "reason", failure)
-    if isinstance(reason, ssl.SSLCertVerificationError):
+    if certificate_was_refused(failure):
         return CERTIFICATE_REFUSED
     return "snapshot-unreachable"
 
 
-def protect_snapshot(camera: ProtectCamera, key: str, high_quality: bool) -> bytes:
+def protect_snapshot(camera: ConsoleCamera, key: str, high_quality: bool) -> bytes:
     """The camera's picture as the console has it now. SnapshotError with the reason."""
     if not key:
         raise SnapshotError(NO_KEY)

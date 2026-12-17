@@ -254,7 +254,9 @@ WEBCAM = FiringGuide(
         " there only for a camera on your network, or when the box card says another program"
         " streams the webcam. For a UniFi Protect camera, choose it there, give the console's"
         " address, set its API key (made in Protect's settings, under Integrations), pick the"
-        " camera, then Save the outputs.",
+        " camera, then Save the outputs. For a camera in Home Assistant, the same with Home"
+        " Assistant's address as you open it, port included, and a long-lived access token made"
+        " on your Home Assistant profile, under Security.",
     ],
     "The box card's Webcam row names the webcam, or the program streaming it. Press Test shot:"
     ' "webcam: sent" means its picture was kept, and the print card shows it. Recent prints'
@@ -275,6 +277,12 @@ WEBCAM = FiringGuide(
         " snapshot for some cameras (a G3 Instant gives 640 x 360, third-party cameras their"
         " normal snapshot), and the Webcam row says so with the size. A G4 Bullet gives its"
         " whole picture.",
+        "<q>Home Assistant refused the access token</q>: make a new one on your profile, then"
+        " Replace it. <q>Home Assistant has no such camera (404)</q>: the camera was renamed or"
+        " removed there; choose it again from the list.",
+        "<q>The last picture took 2.5 s to come back, longer than the head waits at the"
+        " park</q>: raise the park's wait to the seconds it says. A camera Home Assistant reads"
+        " from a video stream (a Tapo, through Generic Camera) takes about 2.5 s a picture.",
         "<q>the UniFi Protect console could not get a picture from this camera (500)</q>: the"
         " console itself has no picture of it; check that it shows live in Protect. Some"
         " third-party cameras adopted into Protect give none.",

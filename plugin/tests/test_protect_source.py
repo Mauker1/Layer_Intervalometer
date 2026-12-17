@@ -11,8 +11,8 @@ import stat
 from pathlib import Path
 
 import pytest
+from layer_intervalometer.network_camera import ConsoleCamera
 from layer_intervalometer.network_camera_key import NetworkCameraKey
-from layer_intervalometer.protect_snapshot import ProtectCamera
 from layer_intervalometer.protect_source import ProtectSource, chosen_protect_camera
 from layer_intervalometer.request_body import BadRequestError
 from layer_intervalometer.settings import IntervalometerSettings
@@ -31,7 +31,7 @@ from protect_console_stand_in import (
 )
 
 
-def source_for(camera: ProtectCamera | None, key: str = FAKE_KEY) -> ProtectSource:
+def source_for(camera: ConsoleCamera | None, key: str = FAKE_KEY) -> ProtectSource:
     kept = NetworkCameraKey(None)
     if key:
         kept.save(key)
@@ -40,7 +40,7 @@ def source_for(camera: ProtectCamera | None, key: str = FAKE_KEY) -> ProtectSour
 
 def test_a_picture_is_asked_once_in_high_quality_with_the_key_in_its_header() -> None:
     with protect_console() as (address, record):
-        camera = ProtectCamera(address, FULL_HD_CAMERA)
+        camera = ConsoleCamera(address, FULL_HD_CAMERA)
         assert source_for(camera).picture(camera) == PICTURE
     assert record.requests == [
         (f"{API}/cameras/{FULL_HD_CAMERA}/snapshot?highQuality=true", FAKE_KEY)
@@ -50,7 +50,7 @@ def test_a_picture_is_asked_once_in_high_quality_with_the_key_in_its_header() ->
 def test_a_camera_without_full_hd_gives_its_small_picture_and_is_remembered() -> None:
     # The G3 Instant on Protect 7.4.114 (2026-12-15): 400, "does not support full HD snapshot".
     with protect_console() as (address, record):
-        camera = ProtectCamera(address, SMALL_ONLY_CAMERA)
+        camera = ConsoleCamera(address, SMALL_ONLY_CAMERA)
         source = source_for(camera)
         assert source.picture(camera) == SMALL_PICTURE
         assert source.picture(camera) == SMALL_PICTURE
@@ -64,16 +64,16 @@ def test_a_camera_without_full_hd_gives_its_small_picture_and_is_remembered() ->
 
 def test_a_wrong_key_an_unknown_camera_and_a_missing_key_each_say_why() -> None:
     with protect_console() as (address, record):
-        known = ProtectCamera(address, FULL_HD_CAMERA)
+        known = ConsoleCamera(address, FULL_HD_CAMERA)
         assert source_for(known, "not-the-key").picture(known) == "protect-key-refused"
-        unknown = ProtectCamera(address, "6628ffff0000000000000009")
+        unknown = ConsoleCamera(address, "6628ffff0000000000000009")
         assert source_for(unknown).picture(unknown) == "protect-http-404"
         asked_before = len(record.requests)
         assert source_for(known, key="").picture(known) == "protect-no-key"
-        nameless = ProtectCamera(address, "")
+        nameless = ConsoleCamera(address, "")
         assert source_for(nameless).picture(nameless) == "protect-no-camera"
         assert len(record.requests) == asked_before
-        silent = ProtectCamera("http://127.0.0.1:9", FULL_HD_CAMERA)
+        silent = ConsoleCamera("http://127.0.0.1:9", FULL_HD_CAMERA)
         assert source_for(silent).picture(silent) == "snapshot-unreachable"
 
 
@@ -105,11 +105,11 @@ def test_a_key_that_is_not_one_word_is_refused_without_repeating_it(posted: obje
 
 def test_the_page_is_told_whether_a_key_is_set_and_never_the_key(tmp_path: Path) -> None:
     with protect_console() as (address, _):
-        camera = ProtectCamera(address, FULL_HD_CAMERA)
+        camera = ConsoleCamera(address, FULL_HD_CAMERA)
         webcam = WebcamOutput(
             WebcamPictures(tmp_path / "webcam", free_space_floor=0), lambda: "", find_nodes=list
         )
-        webcam.protect = source_for(camera)
+        webcam.consoles = (source_for(camera),)
         assert webcam.available()
         _, fired = webcam.fire(1, TEST_SHOT)
         report = webcam.report()
@@ -127,7 +127,7 @@ def test_the_settings_choose_a_protect_camera_only_when_its_kind_is_protect() ->
         network_camera_address="https://192.0.2.1",
         network_camera_id=FULL_HD_CAMERA,
     )
-    assert chosen_protect_camera(settings) == ProtectCamera(
+    assert chosen_protect_camera(settings) == ConsoleCamera(
         "https://192.0.2.1", FULL_HD_CAMERA, own_certificate=True
     )
 
@@ -136,7 +136,7 @@ def test_a_camera_the_console_has_no_picture_of_is_missed_with_the_consoles_answ
     # 2026-12-15: a third-party camera adopted into Protect, refused full HD, then 500
     # "Unexpected error" for its normal snapshot too.
     with protect_console() as (address, record):
-        camera = ProtectCamera(address, PICTURELESS_CAMERA)
+        camera = ConsoleCamera(address, PICTURELESS_CAMERA)
         assert source_for(camera).picture(camera) == "protect-http-500"
     assert record.paths() == [
         f"{API}/cameras/{PICTURELESS_CAMERA}/snapshot?highQuality=true",

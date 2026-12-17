@@ -16,10 +16,10 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
+from layer_intervalometer.network_camera import ConsoleCamera
 from layer_intervalometer.network_camera_key import NetworkCameraKey
 from layer_intervalometer.protect_snapshot import (
     FULL_HD_REFUSED,
-    ProtectCamera,
     protect_cameras,
     protect_snapshot,
 )
@@ -29,11 +29,11 @@ from layer_intervalometer.webcam_snapshot import SnapshotError
 PROTECT_KIND = "protect"
 
 
-def chosen_protect_camera(settings: IntervalometerSettings) -> ProtectCamera | None:
+def chosen_protect_camera(settings: IntervalometerSettings) -> ConsoleCamera | None:
     """The Protect camera the settings choose, or None when the pictures come from elsewhere."""
     if settings.network_camera_kind != PROTECT_KIND:
         return None
-    return ProtectCamera(
+    return ConsoleCamera(
         settings.network_camera_address,
         settings.network_camera_id,
         settings.network_camera_own_certificate,
@@ -44,22 +44,25 @@ class ProtectSource:
     """The camera chosen, the key, and which cameras gave only their small picture since the
     service started."""
 
+    kind = PROTECT_KIND
+    label = "UniFi Protect"
+
     def __init__(
-        self, key: NetworkCameraKey, chosen: Callable[[], ProtectCamera | None]
+        self, key: NetworkCameraKey, chosen: Callable[[], ConsoleCamera | None]
     ) -> None:
         self.key = key
         self.chosen = chosen
         self.lock = threading.Lock()
         self.small_only: set[str] = set()
 
-    def picture(self, camera: ProtectCamera) -> bytes | str:
+    def picture(self, camera: ConsoleCamera) -> bytes | str:
         """The camera's picture, or the one word that says why there is none."""
         try:
             return self.best_picture(camera)
         except SnapshotError as failure:
             return failure.reason
 
-    def best_picture(self, camera: ProtectCamera) -> bytes:
+    def best_picture(self, camera: ConsoleCamera) -> bytes:
         key = self.key.read()
         if self.gives_small_only(camera):
             return protect_snapshot(camera, key, high_quality=False)
@@ -72,7 +75,7 @@ class ProtectSource:
             self.small_only.add(camera.camera_id)
         return protect_snapshot(camera, key, high_quality=False)
 
-    def gives_small_only(self, camera: ProtectCamera) -> bool:
+    def gives_small_only(self, camera: ConsoleCamera) -> bool:
         with self.lock:
             return camera.camera_id in self.small_only
 

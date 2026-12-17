@@ -125,7 +125,10 @@ def test_a_whole_number_of_seconds_is_taken_as_seconds() -> None:
         ),
         ({"webcam_snapshot_url": "RTSPS://cam.example/s"}, "is a video stream"),
         # 0.7.4: a camera's console.
-        ({"network_camera_kind": "nest"}, "network_camera_kind must be one of , protect"),
+        (
+            {"network_camera_kind": "nest"},
+            "network_camera_kind must be one of , protect, home_assistant",
+        ),
         ({"network_camera_address": "console.example"}, "must start with https:// or http://"),
         ({"network_camera_address": "https://a b"}, "one address of printable text"),
         ({"network_camera_id": "../cameras"}, "a camera's id as its console lists it"),
@@ -259,3 +262,17 @@ def test_a_protect_camera_is_kept_as_posted_and_its_key_is_no_setting() -> None:
     assert changed.network_camera_id == "6628aaaa0000000000000001"
     assert changed.network_camera_own_certificate is False
     assert not any("key" in name for name in changed.as_report())
+
+
+def test_a_home_assistant_camera_entity_is_kept_as_posted() -> None:
+    # 0.7.4: an entity id carries Home Assistant's area and channel, longer than a Protect id.
+    entity = "camera.bedroom_g3_instant_high_resolution_channel_" + "x" * 150
+    posted = {
+        "network_camera_kind": "home_assistant",
+        "network_camera_address": "http://192.0.2.16",
+        "network_camera_id": entity,
+    }
+    changed = changed_settings(DEFAULTS, posted)
+    assert changed.network_camera_kind == "home_assistant"
+    assert changed.network_camera_address == "http://192.0.2.16"
+    assert changed.network_camera_id == entity

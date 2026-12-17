@@ -12,7 +12,8 @@
   being followed.
 - Since 0.7.0 the webcam, held by the box watch and fired beside the box, with its pictures in
   the folder given on the command line and filed under the print being followed. Since 0.7.4 its
-  pictures can come from a UniFi Protect camera, the console's key in a file of its own.
+  pictures can come from a UniFi Protect camera, the console's key in a file of its own, or from
+  a camera Home Assistant knows, its token in a file beside the key's.
 """
 
 from __future__ import annotations
@@ -22,12 +23,18 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 from typing import Any
 
 from layer_intervalometer.background_scripts import BackgroundScripts
 from layer_intervalometer.box_watch import BoxWatch
 from layer_intervalometer.fault_history import FaultHistory
 from layer_intervalometer.free_running_timer import FreeRunningTimer
+from layer_intervalometer.home_assistant_source import (
+    TOKEN_FILE_NAME,
+    HomeAssistantSource,
+    chosen_home_assistant_camera,
+)
 from layer_intervalometer.job_history import ending_from_history
 from layer_intervalometer.moonraker import read_print_status
 from layer_intervalometer.moonraker_script import run_gcode_script
@@ -65,6 +72,11 @@ def chosen_outputs(box: dict[str, Any], settings: IntervalometerSettings) -> lis
     return chosen_for(box, settings.outputs_off, settings.infrared_codes, settings.outputs_on)
 
 
+def token_file_beside(key_file: Path | None) -> Path | None:
+    """Home Assistant's token file, beside Protect's key file; none when that is in memory."""
+    return None if key_file is None else key_file.with_name(TOKEN_FILE_NAME)
+
+
 def start_thread(target: Callable[[], None], purpose: str) -> None:
     threading.Thread(target=target, name=f"layer-intervalometer-{purpose}", daemon=True).start()
 
@@ -96,12 +108,16 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         NetworkCameraKey(arguments.network_camera_key_file),
         lambda: chosen_protect_camera(settings_store.current()),
     )
+    home_assistant = HomeAssistantSource(
+        NetworkCameraKey(token_file_beside(arguments.network_camera_key_file)),
+        lambda: chosen_home_assistant_camera(settings_store.current()),
+    )
     box_watch.webcam = WebcamOutput(
         WebcamPictures(arguments.webcam_pictures_dir),
         lambda: settings_store.current().webcam_snapshot_url,
         print_follower.followed_print,
     )
-    box_watch.webcam.protect = protect
+    box_watch.webcam.consoles = (protect, home_assistant)
     box_watch.webcam_wanted = lambda: webcam_is_chosen(
         settings_store.current().outputs_off, settings_store.current().outputs_on
     )
@@ -119,5 +135,6 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         box_watch.webcam.pictures,
         arguments.moonraker,
         protect,
+        home_assistant,
     )
     return ServiceParts(box_watch, print_follower, timer, sources)

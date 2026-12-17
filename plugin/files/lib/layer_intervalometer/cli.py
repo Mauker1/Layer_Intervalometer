@@ -74,8 +74,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--network-camera-key-file",
         type=Path,
         default=None,
-        help="Where a camera console's key is kept, readable by this user only. Without it the "
-        "key lives in memory until a restart.",
+        help="Where a camera console's key is kept, readable by this user only; Home Assistant's "
+        "token is kept beside it. Without it both live in memory until a restart.",
     )
     return parser
 

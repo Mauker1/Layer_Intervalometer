@@ -1415,12 +1415,12 @@ the picture at each shot, so that I can make the timelapse with what I have.
 shoots. (Measured since: the C920 through HW Accel and read directly, 2026-12-14; the Ender 2 Pro
 through crowsnest, 2026-12-15.)
 
-### 4.12 A camera's console: UniFi Protect (plugin 0.7.4, his calls of 2026-12-14 and 15; step 0 measured)
+### 4.12 A camera's console: UniFi Protect and Home Assistant (plugin 0.7.4, his calls of 2026-12-14 to 17; step 0 measured)
 
 **Why:** a camera already on the network, behind a console that decodes it, costs the printer one
 HTTP request a picture and no video decoding (ffmpeg is too heavy for printers with 256 to 512 MB;
-section 4.11). Home Assistant's camera entities come next, measured first (handoff file 34); this
-section is UniFi Protect's own API.
+section 4.11). UniFi Protect's own API first; Home Assistant's camera entities after their own
+step 0 (2026-12-17, below), which brings any camera Home Assistant shows.
 
 **Step 0, measured 2026-12-15** (`probe.py` on his Mac, a clock on the screen in front of the
 camera, the same clock for the request's send time; results kept privately, they show his rooms):
@@ -1466,8 +1466,44 @@ camera, the same clock for the request's send time; results kept privately, they
   with a certificate no library trusts, as Home Assistant's integration also allows.
 - **Standard library only:** `urllib` with an `HTTPSHandler` of its own context, never a proxy.
 
-*Not yet:* Home Assistant camera entities (step 0 first: HA's `camera_proxy` for the G3, and the
-Tapo C100 when it arrives); RTSP and ONVIF.
+**Home Assistant, step 0 measured 2026-12-17** (`probe.py`, the same clock; his Home Assistant OS
+18.4, Core 2026.11.2, which answers on **port 80**, 8123 closed, as new installs do since 2026.8;
+a user made for the printers, not an administrator, with a long-lived token):
+
+- **The G3 Instant through Home Assistant's UniFi Protect integration** (`camera_proxy` of the
+  high, medium and low channel entities): 41 of 41 each, **640 x 360 on every channel**, ages 0.04
+  to 0.51 s where the clock was readable, on the same 0.5 s beat as Protect direct; 85 to 492 ms
+  a request, median about 135 ms; "Preload stream" on or off changes nothing. Home Assistant
+  hands on Protect's own snapshot; it decodes nothing for this camera.
+- **A Tapo C100 through Generic Camera** (RTSP `stream1` and `stream2`, no still image URL:
+  Tapo cameras have none; the official TP-Link integration refused the camera, and the
+  community one also takes its picture from the stream): 41 of 41 each, HD 1920 x 1080, SD
+  1280 x 720. **The picture is of a moment 2.03 to 2.21 s after the ask**, and arrives 2.35 to
+  2.67 s after it, after quiet spells, back to back and every 2 s alike: Home Assistant opens
+  the stream for each ask and keeps its first whole picture. Never stale, but slow. Generic Camera
+  offers no "Preload stream" here, so there is no warm path.
+
+**The shape for Home Assistant (his calls of 2026-12-17):**
+
+- **Laid out as Protect's:** `network_camera_kind` "home_assistant", the same address, id, tick
+  and camera list fields (`page_console_view.py` serves both kinds, `CONSOLE_KINDS` holding what
+  differs). The address is taken whole, no port assumed. The id is the camera entity
+  (`camera.<area>_<name>`, up to 255 characters). The list is `/api/states`, the entities whose
+  id starts `camera.`, named by their `friendly_name`.
+- **The token apart, as the key:** posted to `/webcam/home-assistant/key` and `key-clear`, kept
+  in `home-assistant-token` beside the key's file (the same argument, no new one), sent as
+  `Authorization: Bearer`. Refusals: `home-assistant-token-refused` (401, 403),
+  `home-assistant-http-<code>` (404 worded as no such camera), `home-assistant-certificate`.
+- **One ask a shot.** A picture through Home Assistant is never older than Protect's, and a
+  stream camera's is newer than the ask.
+- **The park's wait (his pick 1 of three, 2026-12-17):** every picture's time to come back is
+  kept (`last_answer_s` in `/status`, any source), and with parked pictures on, the Webcam row
+  warns when it is longer than the park's wait, naming a wait half a second above it, rounded up
+  to the half second. Not chosen: raising the wait by itself (the user loses the say), or
+  holding the head until the picture comes (a change to the park package).
+
+*Not yet:* RTSP and ONVIF straight from the printer (the 2.1 s is the camera's to give a whole
+picture; the printer would wait as long and decode H.264 besides, section 4.11).
 
 ## 5. The line protocol (proposal)
 
