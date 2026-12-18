@@ -72,7 +72,7 @@ buy me a coffee:
 
 **A box**, one of:
 
-- **The carrier board (recommended):** a Seeed XIAO ESP32-C3 on our own board, with the shutter cable jack, an infrared light, a servo header, a button and a status light. Currently built on a 4 x 6 cm perfboard (section 3); a printed board is on its way (section 3.5).
+- **The carrier board (recommended):** a Seeed XIAO ESP32-C3 on our own board, with the shutter cable jack, an infrared light, a servo header, a button and a status light. Built on our printed board (section 3.5) or on a 4 x 6 cm perfboard (section 3).
 - **A bare ESP32-S3 or ESP32-C5 dev board:** Bluetooth to a phone only, no soldering.
 - **No box**, for a camera on the printer's USB (section 7.5) or a webcam (section 7.6).
 
@@ -151,10 +151,49 @@ Check with the meter:
 
 **Keep the camera unplugged until the box's firmware is running.**
 
-### 3.5 The printed carrier board (not shipped yet)
+### 3.5 The printed carrier board
 
 The same circuit as a printed board, so the box takes an afternoon of soldering instead of a
-weekend of wiring. **Version 1 is designed and its boards are being made; it has not been built or tested yet**, so build the perfboard above for now. This section gets its build steps once the boards are here and checked.
+weekend of wiring. **Version 1 is built and tested:** on the first board, the test button fired a
+camera on the shutter cable, the infrared light and the servo, and a 12-LED ring showed every
+state of the box. The firmware is the same as the perfboard's (`xiao-c3-carrier`).
+
+<!-- Photo of the built board goes here (images/carrier-pcb-v1-built.jpg, re-saved with PIL, no EXIF). -->
+
+#### Parts
+
+The parts of section 3.2, without the perfboard and the wires. Two differences:
+
+- **The status light:** either a 5 mm addressable LED in LED1 (the PL9823-F5's pin order; check
+  yours, makers differ), or a ring of lights on J3's three holes (data, 5 V, ground, as marked beside them).
+  A 3-pin header with jumper wires to the ring's plug works. Not both.
+- **The button:** two or four legs; the extra holes stay empty.
+
+#### Solder in this order
+
+Lowest parts first, so the board lies flat on the bench for each one:
+
+1. The resistors, flat on the board: R1, R2, R9 330 ohm; R6, R7, R8 10 kohm; R3, R4 1 kohm; R5 36 ohm.
+2. DR1 (1N4007), its band on the side marked **K**.
+3. U1 and U2 (PC817), each dot at the notch of its outline. Solder them straight in; no socket.
+4. Q1 (2N2222A), its flat face on the flat side of the outline. Check its legs first (section 3.3).
+5. IR1, bent over so it points out past the board's edge, its short leg (cathode) in the square pad.
+6. SW1, the button.
+7. C1, its stripe (minus) away from the **+**.
+8. J3 (if you use a ring), J2 (the right-angle header, pins out past the edge), then J1 (the jack).
+9. The XIAO's sockets last: push them onto the XIAO, put it in the holes with its USB toward the
+   edge marked **USB**, and solder them that way so they line up. The holes take 1 x 7 or 1 x 8
+   sockets; with 1 x 7, one hole at the end of each row stays empty.
+
+Then look at the back: no solder bridging two pads, above all along the socket rows and the
+PC817 legs. Wash off the flux with isopropyl alcohol.
+
+#### Before you plug in
+
+The checks of section 3.4 hold here too. Then, with the XIAO in and the camera unplugged: plug in
+USB, put the firmware on (section 4), and press the button. The infrared light flashes (a phone's
+camera shows it), the servo moves, and the status light flashes white. Then plug in the camera's
+cable and press again: it takes a picture.
 
 <p align="center"><img src="images/carrier-pcb-v1-3d.jpg" width="420" alt="Version 1 of the printed carrier board in 3D, with every part in place: the XIAO on its sockets at the top, the jack and the infrared light on the left edge, the servo header on the right"></p>
 
