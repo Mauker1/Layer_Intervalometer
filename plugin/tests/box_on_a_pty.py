@@ -82,8 +82,20 @@ class BoxOnAPty:
         time.sleep(PIECE_GAP_S)
         os.write(self.controller, answer[3:])
 
-    def close(self) -> None:
+    def unplug(self) -> None:
+        """The box goes away while the service holds its port open, as a USB box pulled out does.
+
+        The port's name stays (the service's own descriptor keeps it), but every use of that
+        descriptor now fails with EIO: what a box unplugged and plugged back looks like to it.
+        """
         self.stopping.set()
         self.thread.join(timeout=2)
         os.close(self.controller)
+        self.controller = -1
+
+    def close(self) -> None:
+        self.stopping.set()
+        self.thread.join(timeout=2)
+        if self.controller != -1:
+            os.close(self.controller)
         os.close(self.port_side)

@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
+import errno
 import os
+import termios
 import threading
 import time
 from collections.abc import Iterator
 
 import pytest
 from box_on_a_pty import BoxOnAPty
+from layer_intervalometer import serial_line
 from layer_intervalometer.serial_line import SerialLine
 
 
@@ -91,5 +94,25 @@ def test_a_clear_with_nothing_waiting_logs_nothing(
         with caplog.at_level("INFO", logger="bespok3d.layer_intervalometer"):
             line.discard_input()
         assert "unasked" not in caplog.text
+    finally:
+        line.close()
+
+
+def test_a_port_failing_under_termios_fails_with_an_os_error(
+    silent_box: BoxOnAPty, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # termios.error is not an OSError: before 0.8.1 it got past every handler for a failing port.
+    # Linux raises it for a flush on a box unplugged under the open port (2026-12-18); macOS does
+    # not for a pseudo-terminal, so the failure is made here, the same on both.
+    def failing_flush(_descriptor: int, _queue: int) -> None:
+        raise termios.error(errno.EIO, "Input/output error")
+
+    line = SerialLine(silent_box.port_path)
+    try:
+        monkeypatch.setattr(serial_line.termios, "tcflush", failing_flush)
+        with pytest.raises(OSError) as failure:
+            line.discard_input()
+        assert failure.value.errno == errno.EIO
+        assert silent_box.port_path in str(failure.value)
     finally:
         line.close()

@@ -5,6 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.8.1
+
+**A box unplugged and plugged back no longer stops the pictures.** Unplugging the box and
+plugging it back while the service ran (for example, moving its XIAO onto a new board) left the
+service holding a dead connection under the same port name. The next use of it failed in a way
+the service did not catch: the page's test shot and "Ask the box now" were answered 502, and
+worse, the threads that watch the box and follow the print stopped, so a print running then took
+no more pictures until the service was restarted. Now a box that fails like this is a shot it did
+not answer: the box is dropped and found again a few seconds later, and the print goes on taking
+its pictures.
+
 ## 0.8.0
 
 **A UniFi Protect camera can take the pictures.** "Webcam pictures from", under the outputs, has
