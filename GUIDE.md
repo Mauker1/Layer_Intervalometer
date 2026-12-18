@@ -602,15 +602,19 @@ the box alone.)
 
 ## 9. Move the head out of the way (parked pictures)
 
-With parking on, the head lifts a little, moves out of the camera's way, holds still for the
-picture and goes back, at each layer picture. It needs three things, once:
+With parking on, at each layer picture the head lifts a little, moves out of the camera's way,
+holds still for the picture, and goes back.
 
-1. **The park macro:** install **layer-intervalometer-park** (or answer yes in the standalone
-   installer). It restarts Klipper once. Use 0.1.0 or newer: with an older one the shortest
-   layers, a few seconds each, can pass without their picture, and the plan card says so.
-2. **One line in the slicer's printer settings**, in **Timelapse G-code**. Snapmaker Orca and
-   mainline OrcaSlicer both have the field, and the same line works in both with
-   layer-intervalometer-park and Layer Intervalometer 0.3.3 or newer:
+<p align="center"><img src="images/parked-end-frame.jpg" width="640" alt="A parked picture: the head at the back of the bed, out of the way, and the finished part in the middle"></p>
+
+*The finished part, parked: the head at the back, out of the camera's way.*
+
+#### Set it up (once)
+
+1. **Install the park macro:** **layer-intervalometer-park**, 0.1.0 or newer (or answer yes in the
+   standalone installer). It restarts Klipper once, so not during a print.
+2. **In the slicer's printer settings, in Timelapse G-code**, put this one line. Snapmaker Orca and
+   mainline OrcaSlicer both have the field, and the line is the same in both:
 
    ```
    LI_PARK_SHOT LAYER={layer_num}
@@ -618,7 +622,7 @@ picture and goes back, at each layer picture. It needs three things, once:
 
    <img src="images/slicer-timelapse-gcode.png" width="560" alt="Snapmaker Orca's Timelapse G-code field holding the one line LI_PARK_SHOT LAYER={layer_num}">
 
-3. **For the finished print to be parked too**, this line at the very top of **Machine end
+3. **For the finished print to be parked too**, put this line at the very top of **Machine end
    G-code**, before anything there moves the head or the bed:
 
    ```
@@ -627,39 +631,50 @@ picture and goes back, at each layer picture. It needs three things, once:
 
    <img src="images/slicer-machine-end-gcode.png" width="560" alt="Snapmaker Orca's Machine end G-code with LI_PARK_SHOT LAYER={total_layer_count} as its first line, above the printer's own end G-code">
 
-Then switch on **Move the head out of the way for each picture** on the plan card. The spot is the
-back of the bed unless you type X and Y (on a Snapmaker U1, X 135.5 and Y 267 keeps clear of the tool docks); the lift is 2 mm and the wait 1.5 s unless you change them. Changing them never needs a reslice.
+4. **Slice again**, then switch on **Move the head out of the way for each picture** on the plan
+   card.
 
-<p align="center"><img src="images/parked-end-frame.jpg" width="640" alt="A parked picture: the head at the back of the bed, out of the way, and the finished part in the middle"></p>
+The park's settings are on the plan card, and changing them never needs a reslice:
 
-*The finished part, parked: the head at the back, out of the camera's way.*
+| Setting | Default |
+| --- | --- |
+| The spot (X and Y) | The back of the bed. On a Snapmaker U1, X 135.5 and Y 267 keeps clear of the tool docks |
+| The lift | 2 mm |
+| The wait at the spot | 1.5 s |
 
-Good to know:
+#### Good to know
 
 - **Keep the print sequence "by layer"** (the slicer's default). "By object" is not supported.
-- **After the last picture the head stays at the spot** (park package 0.3.4 and newer): the End
-  G-code moves it away from there, so it does not go back over the finished part first.
-- **Each park adds a few seconds per layer** (on a U1 about 0.8 s out, the wait, and 0.8 s back).
+- **Each park adds a few seconds per layer:** on a U1 about 0.8 s out, the wait, and 0.8 s back.
   On a 450-layer print that is 15 to 30 minutes.
 - **The empty bed is taken where the head is.**
-- **Mainline OrcaSlicer calls the line at the end of each layer**, Snapmaker Orca at the start of
-  the next; the park comes at the same moment either way. With mainline OrcaSlicer there is no call
-  before the first layer, so the first parked picture shows the first layer printed. Before 0.3.3
-  its parks were skipped: update both packages, and if you had changed the line to
-  `{layer_num + 1}`, put it back to `{layer_num}` and slice again.
+- **After the last picture the head stays at the spot** (park package 0.3.4 and newer), so the End
+  G-code moves it away from there instead of back over the finished part.
 - **A picture that cannot be parked is still taken**, where the head is, and the plan card says
   why: the macro missing, the slicer line missing, a spot out of reach, a Klipper restart.
+- **Mainline OrcaSlicer** calls the line at the end of each layer, Snapmaker Orca at the start of
+  the next; the park comes at the same moment either way. Mainline makes no call before the first
+  layer, so its first parked picture shows the first layer printed.
+- **Old versions:** with a park package older than 0.1.0, the shortest layers can pass without
+  their picture (the plan card says so). Before Layer Intervalometer 0.3.3, mainline OrcaSlicer's
+  parks were skipped: update both packages, and if you had changed the line to
+  `{layer_num + 1}`, put it back to `{layer_num}` and slice again.
 
 ### The printer's own timelapse, parked too (Snapmaker U1)
 
 With **layer-intervalometer-park 0.3.2** and **Layer Intervalometer 0.3.2** or newer, the park
-macro also takes the frames of the U1's built-in camera timelapse. While parking is on and the
-print has the built-in timelapse switched on, the head parks at **every layer** for its frame, on
-the layers your camera skips too, so the built-in video shows the head at the same spot in every
-frame. Your camera still fires only on its own layers.
+macro also takes the frames of the U1's built-in timelapse. While parking is on and the print has
+the built-in timelapse on, the head can park for its frame at **every layer**, so the built-in
+video shows the head at the same spot in every frame. Your camera still fires only on its own
+layers.
 
-**Which frames are parked is your choice** (since plugin 0.6.3): on the plan card, under the
-parking rows, "For the printer's own timelapse, park":
+**The printer's video always comes first:** with parking off, the plugin stopped or not installed,
+the macro takes the built-in frame where the head is, exactly as the stock profile does.
+
+#### Which frames are parked
+
+Your choice, on the plan card under the parking rows: "For the printer's own timelapse, park"
+(since plugin 0.6.3).
 
 | Choice | The built-in video | The print |
 | --- | --- | --- |
@@ -667,36 +682,32 @@ parking rows, "For the printer's own timelapse, park":
 | only on the layers parked for a picture | the head at the spot on your camera's layers, where it is on the others | only your camera's parks |
 | never: its frames are taken where the head is | as with the stock profile | only your camera's parks |
 
-"Never" needs layer-intervalometer-park **0.3.4**; with an older park package the frames on your
-camera's layers are still parked, and the plan card says to update.
+"Never" needs layer-intervalometer-park **0.3.4**; with an older one the frames on your camera's
+layers are still parked, and the plan card says to update.
 
-The printer's video always comes first: with parking off, the plugin stopped, or the plugin not
-installed, the macro takes the built-in frame where the head is, exactly as the stock profile
-does, so the built-in video is as it was.
+While the built-in timelapse records, the print card says so and how its frames are parked. On a
+U1 it also links to Fluidd's Timelapse page, where the printer keeps its own videos.
 
-While the built-in timelapse records, the print card says so, and how its frames are parked. On a
-U1 the print card also links to Fluidd's Timelapse page, where the printer keeps its own videos.
+#### What parking every frame costs
 
-**Parking every frame makes the print longer.** While the built-in timelapse records, every layer
-parks, about 4.5 s a layer:
+About 4.5 s a layer:
 
 | Part of a park | About |
 | --- | --- |
 | Lift and move to the spot | 0.8 s |
-| Wait at the spot before the frame | 1.5 s (a setting, see below) |
+| Wait at the spot before the frame | 1.5 s (a setting, below) |
 | Wait for the frame to be taken | 0.5 s (on your camera's layers, the page's wait instead) |
 | Move back and lower | 0.8 s |
 
-A 15-layer test cube takes about a minute longer, a 300-layer print about 23 minutes, a 450-layer
-print about 34. The 1.5 s wait is needed: during a print the U1's camera shows the head as it was
-up to about a second earlier, so a frame asked for as soon as the head arrives still shows it
-moving. The plan card shows the cost during the print.
+So a 15-layer test cube takes about a minute longer, a 300-layer print about 23 minutes, and a
+450-layer print about 34. The plan card shows the cost during the print.
 
-**The wait before the frame is a setting** (since plugin 0.5.0): on the plan card, under the
-parking rows, "For the printer's own timelapse, wait ... seconds at the park before its frame".
-It shows only on a printer with its own timelapse. 1.5 s is the shortest it goes: that is what
-the tests proved. Make it longer if a frame still shows the head moving; a change counts from
-the next print.
+**The wait before the frame is a setting** (since plugin 0.5.0): on the plan card, "For the
+printer's own timelapse, wait ... seconds at the park before its frame". It shows only on a
+printer with its own timelapse, and a change counts from the next print. 1.5 s is the shortest,
+because during a print the U1's camera shows the head as it was up to about a second earlier: a
+frame asked for as soon as the head arrives still shows it moving. Make it longer if a frame
+still does.
 
 #### Turn it on
 
