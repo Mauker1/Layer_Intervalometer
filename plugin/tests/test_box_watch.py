@@ -168,6 +168,50 @@ def test_a_box_that_does_not_answer_a_test_shot_is_dropped(tmp_path: Path) -> No
         hello_only.close()
 
 
+def test_a_shot_on_a_box_unplugged_under_the_open_port_is_unanswered_and_the_box_dropped(
+    tmp_path: Path,
+) -> None:
+    # 2026-12-18: the box was unplugged and plugged back under the same name; the flush before
+    # the test shot raised termios.error (EIO), which no handler caught, and the page got a 502.
+    unplugged_box = BoxOnAPty()
+    try:
+        watch = BoxWatch(tmp_path / "no-by-id-here", unplugged_box.port_path)
+        watch.look_once()
+        unplugged_box.unplug()
+        assert watch.fire_test_shot()["outcome"] == "no-answer"
+        assert watch.line is None
+        assert watch.snapshot()["box"]["state"] == "not-answering"
+    finally:
+        unplugged_box.close()
+
+
+def test_a_box_unplugged_and_back_under_the_same_name_is_dropped_at_the_recheck_and_found_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The same day, the same error stopped the box watch's own thread at its recheck: the port's
+    # name was there again (the same box, plugged back), but the open descriptor was dead.
+    by_id_name = tmp_path / "usb-Espressif_USB_JTAG_serial_debug_unit_00:00:00:00:00:AA-if00"
+    first_plug = BoxOnAPty()
+    second_plug = BoxOnAPty()
+    try:
+        by_id_name.symlink_to(first_plug.port_path)
+        watch = BoxWatch(tmp_path / "no-by-id-here", str(by_id_name))
+        watch.look_once()
+        assert watch.snapshot()["box"]["state"] == "found"
+        first_plug.unplug()
+        by_id_name.unlink()
+        by_id_name.symlink_to(second_plug.port_path)
+        monkeypatch.setattr(box_watch, "RECHECK_INTERVAL_S", 0.0)
+        watch.look_once()
+        assert watch.line is None
+        assert watch.snapshot()["box"]["state"] == "not-answering"
+        watch.look_once()
+        assert watch.snapshot()["box"]["state"] == "found"
+    finally:
+        first_plug.close()
+        second_plug.close()
+
+
 def test_a_test_shot_reads_a_box_that_answers_in_pieces(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
