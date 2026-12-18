@@ -311,10 +311,13 @@ PARKED_PICTURES = (
       <li>Keep the print sequence "by layer", and slice again.</li>
       <li>On the plan card, switch on "Move the head out of the way for each picture". The spot
         is the back of the bed unless you type one; on a U1, X 135.5 and Y 267 keeps clear of the
-        tool docks. The lift is 2 mm and the wait 1.5 s. Changing them needs no reslice.</li>
+        tool docks. The lift is 2 mm and the wait 1.5 s. After the picture the head goes straight
+        on to where the next layer starts, or back to the print first if you choose. Changing
+        them needs no reslice.</li>
     </ol>
     <h3>Check it</h3>
-    <p>On the first due layer the head lifts, goes to the spot, waits, and comes back. Each park
+    <p>On the first due layer the head lifts, goes to the spot, waits, and goes on (with a prime
+      tower behind the part, straight to the tower). Each park
       adds a few seconds to the layer. With mainline OrcaSlicer the first parked picture shows the
       first layer printed: it calls the line after each layer, with none before the first.</p>
     <h3>If it does not park</h3>

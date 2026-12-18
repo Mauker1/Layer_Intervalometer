@@ -76,6 +76,12 @@ FRAMES_ALL_PARKED = "every-frame"
 FRAMES_ON_PICTURE_LAYERS = "picture-layers"
 FRAMES_IN_PLACE = "in-place"
 BUILTIN_FRAME_CHOICES = (FRAMES_ALL_PARKED, FRAMES_ON_PICTURE_LAYERS, FRAMES_IN_PLACE)
+# Where the head goes after a park (0.9.0, his call 2026-12-18): straight on, left at the spot for
+# the slicer's next lines to move it, the default; or back to where it left the print, as before
+# (the only way with a macro older than park 0.4.0). `parked_shots.py` holds the macro to it.
+STRAIGHT_ON = "straight-on"
+BACK_TO_THE_PRINT = "back-to-the-print"
+WAYS_BACK = (STRAIGHT_ON, BACK_TO_THE_PRINT)
 
 
 def switch_value(name: str, value: object) -> bool:
@@ -243,6 +249,7 @@ SETTING_CHECKS: dict[str, Callable[[str, object], Any]] = {
     "park_dwell_s": park_dwell_value,
     "builtin_settle_s": builtin_settle_value,
     "builtin_frames": choice_of(BUILTIN_FRAME_CHOICES),
+    "park_way_back": choice_of(WAYS_BACK),
     "timer_interval_s": interval_value,
     "timer_stop_after_h": run_limit_value,
     "timer_during_a_print": choice_of(TIMER_DURING_A_PRINT),

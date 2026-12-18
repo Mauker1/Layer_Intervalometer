@@ -201,6 +201,8 @@ def test_the_snapshot_says_how_the_printer_answered() -> None:
                 "armed_for_layer": None,
                 "parks": 0,
                 "problem": None,
+                "can_go_straight_on": False,
+                "way_back_held_because": None,
             },
         "builtin_timelapse": {
             "recording": None,
