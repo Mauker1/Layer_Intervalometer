@@ -461,7 +461,7 @@ def test_the_wait_before_the_printers_own_frame_is_a_field_shown_with_its_line()
     assert '<input id="builtin-settle-s" type="number" min="1.5" max="10"' in page
     assert 'document.getElementById("builtin-settle-row").hidden =' in page
     assert '!hasOne || builtinChoiceFollowed(builtin) === "in-place";' in page
-    assert '"park_dwell_s", "builtin_settle_s",' in page
+    assert '"park_dwell_s", "park_way_back",\n    "builtin_settle_s",' in page
 
 
 def test_the_choice_of_built_in_frames_is_a_plan_setting_shown_with_its_line() -> None:

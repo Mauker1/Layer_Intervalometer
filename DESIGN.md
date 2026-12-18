@@ -1310,6 +1310,47 @@ on USB took (`last_shot`), and the page says when the small picture it shows is 
 shot, 20 s after that shot; the print card says when the built-in timelapse records and links to
 Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
 
+**The way back after a park (plugin 0.9.0, park 0.4.0; his call of 2026-12-18, written the same
+night, not yet on a printer).** His test print with colour changes had the prime tower placed
+behind the part, to catch the ooze. In his video the head went to the spot, came back over the
+part, and only then went to the tower: `RESTORE_GCODE_STATE ... MOVE=1` takes the head back to
+where it left the print, and the slicer's own travel to the tower comes after. The drop landed on
+the part. **Read in ten sliced files (`b3_shared/layer-intervalometer/timelapse/gcode/`, the cubes,
+the tree and the eagle, 1,400 parks):** every park in the middle of a print is followed, within
+its first two moves, by a Z move (Snapmaker Orca's spiral lift `G3 Z.. I.. J.. P1`, or a
+`G1 X.. Y.. Z..`) and a travel to an absolute X and Y, before any extrusion; only the End
+G-code's calls are not. So the macro's way back is not needed with Snapmaker Orca: with
+`return_to_print` at 0 the macro puts the state back without moving (as for the end call since
+0.3.4) and the head goes from the spot straight to where the next layer starts. **His call:
+straight on is the default, back to the print stays a choice** (a slicer that extrudes right
+after the line). The macro's own default is 1, so the package alone changes nothing; the service
+holds the variable to the page during a parked print, as it does the built-in flags. **After a
+review the same night:** straight on, the macro takes the lift off at the spot before it puts
+the state back, so the head is at the height the slicer expects even for a slicer that prints on
+with X and Y alone; a print in relative coordinates (G91) at the call goes back, since its next X
+or Y would count from the spot; and the service never arms a park while the macro goes straight
+on against the page or the spot (a setting not taken, Moonraker errors included), trying again at
+each reading, and stops a self-arming macro meanwhile.
+**One case held back:** the spiral lift is a full circle around where the head is, of radius the
+Z hop over 2 pi tan 3 degrees (0.4 mm gave I -0.078 J -1.214, 1.22 mm), so straight on it
+circles the spot and reaches up to twice that from it. A spot closer than 30 mm to an X or Y limit
+goes back to the print instead, and the page says why (`park_way_back.py`). Mainline OrcaSlicer's
+files were not read for this: the choice is there for them. **Measured on his U1 the same night:**
+the tower print with 0.9.0 went from the spot straight to the tower (his word).
+
+**The room is an assumption (a review, 2026-12-18), and his call is to work it out next.** The
+3 degrees is not read from anything: Orca's "Traveling angle" (`travel_slope`) sets it, and a
+flatter angle, like a bigger hop, makes a wider circle. 0.9.0 keeps a fixed 30 mm, room for a hop
+of about 5 mm at 3 degrees (his pick of the three offered; the others were reading the file now,
+or straight on only at the default spot). **Next version (proposed, nothing measured):** at print
+start, read the slicer's own settings from the file being printed, `z_hop`, `z_hop_types` and
+`travel_slope` (Snapmaker Orca writes them in its config block, at the end of the file, as it
+writes `wipe_tower_x` and the rest read in 2026-11), work out the circle from them, and go straight
+on only when it fits inside the reach around the spot; a file without them, or a spiral the
+plugin cannot size, goes back to the print. To measure first: whether Moonraker serves a part of a
+file (a range read of the last few hundred KB), since a whole read is out of the question (the
+eagle is 90 MB), and where the config block starts in a multi-colour file.
+
 ### 4.11 A webcam (plugin 0.7.0, his calls of 2026-12-14; step 0 measured, prints with 0.7.1, the stale snapshot fixed in 0.7.2)
 
 **The story:** as someone with a USB webcam and no camera with a remote, I want the webcam to take

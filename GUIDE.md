@@ -603,7 +603,8 @@ the box alone.)
 ## 9. Move the head out of the way (parked pictures)
 
 With parking on, at each layer picture the head lifts a little, moves out of the camera's way,
-holds still for the picture, and goes back.
+holds still for the picture, and goes straight on to where the next layer starts (or back to the
+print first, if you choose).
 
 <p align="center"><img src="images/parked-end-frame.jpg" width="640" alt="A parked picture: the head at the back of the bed, out of the way, and the finished part in the middle"></p>
 
@@ -641,6 +642,7 @@ The park's settings are on the plan card, and changing them never needs a reslic
 | The spot (X and Y) | The back of the bed. On a Snapmaker U1, X 135.5 and Y 267 keeps clear of the tool docks |
 | The lift | 2 mm |
 | The wait at the spot | 1.5 s |
+| After the picture | Straight on, to where the slicer takes the head next (since 0.9.0) |
 
 #### Good to know
 
@@ -648,6 +650,19 @@ The park's settings are on the plan card, and changing them never needs a reslic
 - **Each park adds a few seconds per layer:** on a U1 about 0.8 s out, the wait, and 0.8 s back.
   On a 450-layer print that is 15 to 30 minutes.
 - **The empty bed is taken where the head is.**
+- **Straight on or back to the print** (Layer Intervalometer 0.9.0 and park package 0.4.0). By
+  default the head goes straight from the spot to where the next layer starts, without crossing
+  the print first. On a print with a prime tower behind the part, that means straight to the
+  tower, so ooze from the wait lands on the tower, not on the print: place the tower between the
+  part and the spot. "Back to the print first" is the way it was before 0.9.0, for a slicer that
+  prints again right after the Timelapse G-code without a travel first; Snapmaker Orca travels
+  first. With an older park package the head always goes back first, and the plan card asks for
+  the update.
+- **A spot near the edge goes back to the print.** Straight on, the slicer's own lift after the
+  park circles around the spot, so a spot closer than 30 mm to the edge of what the head can
+  reach gets "back to the print" instead, and the plan card says why. The default spot has room.
+  The 30 mm covers a Z hop of up to about 5 mm with Orca's spiral at its usual 3 degree angle: with
+  a bigger hop or a flatter "Traveling angle", choose "back to the print first".
 - **After the last picture the head stays at the spot** (park package 0.3.4 and newer), so the End
   G-code moves it away from there instead of back over the finished part.
 - **A picture that cannot be parked is still taken**, where the head is, and the plan card says

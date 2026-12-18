@@ -132,6 +132,8 @@ def test_each_layer_picture_waits_for_the_park_and_the_ends_are_not_parked() -> 
         "armed_for_layer": None,
         "parks": 2,
         "problem": None,
+        "can_go_straight_on": False,
+        "way_back_held_because": None,
     }
 
 

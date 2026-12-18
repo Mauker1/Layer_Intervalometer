@@ -122,8 +122,9 @@ the print running. Pictures are only taken at layer changes, so a print with few
 shorter video, and the card says so.
 
 **Parked pictures** (since 0.0.14): with "Move the head out of the way for each picture" on, the
-head is lifted a little, moved out of the camera's way, held there for the picture and put back,
-for each layer or time picture during a print, and since 0.0.17 for the finished print too. The
+head is lifted a little, moved out of the camera's way and held there for the picture, then goes
+straight on to where the next layer starts (since 0.9.0, with layer-intervalometer-park 0.4.0) or
+back to the print first, as the plan card chooses, for each layer or time picture during a print, and since 0.0.17 for the finished print too. The
 empty bed is taken where the head is. It takes two things besides this plugin, once:
 
 - the companion package **layer-intervalometer-park**, which places the Klipper macro
@@ -143,6 +144,18 @@ The spot is the back of the bed unless you type X and Y (on a Snapmaker U1, X 13
 well short of the tool docks); the lift is 2 mm and the wait 1.5 s unless you change them. A
 picture that cannot be parked (no macro, the slicer line missing, a spot the printer cannot
 reach, a Klipper restart) is taken where the head is, and the plan card says why.
+
+**Straight on or back to the print** (since 0.9.0): before 0.9.0 the head always went back to
+where it left the print, and only then did the slicer move it on, so on a print with a prime
+tower behind the part it crossed the part on its way to the tower, and ooze could land there.
+Straight on, the default, the macro leaves the head at the spot and the slicer's own next lines
+take it to where the next layer starts; Snapmaker Orca writes a travel there before it prints
+again. "Back to the print first" is for a slicer that does not. It needs layer-intervalometer-park
+0.4.0 or newer (with an older one the head goes back, and the plan card says so), and a spot at
+least 30 mm from the edge of what the head can reach: the slicer's lift after the park circles
+around the spot, so a spot nearer the edge goes back to the print, and the card says why. The
+30 mm covers a Z hop of up to about 5 mm with the spiral at 3 degrees; with a bigger hop or a
+flatter "Traveling angle" in the slicer, choose "back to the print first".
 
 **The printer's own timelapse, parked too** (since 0.3.2, with layer-intervalometer-park 0.3.2;
 Snapmaker U1 only): while parked pictures are on and the print has the U1's built-in timelapse

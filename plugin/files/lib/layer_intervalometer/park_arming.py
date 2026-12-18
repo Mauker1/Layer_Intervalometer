@@ -25,6 +25,9 @@ Since 0.6.3 the page offers three choices for the built-in timelapse's frames du
 parked pictures on: every frame parked (the script above), only the frames on a parked picture's
 layer (`park_for_builtin` stays 0; the settle alone is set, for those frames), or none, for a macro
 that declares `builtin_in_place` (park 0.3.4), set to 1 for the print and back to 0 after it.
+
+Since 0.9.0, for a macro that declares `return_to_print` (park 0.4.0), the way back after a park:
+0 to leave the head at the spot for the slicer to move straight on, 1 to take it back to the print.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from layer_intervalometer.park_macro import (
     PARK_MACRO,
     PARK_X,
     PARK_Y,
+    RETURN_TO_PRINT,
     SHOTS_TAKEN,
 )
 
@@ -126,3 +130,8 @@ def builtin_settle_script(settle_s: float) -> str:
 def frames_in_place_script(in_place: bool) -> str:
     """Every built-in frame where the head is (park 0.3.4), or back to frames at the parks."""
     return variable_line(BUILTIN_IN_PLACE, int(in_place))
+
+
+def way_back_script(back_to_the_print: bool) -> str:
+    """After a park, the head back to the print (1) or left at the spot to go straight on (0)."""
+    return variable_line(RETURN_TO_PRINT, int(back_to_the_print))

@@ -20,7 +20,8 @@ Sony's in that order, until chosen otherwise. A box on firmware 0.5.0 or later f
 older one fires everything it has (`output_choice.py`).
 
 Parked shots since 0.0.14 (his calls, 2026-11-29, DESIGN.md 4.10): off by default; the spot left
-to the service (the back of the bed) until X and Y are typed; a 2 mm lift and a 1.5 s wait.
+to the service (the back of the bed) until X and Y are typed; a 2 mm lift and a 1.5 s wait. Since
+0.9.0 the head goes straight on from the spot after a park unless set back to the print.
 
 Two acknowledgements from the page are kept with them since 0.0.12 (his calls, 2026-11-29), so
 that they hold on every device: the box port on which he said his camera took the test shot
@@ -46,6 +47,7 @@ from layer_intervalometer.setting_checks import (
     INFRARED_CODES,
     PER_LAYER,
     SETTING_CHECKS,
+    STRAIGHT_ON,
 )
 
 
@@ -75,6 +77,9 @@ class IntervalometerSettings:
     # Which of the printer's own timelapse frames are parked during a print with parked pictures
     # (0.6.3, his call of 2026-12-13): every one by default, as since 0.3.0.
     builtin_frames: str = FRAMES_ALL_PARKED
+    # Where the head goes after a park (0.9.0, his call of 2026-12-18): straight on by default,
+    # so that it does not cross the print on its way to a prime tower placed behind it.
+    park_way_back: str = STRAIGHT_ON
     timer_interval_s: float = 10.0
     timer_stop_after_h: float = 8.0
     timer_during_a_print: str = BOTH_FIRE

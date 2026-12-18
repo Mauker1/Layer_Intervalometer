@@ -16,6 +16,11 @@ Since 0.6.3 a choice of which of those frames are parked sits with them (`builti
 of 2026-12-13): every frame, only the frames on a layer parked for a picture, or none. The line
 says what the choice in force does, and asks for park 0.3.4 when the macro cannot keep every
 frame in place (`parked_shots.py` then parks the frames on picture layers).
+
+Since 0.9.0 a choice of where the head goes after the picture sits under the lift and the wait
+(`park_way_back`, his call of 2026-12-18): straight on, the default, or back to the print. A line
+under it says when the choice is not followed: the macro is older than park 0.4.0, or the spot is
+too close to an edge for the slicer's lift (`park_way_back.py`).
 """
 
 from __future__ import annotations
@@ -52,6 +57,14 @@ PARK_ROWS = f"""  <p><label><input id="park-for-shots" type="checkbox"> Move the
     <p><label>Lift the head <input id="park-lift-mm" type="number" min="0" max="20" step="0.5">
       mm</label> <label>and wait <input id="park-dwell-s" type="number" min="0.5" max="10"
       step="0.1"> seconds there for the picture</label></p>
+    <p><label>After the picture, the head
+      <select id="park-way-back">
+        <option value="straight-on">goes straight on, to where the slicer takes it next</option>
+        <option value="back-to-the-print">goes back to the print first</option>
+      </select></label> <span class="hint">(straight on, it does not cross the print on its way
+      to a prime tower behind it, so ooze lands on the tower; back to the print is for a slicer
+      that prints again right after the Timelapse G-code, without a travel first)</span></p>
+    <p id="park-way-back-state" class="hint" hidden></p>
     <p id="builtin-settle-row" hidden><label>For the printer's own timelapse, wait
       <input id="builtin-settle-s" type="number" min="1.5" max="10" step="0.1"> seconds at the
       park before its frame</label> <span class="hint">(1.5 at least: the printer's camera
@@ -89,6 +102,19 @@ PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
     }
     return "The park macro is on this printer.";
   }
+  function wayBackText(parking) {
+    if (!parking.macro_installed || savedSettings.park_way_back === "back-to-the-print") {
+      return "";
+    }
+    if (!parking.can_go_straight_on) {
+      return "To go straight on after a park, update layer-intervalometer-park to 0.4.0 or " +
+        "newer: until then the head goes back to the print first.";
+    }
+    if (parking.way_back_held_because) {
+      return "Not straight on: " + parking.way_back_held_because + ".";
+    }
+    return "";
+  }
   var builtinFramesSaid = {
     "every-frame": "the head parks at every layer for its frames, so they are all taken at the " +
       "same spot. " + $builtin_park_cost,
@@ -124,6 +150,9 @@ PARK_VIEW_SCRIPT_TEMPLATE = Template("""  function showParkRows() {
   }
   function showParking(status) {
     setText("park-state", status.parking ? parkingText(status.parking) : "");
+    var wayBack = status.parking ? wayBackText(status.parking) : "";
+    document.getElementById("park-way-back-state").hidden = wayBack === "";
+    setText("park-way-back-state", wayBack);
     var builtin = status.builtin_timelapse;
     var hasOne = Boolean(builtin) && builtin.recording !== null;
     document.getElementById("builtin-park-state").hidden = !hasOne;
