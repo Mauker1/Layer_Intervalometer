@@ -431,79 +431,123 @@ board.
 
 ### 7.6 A webcam (since plugin 0.7.0)
 
-- Plug a USB webcam into the printer and tick **Webcam** under "What fires on each shot", then
-  **Save the outputs**. The box card gets a Webcam row with its name. It takes no pictures until
-  ticked: they are kept on the printer and fill its disk (a 1080p picture is about 300 KB, so a
-  450-layer print is about 140 MB).
-- **Its pictures stay on the printer**, a folder per print (its start and its file's name), the
-  test shots in `test-shots`, the timer's by day, numbered `00001.jpg` up in the order taken. The
-  Recent prints card lists them under **Webcam pictures**, with their count and size:
-  **Make the video** (since 0.7.3) opens the video tool in a new tab and hands it the folder,
-  nothing uploaded (section 10); **View** (0.7.3) shows its pictures on the page, each opening
-  whole in a new tab; **Download** gives a folder as a zip, and
-  **Delete** asks once more, then deletes it (not during a print). Above the folders, a line
-  says what they take and the disk left on the printer; **Clear all** below them deletes every
-  folder, asking once more too (0.7.3). Since 0.8.0 that second ask lasts a few seconds: left
-  unpressed, the button goes back to its first words. Nothing is kept below 200 MB
-  of free disk: the shot counts as missed (`disk-full`). The print card shows the latest one.
-- **Where the picture comes from** is decided at every shot, and shown on the Webcam row:
-  - Nothing streams the webcam: it is read directly, one picture, at its best size up to 1080p.
-  - A program streams it: it is never taken away. On a U1 with Camera HW Accel, and on printers
-    with crowsnest, Layer Intervalometer knows where that program's snapshot is and uses it. The
-    picture is then the size the stream is set to: raise crowsnest's resolution for a sharper
-    timelapse.
-  - Any other program: the row names it, and every shot is missed until you choose its snapshot
-    under **Webcam pictures from**, below the outputs: the printer's own list of webcams, or an
-    address of your own (a camera on your network). A chosen address is used for every shot, and
-    the webcam is not opened.
-- **On a U1 with Camera HW Accel:** plug the webcam in before switching the printer on. Camera
-  HW Accel 0.1.11 starts its stream for a webcam only at boot, not when one is plugged in later.
-- **Parked pictures work with a webcam too** (section 9), whichever way the picture comes. Use
-  plugin 0.7.2 or newer: Camera HW Accel's snapshot answers the first request after a quiet spell
-  with a picture about two seconds old, so with 0.7.1 every parked picture showed the head back
-  over the print. Since 0.7.2 every snapshot is asked twice and the second one kept. Tested on a
-  U1 with a Logitech C920, through HW Accel and with the webcam opened by the plugin itself, every
-  picture parked.
-- **A camera on the network** works when it gives one JPEG at an address with no login (an
-  ESP32-CAM's `/capture`, ustreamer's or mjpg-streamer's `?action=snapshot`, many IP cameras'
-  snapshot address). A stream address (RTSP, or an MJPEG stream) is not a picture: look for the
-  camera's snapshot address instead. Since 0.7.3 an `rtsp://` address is refused when saved, with
-  that hint; a camera with only a stream can be given a snapshot address by a bridge such as
-  go2rtc.
-- **A UniFi Protect camera** (since 0.8.0): choose **a UniFi Protect camera** under **Webcam
-  pictures from**. Give the console's address (`https://` and its address on your network), then
-  **Set one**: make an API key in Protect's settings, under Integrations, paste it, and **Save
-  key**. The key is kept on the printer and never shown again: the page says only that one is
-  set, with **Replace** and **Clear**. The camera list is read from the console; pick the camera,
-  then **Save the outputs**. Leave **The console uses its own certificate** ticked unless your
-  console has a certificate your network trusts. Each shot asks the console once, in the best
-  quality the camera gives: a G4 Bullet gives its whole picture (2688 x 1512); for a G3 Instant
-  (640 x 360) and third-party cameras adopted into Protect the console refuses a full HD snapshot
-  and gives its normal one, which the Webcam row says, with the last picture's size. A miss
-  saying the console could not get a picture from the camera (500) means Protect itself has
-  none: check that the camera shows live in Protect. A picture from the console is at most about
-  0.7 s old (measured on both), so parked pictures work with the park's usual wait.
-- **A camera in Home Assistant** (since 0.8.0): any camera Home Assistant shows, Home Assistant
-  doing the video decoding rather than the printer. Choose **a camera in Home Assistant** under
-  **Webcam pictures from** and give Home Assistant's address as you open it in a browser, port
-  included: `http://homeassistant.local:8123`, or with no port on newer Home Assistant OS
-  installs, which answer on port 80. Then **Set one**: make a long-lived access token on your
-  Home Assistant profile (your name at the bottom left, then **Security**, **Long-lived access
-  tokens**, **Create token**), ideally logged in as a user made for the printers that is not an
-  administrator, paste it, and **Save key**. As with Protect's key it is kept on the printer and
-  never shown again. Pick the camera from Home Assistant's list, then **Save the outputs**. Each
-  shot asks Home Assistant once for the camera's picture (`/api/camera_proxy`). How long that
-  takes depends on how Home Assistant gets the picture:
-  - A camera that gives Home Assistant a still picture (UniFi Protect's integration, say): as
-    fast as asking that camera's console. A G3 Instant through Home Assistant gave Protect's
-    640 x 360 snapshot on every channel, at most about 0.5 s old, in about 0.14 s.
-  - A camera Home Assistant reads only from a video stream (a Tapo C100 through Generic Camera,
-    since Tapo cameras give no still picture): Home Assistant opens the stream for each picture,
-    so the picture is never old, but it is taken about 2.1 s after the ask and comes back after
-    about 2.5 s. For parked pictures the head has to wait that long: the Webcam row says so when
-    the last picture took longer than the park's wait, and which wait to set (3 to 3.5 s for the C100).
-- **The page's Webcam guide** (Guides card, since plugin 0.7.1) has the same steps, and what each
-  miss means.
+A USB webcam on the printer, or a camera on your network, takes the picture itself: no box needed.
+
+#### Turn it on
+
+1. Plug a USB webcam into the printer (or skip this for a network camera, below).
+2. Tick **Webcam** under "What fires on each shot".
+3. Press **Save the outputs**. The box card gets a **Webcam** row with the camera's name.
+
+It takes no pictures until ticked, because they are kept on the printer and fill its disk: a 1080p
+picture is about 300 KB, so a 450-layer print is about 140 MB.
+
+**On a U1 with Camera HW Accel**, plug the webcam in *before* switching the printer on: Camera HW
+Accel 0.1.11 starts a webcam's stream only at boot.
+
+#### Where the pictures are kept
+
+On the printer, one folder per print, named after its start and its file. Test shots go to
+`test-shots`, the timer's pictures to a folder per day. Pictures are numbered `00001.jpg` up, in the
+order taken. The print card shows the latest one.
+
+The **Recent prints** card lists the folders under **Webcam pictures**, with their count and size:
+
+| Button | What it does |
+| --- | --- |
+| **Make the video** | Opens the video tool in a new tab with the folder; nothing is uploaded (section 10) |
+| **View** | Shows the pictures on the page; each opens whole in a new tab |
+| **Download** | The folder as a zip |
+| **Delete** | Deletes the folder, after a second press (not during a print) |
+| **Clear all** | Deletes every folder, after a second press |
+
+The second press is asked for a few seconds only: left alone, the button goes back to its first
+words. A line above the folders says what they take and how much disk is left. Below 200 MB of free
+disk nothing is kept, and the shot counts as missed (`disk-full`).
+
+#### Where the picture comes from
+
+Decided at every shot, and shown on the Webcam row:
+
+- **Nothing streams the webcam:** the plugin reads one picture directly, at its best size up to 1080p.
+- **Camera HW Accel or crowsnest streams it:** the stream is never taken away. The plugin asks that
+  program for its snapshot instead, so the picture is the stream's size: raise crowsnest's
+  resolution for a sharper timelapse.
+- **Another program streams it:** the row names it, and every shot is missed until you choose a
+  snapshot under **Webcam pictures from**, below the outputs.
+
+**Webcam pictures from** offers the printer's own list of webcams, an address of your own, a UniFi
+Protect camera or a camera in Home Assistant. Whatever you choose there is used for every shot, and
+the webcam is not opened.
+
+#### A camera on your network
+
+It works when it gives **one JPEG at an address with no login**, for example:
+
+- an ESP32-CAM's `/capture`;
+- ustreamer's or mjpg-streamer's `?action=snapshot`;
+- many IP cameras' snapshot address.
+
+A stream address (RTSP, or an MJPEG stream) is not a picture: an `rtsp://` address is refused when
+saved. Look for the camera's snapshot address instead, or give a stream-only camera one through a
+bridge such as go2rtc, or through Home Assistant (below).
+
+#### A UniFi Protect camera (since 0.8.0)
+
+1. Under **Webcam pictures from**, choose **a UniFi Protect camera**.
+2. Give the console's address: `https://` and its address on your network.
+3. Press **Set one**, make an API key in Protect's settings (under **Integrations**), paste it and
+   press **Save key**.
+4. Pick the camera from the console's list, then **Save the outputs**.
+
+Good to know:
+
+- The key stays on the printer and is never shown again: the page only says one is set, with
+  **Replace** and **Clear**.
+- Leave **The console uses its own certificate** ticked, unless your console has a certificate your
+  network trusts.
+- Each shot asks for the best picture the camera gives. A G4 Bullet gives its whole picture
+  (2688 x 1512). For a G3 Instant (640 x 360) and third-party cameras adopted into Protect, the
+  console gives only its normal snapshot; the Webcam row says so, with the last picture's size.
+- A picture from the console is at most about 0.7 s old, so parked pictures work with the park's
+  usual wait.
+- A miss saying the console could not get a picture (500) means Protect has none: check that the
+  camera shows live in Protect.
+
+#### A camera in Home Assistant (since 0.8.0)
+
+Any camera Home Assistant shows works, and Home Assistant does the video decoding, not the printer.
+
+1. Under **Webcam pictures from**, choose **a camera in Home Assistant**.
+2. Give Home Assistant's address as you open it in a browser, port included:
+   `http://homeassistant.local:8123`, or with no port on newer Home Assistant OS installs (port 80).
+3. Press **Set one**. In Home Assistant, open your profile (your name at the bottom left), then
+   **Security**, **Long-lived access tokens**, **Create token**. Paste it and press **Save key**.
+   Best made as a user for the printers that is not an administrator.
+4. Pick the camera from Home Assistant's list, then **Save the outputs**.
+
+The token is kept like Protect's key: on the printer, never shown again. Each shot asks Home
+Assistant once for the camera's picture (`/api/camera_proxy`), and how long that takes depends on
+how Home Assistant gets it:
+
+| The camera gives Home Assistant | Example | The picture | Park wait |
+| --- | --- | --- | --- |
+| A still picture | UniFi Protect's integration | At most about 0.5 s old, back in about 0.14 s (a G3 Instant) | The usual |
+| Only a video stream | A Tapo C100 through Generic Camera | Fresh, but back after about 2.5 s | 3 to 3.5 s |
+
+When the last picture took longer than the park's wait, the Webcam row says so, and which wait to
+set.
+
+#### Parked pictures
+
+They work with every webcam source (section 9). Use plugin 0.7.2 or newer: Camera HW Accel's
+snapshot answers the first ask after a quiet spell with a picture about two seconds old, so the
+plugin asks twice and keeps the second. Tested on a U1 with a Logitech C920, through HW Accel and
+opened by the plugin itself: every picture parked.
+
+#### On the page
+
+The **Webcam** guide in the Guides card has the same steps, and what each miss means.
 
 ## 8. Use it
 
