@@ -158,7 +158,9 @@ weekend of wiring. **Version 1 is built and tested:** on the first board, the te
 camera on the shutter cable, the infrared light and the servo, and a 12-LED ring showed every
 state of the box. The firmware is the same as the perfboard's (`xiao-c3-carrier`).
 
-<!-- Photo of the built board goes here (images/carrier-pcb-v1-built.jpg, re-saved with PIL, no EXIF). -->
+<p align="center"><img src="images/carrier-pcb-v1-built.jpg" width="360" alt="The first printed carrier board, built: the XIAO ESP32-C3 on its sockets at the top with its USB-C port past the edge, the 2.5 mm jack and the infrared light on the left edge, the servo header on the right, the two optocouplers and the test button in the middle, and the three holes for a ring on a 3-pin header at the bottom"> <img src="images/carrier-pcb-v1-built-back.jpg" width="360" alt="The back of the same board after washing off the flux: every joint small and shiny, no bridges, and the holes that stay empty (LED1, the button's spare holes, one at the end of each socket row) open"></p>
+
+*The first board, built and tested: the parts side, and the back after washing.*
 
 #### Parts
 
