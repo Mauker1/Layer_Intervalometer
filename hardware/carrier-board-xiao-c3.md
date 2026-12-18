@@ -226,7 +226,12 @@ Holes as (column, row), as on its drawing.
 | 36 | GND | C1.- (23,11) | GND bus (23,17) |
 | 37 | GND | J3.GND (17,12) | GND bus (17,17) |
 
-## The PCB (KiCad), version 1: in progress
+## The PCB (KiCad), version 1
+
+**Built and tested (2026-12-18):** the first PCBWay board, with a 12-LED ring on J3 (LED1 empty)
+and a four-leg button: the test button fired the shutter cable, the infrared light and the servo,
+and the ring showed every state. The build steps are in GUIDE.md section 3.5. Not tested yet: a
+PL9823-F5 in LED1.
 
 `kicad/` holds the KiCad project of the same circuit as a printed board for PCBWay (sponsored,
 2026-12-04): 2 layers, 40 x 60 mm like the perfboard, four M3 holes in the corners, through-hole

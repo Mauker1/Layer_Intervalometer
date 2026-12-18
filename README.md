@@ -71,8 +71,8 @@ Released: each package has a version of its own and is released when it changes 
   third-party cameras through UniFi Protect, and a G3 Instant and a Tapo C100 through Home
   Assistant (plugin 0.8.0, parked prints with the G3 and the C100).
   [TESTED_HARDWARE.md](TESTED_HARDWARE.md) has the whole list.
-- **The box** runs on a carrier board built on a 4 x 6 cm perfboard. A printed version of the board
-  is designed and being made ([GUIDE.md](GUIDE.md) section 3.5), not yet built or tested.
+- **The box** runs on our printed carrier board, version 1 (built and tested: every output fired
+  from its button; [GUIDE.md](GUIDE.md) section 3.5), or on the same circuit on a 4 x 6 cm perfboard.
 - **The video tool** works in Chrome and Safari on a Mac. It needs an `https` page or this
   computer's own, so it is published on a site rather than served from the printer:
   [mauker.com.br/tools/timelapse-video-maker](https://mauker.com.br/tools/timelapse-video-maker/),
