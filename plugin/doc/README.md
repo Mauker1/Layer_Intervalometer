@@ -161,8 +161,8 @@ use is too near the edge the head goes back to the print.
 
 Straight on also needs the filament's Z hop type not to be "Slope", which some stock profiles set
 (Snapmaker's PLA SnapSpeed among them): the slicer's first move after the park then goes back over
-the print. In the filament's settings, under "Setting Overrides", untick "Z hop type" or set it to
-"Spiral", and slice again. For a print in one colour, which has no prime tower, a block printed
+the print. In the filament's settings, under "Setting Overrides", set "Z hop type" to "Spiral", and
+slice again. For a print in one colour, which has no prime tower, a block printed
 beside it can catch the ooze: the
 [user guide's section 9](https://github.com/Mauker1/Layer_Intervalometer/blob/main/GUIDE.md#9-move-the-head-out-of-the-way-parked-pictures)
 shows how.

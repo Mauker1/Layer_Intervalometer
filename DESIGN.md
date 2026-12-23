@@ -1364,8 +1364,9 @@ layer 8.
 tower the ooze needs somewhere else to land. A 20 mm cone and a 20 mm cube, the cube first in the
 slicer's object list and between the cone and the spot: the slicer started all 100 layers on the
 cube, the ooze built up on its corner nearest the spot, and the cone had none, only fine strings
-from the trips between the two. The list's order decides, not which part is nearest (read in sliced
-files, 2026-12-18). GUIDE section 9 says how.
+from the trips between the two. With two objects on "Default" the list's order decided (read in
+sliced files, 2026-12-18), but "Default" plans the shortest way between the parts, so the guide
+sets the slicer's "Intra-layer order" to "As object list" (a review, 2026-12-23; not sliced yet). GUIDE section 9 says how.
 
 **The room is an assumption (a review, 2026-12-18), and his call is to work it out next.** The
 3 degrees is not read from anything: Orca's "Traveling angle" (`travel_slope`) sets it, and a

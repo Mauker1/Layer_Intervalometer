@@ -660,10 +660,10 @@ The park's settings are on the plan card, and changing them never needs a reslic
   the update.
 - **For straight on, check the filament's Z hop type.** With "Slope", the slicer's first move after
   the park goes back to where the head left the print, and only then to the tower. In Snapmaker
-  Orca, open the filament's settings, then **Setting Overrides**, and untick **Z hop type** or set
-  it to **Spiral**. Do it for every filament in the print, then slice again. Some stock profiles
-  come with "Slope", Snapmaker's PLA SnapSpeed among them. The filament's setting wins over the
-  printer's, where "Auto" and "Spiral" both work. Left on "Slope", the print and its pictures are
+  Orca, open the filament's settings, then **Setting Overrides**, and set **Z hop type** to
+  **Spiral**. Do it for every filament in the print, then slice again. Some stock profiles come
+  with "Slope", Snapmaker's PLA SnapSpeed among them. The filament's setting wins over the
+  printer's; unticked, the printer's counts, where "Auto" and "Spiral" both work. Left on "Slope", the print and its pictures are
   fine, but the head passes over the print on its way, as it did before 0.9.1.
 - **A spot near the edge goes back to the print.** Straight on, the slicer's own lift after the
   park circles around the spot, so a spot closer than 30 mm to the edge of what the head can
@@ -698,17 +698,23 @@ tower's place:
 1. **Add a block** as tall as the print, about 20 mm wide, between the print and the park spot (the
    back of the bed by default).
 2. **Put it first in the object list.** In Snapmaker Orca, under **Process**, choose **Objects** and
-   drag the block above the print. The slicer prints in that order, not by which part is nearest, so
-   the head goes to the block first on every layer.
+   drag the block above the print.
 
    <img src="images/sacrificial-part-order.png" width="480" alt="Snapmaker Orca's object list: number 1, the object named Sacrificial part, above number 2, the object named Actual print">
 
-3. **Make it light**, if you like. With the block selected in the same list, these settings change
+3. **Make the slicer follow the list.** Back under **Global**, on the **Others** tab, under
+   **Special mode**, set **Intra-layer order** to **As object list** (switch **Advanced** on if it
+   is not there). The head then goes to the block first on every layer. On "Default" the slicer
+   picks the order itself, by the shortest way between the parts.
+
+   <img src="images/sacrificial-part-layer-order.png" width="480" alt="Snapmaker Orca's process settings, Global, the Others tab, Special mode: Intra-layer order set to As object list">
+
+4. **Make it light**, if you like. With the block selected in the object list, these settings change
    it alone: 1 wall, no top layers, 2 bottom layers and 10% infill.
 
    <img src="images/sacrificial-part-settings.png" width="420" alt="The block's own settings in Snapmaker Orca: wall loops 1, top shell layers 0, bottom shell layers 2, sparse infill density 10%, sparse infill pattern Aligned Rectilinear">
 
-4. **Keep "goes straight on"** on the plan card, and the filament's **Z hop type** off "Slope" (above).
+5. **Keep "goes straight on"** on the plan card, and the filament's **Z hop type** off "Slope" (above).
    Otherwise the head passes over the print before it reaches the block.
 
 The trips between the two parts can leave fine strings, more so with damp filament.
