@@ -308,9 +308,10 @@ PARKED_PICTURES = (
         mainline OrcaSlicer.</li>
       <li>For the finished print to be parked too, <code>LI_PARK_SHOT
         LAYER={total_layer_count}</code> at the very top of "Machine end G-code".</li>
-      <li>In the filament's settings, under "Setting Overrides", set "Z hop type" to "Spiral". On
-        "Slope", as in some stock profiles, the head passes over the print before it goes on. With
-        a Z hop above about 5 mm, choose "back to the print first" on the plan card.</li>
+      <li>In the settings of every filament in the print, under "Setting Overrides", set "Z hop
+        type" to "Spiral". On "Slope", as in some stock profiles, the head passes over the print
+        before it goes on. With a Z hop above about 5 mm, or a "Traveling angle" flatter than the
+        usual 3 degrees, choose "back to the print first" on the plan card.</li>
       <li>Keep the print sequence "by layer", and slice again.</li>
       <li>On the plan card, switch on "Move the head out of the way for each picture". The spot
         is the back of the bed unless you type one; on a U1, X 135.5 and Y 267 keeps clear of the
