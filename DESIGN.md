@@ -1311,7 +1311,7 @@ shot, 20 s after that shot; the print card says when the built-in timelapse reco
 Fluidd's Timelapse page (`../#/timelapse`; Fluidd 1.38 routes by hash, read in its bundle).
 
 **The way back after a park (plugin 0.9.0, park 0.4.0; his call of 2026-12-18, written the same
-night, not yet on a printer).** His test print with colour changes had the prime tower placed
+night).** His test print with colour changes had the prime tower placed
 behind the part, to catch the ooze. In his video the head went to the spot, came back over the
 part, and only then went to the tower: `RESTORE_GCODE_STATE ... MOVE=1` takes the head back to
 where it left the print, and the slicer's own travel to the tower comes after. The drop landed on
@@ -1337,6 +1337,36 @@ circles the spot and reaches up to twice that from it. A spot closer than 30 mm 
 goes back to the print instead, and the page says why (`park_way_back.py`). Mainline OrcaSlicer's
 files were not read for this: the choice is there for them. **Measured on his U1 the same night:**
 the tower print with 0.9.0 went from the spot straight to the tower (his word).
+
+**Measured on a Snapmaker U1, 2026-12-23, with the macro as changed by the review** (a two-colour
+cube, the tower between the part and the spot, a video tracked frame by frame): 51 parks for 51
+calls; layers 1 to 25 went from the spot straight to the tower, 26 to 49, after the tower's end,
+straight to the part, and the end call stayed at the spot. The lift came off at the spot before the
+head left (looked at on three layers). 25 of 25 pictures over the cable, and 52 frames of the
+built-in timelapse with the head at the same spot.
+
+**Not every file goes straight (read in sliced files, 2026-12-23).** With a Z hop type of "Slope",
+Snapmaker Orca's first move after the park is a `G1 X.. Y.. Z..` to a point up to 7.6 mm (the hop
+over tan 3 degrees) from where the head left the print, and the travel to the tower comes after it:
+spot, print, tower. The filament's own override wins over the printer's setting: every layer change
+of a filament with "Slope" had the slope, and every one without the override had the spiral. The
+macro cannot change the slicer's lines, so it is a setting to change (GUIDE section 9).
+
+**The spot in use (0.9.1, a review, 2026-12-23).** A macro already set to park keeps its spot when
+the page's changes mid-print. The room was checked for the page's spot alone, so a spot moved inward
+from an edge turned straight on while the macro still parked at the edge, where the slicer's circle
+could pass the limit. The service now reads the macro's `park_x` and `park_y` too and goes straight
+on only if both have room. **Measured on a Snapmaker U1 the same day:** a print started with the spot
+at X 20 and moved to the default after layer 3 still held `park_x` 20 and `return_to_print` 1 at
+layer 8.
+
+**A sacrificial part, for one colour (2026-12-23, measured on a Snapmaker U1).** Without a prime
+tower the ooze needs somewhere else to land. A 20 mm cone and a 20 mm cube, the cube first in the
+slicer's object list and between the cone and the spot: the slicer started all 100 layers on the
+cube, the ooze built up on its corner nearest the spot, and the cone had none, only fine strings
+from the trips between the two. With two objects on "Default" the list's order decided (read in
+sliced files, 2026-12-18), but "Default" plans the shortest way between the parts, so the guide
+sets the slicer's "Intra-layer order" to "As object list" (a review, 2026-12-23; not sliced yet). GUIDE section 9 says how.
 
 **The room is an assumption (a review, 2026-12-18), and his call is to work it out next.** The
 3 degrees is not read from anything: Orca's "Traveling angle" (`travel_slope`) sets it, and a

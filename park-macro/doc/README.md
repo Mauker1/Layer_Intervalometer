@@ -1,7 +1,7 @@
 # Layer Intervalometer: park the head
 
 The Klipper macro `LI_PARK_SHOT`, which moves the head out of the camera's way for each picture
-taken by Layer Intervalometer, and puts it back.
+taken by Layer Intervalometer, and lets the print go on from there.
 
 ## Setting it up
 
@@ -41,7 +41,7 @@ park, it parks nothing. When a picture is due, the plugin arms the macro for tha
 layer's change the macro lifts the head by the lift set on the page (no higher than the printer
 allows), moves it to the park spot, waits for it to arrive, tells the plugin the head is parked,
 waits for the picture, and then either leaves the head at the spot for the slicer to move on
-(since 0.4.0, with Layer Intervalometer 0.9.0 or newer, its default) or moves it back to where it
+(since 0.4.0, with Layer Intervalometer 0.9.1 or newer, its default) or moves it back to where it
 was. The plugin fires the camera while the head waits at the spot.
 
 It never retracts or unretracts: the slicer has already retracted when it calls the macro, and
@@ -91,12 +91,14 @@ End G-code moves it away next.
 **Straight on after a park** (since 0.4.0). By default the head used to go back to where it
 left the print, and only then did the slicer take it on to where the next layer starts. On a
 print with a prime tower placed to catch the ooze, that meant the head passed over the print
-first, and a drop could land there. With `return_to_print` at 0, set by Layer Intervalometer 0.9.0
+first, and a drop could land there. With `return_to_print` at 0, set by Layer Intervalometer 0.9.1
 or newer when its page says "straight on", the macro takes the lift off at the spot, puts the
 G-code state back and leaves the head there, at the height the slicer expects, and the slicer's
 next lines take it straight on (a print in relative coordinates, G91, goes back as before): Snapmaker Orca writes a
 Z move and a travel to an absolute X and Y after the line, before it extrudes again. A slicer
-that extrudes right after the line, with no travel first, needs "back to the print". The macro's
+that extrudes right after the line, with no travel first, needs "back to the print". With the
+filament's Z hop type on "Slope", as some stock profiles set it, the slicer's first move goes back
+over the print: set it to "Spiral" (the guide's section 9 says where). The macro's
 own default is 1, back to the print, so this package alone changes nothing.
 
 **Before you uninstall this package**, put `TIMELAPSE_TAKE_FRAME` back in the slicer's "Before

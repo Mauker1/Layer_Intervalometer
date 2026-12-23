@@ -83,7 +83,7 @@ LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS)
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
     f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN},"
-    f"{CALLED_LAYER},{BUILTIN_IN_PLACE},{RETURN_TO_PRINT}"
+    f"{CALLED_LAYER},{BUILTIN_IN_PLACE},{RETURN_TO_PRINT},{PARK_X},{PARK_Y}"
 )
 
 DISARMED = -1
@@ -102,7 +102,7 @@ class ParkMacroState:
     for a macro older than park 0.3.3, which is armed by the printer's layer number.
     `builtin_in_place` is None for a macro older than park 0.3.4, which takes a built-in frame
     parked whenever it parks. `return_to_print` is None for a macro older than park 0.4.0,
-    which always takes the head back to the print after a park.
+    which always takes the head back to the print after a park. `spot` is None until one is set.
     """
 
     park_at_layer: int
@@ -114,6 +114,7 @@ class ParkMacroState:
     called_layer: int | None = None
     builtin_in_place: int | None = None
     return_to_print: int | None = None
+    spot: tuple[float, float] | None = None
 
     @property
     def armed(self) -> bool:
@@ -153,6 +154,11 @@ class ParkMacroState:
     def goes_straight_on(self) -> bool:
         """Whether the macro is set to leave the head at the spot after a park now."""
         return self.return_to_print == 0
+
+    @property
+    def spot_in_use(self) -> tuple[float, float] | None:
+        """The spot the next park goes to when one is already set, whatever the page says now."""
+        return self.spot if self.armed or self.parks_for_builtin else None
 
     @property
     def notes_its_calls(self) -> bool:
@@ -195,4 +201,13 @@ def park_macro_in(answer: object) -> ParkMacroState | None:
         whole_number(variables.get(CALLED_LAYER)),
         whole_number(variables.get(BUILTIN_IN_PLACE)),
         whole_number(variables.get(RETURN_TO_PRINT)),
+        spot_in(variables),
     )
+
+
+def spot_in(variables: dict[str, object]) -> tuple[float, float] | None:
+    """The spot the macro holds now, or None before any was set (its own default is -1, -1)."""
+    spot_x, spot_y = variables.get(PARK_X), variables.get(PARK_Y)
+    if not isinstance(spot_x, int | float) or not isinstance(spot_y, int | float):
+        return None
+    return (float(spot_x), float(spot_y)) if spot_x >= 0 and spot_y >= 0 else None

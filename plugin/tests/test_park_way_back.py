@@ -18,7 +18,7 @@ from layer_intervalometer.clocks import Clocks
 from layer_intervalometer.moonraker import MoonrakerReading
 from layer_intervalometer.moonraker_script import SCRIPT_REFUSED, SCRIPT_UNANSWERED
 from layer_intervalometer.park_arming import disarming_script, way_back_script
-from layer_intervalometer.park_macro import ParkMacroState, park_macro_in
+from layer_intervalometer.park_macro import PARK_MACRO_QUERY, ParkMacroState, park_macro_in
 from layer_intervalometer.park_way_back import ROOM_FOR_THE_SLICERS_LIFT_MM, way_back_for
 from layer_intervalometer.parked_shots import STRAIGHT_ON_UNWANTED
 from layer_intervalometer.print_follower import PrintFollower
@@ -304,3 +304,24 @@ def test_what_was_said_of_the_last_prints_spot_is_cleared_between_prints() -> No
     assert follower.snapshot()["parking"]["way_back_held_because"] is not None
     follow(follower, 1)
     assert follower.snapshot()["parking"]["way_back_held_because"] is None
+
+
+def test_a_spot_moved_inward_mid_print_goes_back_while_the_macro_holds_the_old_one() -> None:
+    moonraker = StandInMoonraker()
+    settings = ChangingSettings(CORNER)
+    parks_at_the_corner = ParkMacroState(3, 1, 2, 1, 1, 1, 2, 0, 1, spot=(268.0, 333.0))
+    supply = iter([printing_with(parks_at_the_corner), printing_with(parks_at_the_corner)])
+    follower = PrintFollower(
+        lambda: next(supply), StandInBox(), settings, None, Clocks(wall=lambda: 1000.0)
+    )
+    follower.parked.run_script = moonraker.run
+    follower.parked.read_reach = lambda: U1_REACH
+    follower.follow_once()
+    settings.now = PARKED
+    follower.follow_once()
+    assert STRAIGHT_ON not in way_backs(moonraker)
+    assert "X 268" in follower.snapshot()["parking"]["way_back_held_because"]
+
+
+def test_the_macros_own_spot_is_asked_for_and_read() -> None:
+    assert "park_x" in PARK_MACRO_QUERY and "park_y" in PARK_MACRO_QUERY

@@ -642,7 +642,7 @@ The park's settings are on the plan card, and changing them never needs a reslic
 | The spot (X and Y) | The back of the bed. On a Snapmaker U1, X 135.5 and Y 267 keeps clear of the tool docks |
 | The lift | 2 mm |
 | The wait at the spot | 1.5 s |
-| After the picture | Straight on, to where the slicer takes the head next (since 0.9.0) |
+| After the picture | Straight on, to where the slicer takes the head next (since 0.9.1) |
 
 #### Good to know
 
@@ -650,26 +650,29 @@ The park's settings are on the plan card, and changing them never needs a reslic
 - **Each park adds a few seconds per layer:** on a U1 about 0.8 s out, the wait, and 0.8 s back.
   On a 450-layer print that is 15 to 30 minutes.
 - **The empty bed is taken where the head is.**
-- **Straight on or back to the print** (Layer Intervalometer 0.9.0 and park package 0.4.0). By
+- **Straight on or back to the print** (Layer Intervalometer 0.9.1 and park package 0.4.0). By
   default the head goes straight from the spot to where the next layer starts, without crossing
   the print first. On a print with a prime tower behind the part, that means straight to the
   tower, so ooze from the wait lands on the tower, not on the print: place the tower between the
-  part and the spot. "Back to the print first" is the way it was before 0.9.0, for a slicer that
+  part and the spot. "Back to the print first" is the way it was before 0.9.1, for a slicer that
   prints again right after the Timelapse G-code without a travel first; Snapmaker Orca travels
   first. With an older park package the head always goes back first, and the plan card asks for
   the update.
 - **For straight on, check the filament's Z hop type.** With "Slope", the slicer's first move after
   the park goes back to where the head left the print, and only then to the tower. In Snapmaker
-  Orca, open the filament's settings, then **Setting Overrides**, and untick **Z hop type** or set
-  it to **Spiral**. Do it for every filament in the print, then slice again. Some stock profiles
-  come with "Slope", Snapmaker's PLA SnapSpeed among them. The filament's setting wins over the
-  printer's, where "Auto" and "Spiral" both work. Left on "Slope", the print and its pictures are
-  fine, but the head passes over the print on its way, as it did before 0.9.0.
+  Orca, open the filament's settings, then **Setting Overrides**, and set **Z hop type** to
+  **Spiral**. Do it for every filament in the print, then slice again. Some stock profiles come
+  with "Slope", Snapmaker's PLA SnapSpeed among them. The filament's setting wins over the
+  printer's; unticked, the printer's counts, where "Auto" and "Spiral" both work. Left on "Slope", the print and its pictures are
+  fine, but the head passes over the print on its way, as it did before 0.9.1.
 - **A spot near the edge goes back to the print.** Straight on, the slicer's own lift after the
   park circles around the spot, so a spot closer than 30 mm to the edge of what the head can
   reach gets "back to the print" instead, and the plan card says why. The default spot has room.
   The 30 mm covers a Z hop of up to about 5 mm with Orca's spiral at its usual 3 degree angle: with
   a bigger hop or a flatter "Traveling angle", choose "back to the print first".
+- **Set the spot before the print.** Moved during a print, the new spot may not be used until the
+  next one. If the spot still in use is too close to the edge, the head goes back to the print, and
+  the plan card says so.
 - **After the last picture the head stays at the spot** (park package 0.3.4 and newer), so the End
   G-code moves it away from there instead of back over the finished part.
 - **A picture that cannot be parked is still taken**, where the head is, and the plan card says
@@ -681,6 +684,40 @@ The park's settings are on the plan card, and changing them never needs a reslic
   their picture (the plan card says so). Before Layer Intervalometer 0.3.3, mainline OrcaSlicer's
   parks were skipped: update both packages, and if you had changed the line to
   `{layer_num + 1}`, put it back to `{layer_num}` and slice again.
+
+#### One colour: a sacrificial part for the ooze
+
+A print with a prime tower behind it leaves its ooze on the tower. A print in one colour has no
+tower, so a drop from the wait can land on the print. A simple block printed beside it takes the
+tower's place:
+
+<p align="center"><img src="images/sacrificial-part-printed.jpg" width="560" alt="A yellow cone and an open cube side by side on the bed: the cone is clean, and the ooze has built up along one corner of the cube, the one nearest the park spot"></p>
+
+*The ooze stayed on the corner of the cube nearest the park spot. The cone is clean.*
+
+1. **Add a block** as tall as the print, about 20 mm wide, between the print and the park spot (the
+   back of the bed by default).
+2. **Put it first in the object list.** In Snapmaker Orca, under **Process**, choose **Objects** and
+   drag the block above the print.
+
+   <img src="images/sacrificial-part-order.png" width="480" alt="Snapmaker Orca's object list: number 1, the object named Sacrificial part, above number 2, the object named Actual print">
+
+3. **Make the slicer follow the list.** Back under **Global**, on the **Others** tab, under
+   **Special mode**, set **Intra-layer order** to **As object list** (switch **Advanced** on if it
+   is not there). The head then goes to the block first on every layer. On "Default" the slicer
+   picks the order itself, by the shortest way between the parts.
+
+   <img src="images/sacrificial-part-layer-order.png" width="480" alt="Snapmaker Orca's process settings, Global, the Others tab, Special mode: Intra-layer order set to As object list">
+
+4. **Make it light**, if you like. With the block selected in the object list, these settings change
+   it alone: 1 wall, no top layers, 2 bottom layers and 10% infill.
+
+   <img src="images/sacrificial-part-settings.png" width="420" alt="The block's own settings in Snapmaker Orca: wall loops 1, top shell layers 0, bottom shell layers 2, sparse infill density 10%, sparse infill pattern Aligned Rectilinear">
+
+5. **Keep "goes straight on"** on the plan card, and the filament's **Z hop type** off "Slope" (above).
+   Otherwise the head passes over the print before it reaches the block.
+
+The trips between the two parts can leave fine strings, more so with damp filament.
 
 ### The printer's own timelapse, parked too (Snapmaker U1)
 

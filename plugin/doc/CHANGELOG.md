@@ -5,6 +5,30 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.9.1
+
+**After a parked picture the head goes straight on**, from the park spot to where the next layer
+starts, instead of back to the print first. On a print with a prime tower between the part and the
+spot it goes straight to the tower, so an ooze drop from the wait lands there and not on the part.
+It is the default, needs layer-intervalometer-park 0.4.0, and "back to the print first" stays as a
+choice on the plan card. 0.9.0, which brought it, was never released on its own: its entry below
+has the details.
+
+**Check the filament's Z hop type.** The head goes straight to the tower only if the filament's Z
+hop type is not "Slope", which some stock profiles set (Snapmaker's PLA SnapSpeed among them): the
+guide's section 9 says how to change it. Left on "Slope", the print and its pictures are fine, but
+the head passes over the print on its way, as it did before.
+
+**Moving the park spot during a print is safe.** A spot very close to the edge of what the head can
+reach goes back to the print after each picture, because the slicer's lift circles around it. Moved
+inward during a print, the plan card's new spot has room for that lift, but the macro can keep
+parking at the old one for the rest of the print. The plugin now looks at the spot in use as well,
+and goes back to the print while that one is too close to the edge. Without this the lift could
+pass the edge, and the printer would stop the print.
+
+**The guide has a tip for prints in one colour:** a sacrificial part beside the print, to catch the
+ooze a prime tower would.
+
 ## 0.9.0
 
 **After a parked picture the head goes straight on.** It used to go back to where it left the
