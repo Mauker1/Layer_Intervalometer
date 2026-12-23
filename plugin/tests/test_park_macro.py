@@ -34,6 +34,7 @@ from layer_intervalometer.park_macro import (
     PARKS_AHEAD_AT_MOST,
     SET_BY_THE_SERVICE,
     SET_FOR_THE_BUILTIN_TIMELAPSE,
+    SET_FOR_THE_WAY_BACK,
     SHOTS_TAKEN,
     ParkMacroState,
     park_macro_in,
@@ -79,6 +80,7 @@ def test_the_macro_declares_every_variable_the_service_sets_or_reads_and_no_othe
     expected = (
         set(SET_BY_THE_SERVICE)
         | set(SET_FOR_THE_BUILTIN_TIMELAPSE)
+        | set(SET_FOR_THE_WAY_BACK)
         | set(KEPT_BY_THE_MACRO)
         | set(LEFT_AT_THE_MACROS_DEFAULT)
     )
@@ -378,13 +380,14 @@ def test_the_end_call_puts_the_state_back_without_moving_the_head_back() -> None
     )
     assert "{% set print_ends = layer_count > 0 and layer >= layer_count %}" in GCODE
     restore = GCODE_LINES.index("{% if print_ends %}")
-    assert GCODE_LINES[restore + 1 : restore + 5] == [
-        "RESTORE_GCODE_STATE NAME=li_park_shot",
+    assert GCODE_LINES[restore + 1] == "RESTORE_GCODE_STATE NAME=li_park_shot"
+    assert GCODE_LINES[restore + 2] == "{% elif straight_on %}"
+    assert GCODE_LINES[restore + 7 : restore + 10] == [
         "{% else %}",
         "RESTORE_GCODE_STATE NAME=li_park_shot MOVE=1 MOVE_SPEED={park_speed}",
         "{% endif %}",
     ]
-    # The limits are put back either way, after the state.
+    # The limits are put back every way, after the state.
     assert GCODE.index("{% if print_ends %}") < GCODE.index("SET_VELOCITY_LIMIT VELOCITY={held")
 
 

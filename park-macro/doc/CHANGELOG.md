@@ -1,5 +1,18 @@
 # Changelog: Layer Intervalometer, park the head
 
+## 0.4.0
+
+**The head can go straight on after a picture.** After each park the macro took the head back
+to where it left the print, and only then did the slicer move it to where the next layer starts.
+On a print with a prime tower behind it, placed to catch the ooze, the head crossed the print on
+its way to the tower, and a drop landed on the print (a tester's video). With Layer
+Intervalometer 0.9.0 or newer and its page set to "straight on" (its default), the macro puts the
+G-code state back but leaves the head at the spot, and the slicer's own next lines take it
+straight to the tower or wherever the layer starts. The lift is taken off at the spot first, so
+the head is at the height the slicer expects whatever it moves next, and a print in relative
+coordinates (G91) goes back as before. On its own, or with an older plugin, the macro still takes
+the head back, as before. Installing it restarts Klipper once.
+
 ## 0.3.4
 
 **The head stays put after the last picture.** The End G-code's call, `LI_PARK_SHOT

@@ -5,6 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.9.0
+
+**After a parked picture the head goes straight on.** It used to go back to where it left the
+print, and only then did the slicer take it on. On a print with a prime tower behind the part,
+placed there to catch the ooze, the head crossed the part on its way to the tower, and a drop
+landed on the part (a tester's video). Now the head goes from the spot straight to where the next
+layer starts, the tower on such a print. It needs layer-intervalometer-park 0.4.0; with an older
+one the head goes back as before and the plan card asks for the update.
+
+The plan card has the choice, under the lift and the wait: straight on (the default) or back to
+the print first, for a slicer that prints again right after its Timelapse G-code without a
+travel first (Snapmaker Orca travels first). A spot closer than 30 mm to the edge of what the
+head can reach goes back to the print all the same, since the slicer's lift circles around the
+spot, and the card says why. The 30 mm covers a Z hop of up to about 5 mm with the spiral at its
+usual 3 degree angle: with a bigger hop or a flatter angle, choose back to the print. It changes
+nothing without parked pictures.
+
 ## 0.8.1
 
 **A box unplugged and plugged back no longer stops the pictures.** Unplugging the box and

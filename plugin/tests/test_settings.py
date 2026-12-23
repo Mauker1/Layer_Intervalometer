@@ -36,6 +36,8 @@ def test_pictures_start_off_and_the_rest_as_designed() -> None:
         # 0.5.0, his call of 2026-12-09: the macro's own default, the floor the U1 tests proved.
         "builtin_settle_s": 1.5,
         "builtin_frames": "every-frame",
+        # 0.9.0, his call of 2026-12-18: straight on from the spot after a park.
+        "park_way_back": "straight-on",
         "timer_interval_s": 10.0,
         "timer_stop_after_h": 8.0,
         "timer_during_a_print": "both-fire",

@@ -57,6 +57,18 @@ instead, which is the next layer change in both; a park is given up when a later
 without it, or, with no calls at all (the slicer line missing), once the printer is two layers
 past. The end frame is still armed for `{total_layer_count}`, the End G-code line's number in
 both. An older macro is armed by the printer's layer number, as before.
+
+**The way back after a park** (plugin 0.9.0, park 0.4.0; his call of 2026-12-18): while parked
+pictures are on, the service holds the macro's `return_to_print` to the page's choice, straight
+on (0, the default) or back to the print (1), as `park_way_back.py` decides it for the spot.
+Held at each reading of a print, before any arming in the same round, as the built-in flags are,
+so a Klipper restart, which puts the macro back to its default of 1, is put right by the next
+reading. An older macro has no such variable and always goes back to the print; the page asks
+for the update. A setting that did not go through is tried again at the next reading, and while
+the macro is left going straight on when it should go back (the page's choice, or a spot near an
+edge), no park is armed and a self-arming macro is stopped: the picture is taken where the head
+is, and the plan card says why (a review, 2026-12-18: a Moonraker error counts as a refusal, and
+the first version stopped asking for the rest of the print while the parks went on).
 """
 
 from __future__ import annotations
@@ -67,7 +79,7 @@ from collections.abc import Callable
 from typing import Any
 
 from layer_intervalometer.moonraker import MoonrakerReading
-from layer_intervalometer.moonraker_script import SCRIPT_REFUSED
+from layer_intervalometer.moonraker_script import SCRIPT_RAN, SCRIPT_REFUSED
 from layer_intervalometer.park_arming import (
     SelfArming,
     acknowledgement_script,
@@ -78,8 +90,10 @@ from layer_intervalometer.park_arming import (
     frames_in_place_script,
     no_builtin_parks_script,
     no_calls_yet_script,
+    way_back_script,
 )
 from layer_intervalometer.park_macro import DISARMED, END_LINE, ParkMacroState
+from layer_intervalometer.park_way_back import way_back_for
 from layer_intervalometer.printer_reach import PrinterReach, park_spot
 from layer_intervalometer.setting_checks import (
     FRAMES_ALL_PARKED,
@@ -105,6 +119,10 @@ NOT_CALLED_AT_THE_END = (
     "slicer's End G-code?"
 )
 COMPLETE = "complete"
+STRAIGHT_ON_UNWANTED = (
+    "the printer did not take the setting that sends the head back to the print after a park, "
+    "so it is not parked until it does"
+)
 
 
 def no_script(script: str) -> tuple[str, str]:
@@ -155,6 +173,14 @@ class ParkedShots:
         # The settle for the frames on picture layers, sent once a print: put back between prints
         # by `keep_builtin_parks`, not by `print_started`, which comes after the first reading.
         self.builtin_settle_sent = False
+        # Whether the macro can leave the head at the spot after a park (park 0.4.0), and why it
+        # is held back to the print when the page asked for straight on.
+        self.macro_can_go_straight_on = False
+        self.way_back_held_because: str | None = None
+        # The macro goes straight on when it must go back, and setting it has not gone through:
+        # nothing is parked meanwhile. The warning about it is logged once a print.
+        self.straight_on_unwanted = False
+        self.way_back_warned = False
 
     @property
     def armed(self) -> bool:
@@ -234,7 +260,8 @@ class ParkedShots:
         End G-code's. Refused, the end frame is taken at the print's end, as without parking.
         """
         armed = self.armed_due
-        if armed is None or macro is None or not macro.notes_its_calls or not macro.arms_itself:
+        leads = macro is not None and macro.notes_its_calls and macro.arms_itself
+        if armed is None or macro is None or not leads or self.straight_on_unwanted:
             return
         armed_layer = armed.layer or 0
         if armed_layer >= total_layers or self_armed_into(armed_layer, macro, total_layers):
@@ -281,8 +308,9 @@ class ParkedShots:
         self, due: DueShot, macro: ParkMacroState | None, settings: IntervalometerSettings
     ) -> str | None:
         """Arm the macro for the layer the print is on. The reason, when it cannot be armed."""
-        if macro is None:
-            return NO_MACRO
+        not_now = self.why_not_now(macro)
+        if not_now is not None or macro is None:
+            return not_now
         spot = self.spot_for(settings)
         if isinstance(spot, str):
             return spot
@@ -297,6 +325,14 @@ class ParkedShots:
         self.armed_due = dataclasses.replace(due, layer=layer)
         self.arming_itself = self_arming is not None and self_arming.park_every > 0
         self.seen_requests = macro.shot_requests
+        return None
+
+    def why_not_now(self, macro: ParkMacroState | None) -> str | None:
+        """Why no park can be armed whatever the spot: no macro, or one going the wrong way."""
+        if macro is None:
+            return NO_MACRO
+        if self.straight_on_unwanted:
+            return STRAIGHT_ON_UNWANTED
         return None
 
     def spot_for(self, settings: IntervalometerSettings) -> tuple[float, float] | str:
@@ -322,6 +358,7 @@ class ParkedShots:
             self.macro_can_take_frames_in_place = (
                 macro is not None and macro.can_take_frames_in_place
             )
+            self.keep_way_back(reading, settings)
             self.keep_builtin_parks(reading, settings)
         armed = self.armed_due
         if reading.status is None or armed is None:
@@ -346,10 +383,39 @@ class ParkedShots:
             self.builtin_settle_sent = False
         parked_print = status.active and wants_parked_pictures(settings)
         choice = builtin_choice_for(settings, macro) if parked_print else None
-        self.hold_builtin_parks(macro, choice == FRAMES_ALL_PARKED, settings)
+        every_frame_parked = choice == FRAMES_ALL_PARKED and not self.straight_on_unwanted
+        self.hold_builtin_parks(macro, every_frame_parked, settings)
         self.hold_frames_in_place(macro, choice == FRAMES_IN_PLACE)
         if choice == FRAMES_ON_PICTURE_LAYERS:
             self.send_builtin_settle(settings)
+
+    def keep_way_back(self, reading: MoonrakerReading, settings: IntervalometerSettings) -> None:
+        """Hold the macro to the page's way back after a park while parked pictures are on."""
+        macro = reading.park_macro
+        status = reading.status
+        self.macro_can_go_straight_on = macro is not None and macro.can_go_straight_on
+        if status is None or macro is None or not macro.can_go_straight_on:
+            return
+        if not status.active or not wants_parked_pictures(settings):
+            # The macro is left as it is: it parks nothing until armed, and a parked print's first
+            # reading sets it again. What was said of the last print's spot is not kept.
+            self.straight_on_unwanted = False
+            self.way_back_warned = status.active and self.way_back_warned
+            self.way_back_held_because = None
+            return
+        way_back = way_back_for(settings.park_way_back, self.spot_for(settings), self.reach)
+        self.way_back_held_because = way_back.held_back_because
+        if way_back.back_to_the_print != macro.goes_straight_on:
+            self.straight_on_unwanted = False
+            return
+        outcome, detail = self.run_script(way_back_script(way_back.back_to_the_print))
+        taken = outcome == SCRIPT_RAN
+        self.straight_on_unwanted = way_back.back_to_the_print and not taken
+        if not taken and not self.way_back_warned:
+            self.way_back_warned = True
+            _log.warning("the way back after a park did not reach the printer: %s", detail)
+        if self.straight_on_unwanted and self.arming_itself:
+            self.stop_arming_itself()
 
     def hold_builtin_parks(
         self, macro: ParkMacroState, wanted: bool, settings: IntervalometerSettings
@@ -448,6 +514,8 @@ class ParkedShots:
             "armed_for_layer": None if self.armed_due is None else self.armed_due.layer,
             "parks": self.parks,
             "problem": self.problem,
+            "can_go_straight_on": self.macro_can_go_straight_on,
+            "way_back_held_because": self.way_back_held_because,
         }
 
     def builtin_report(self) -> dict[str, Any]:

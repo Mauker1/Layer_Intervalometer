@@ -59,12 +59,20 @@ CALLED_LAYER = "called_layer"
 # back to 0 when the print ends (`parked_shots.py`; his call, 2026-12-13, after a tester asked why
 # the head parked at every layer when he had asked for a picture every 5).
 BUILTIN_IN_PLACE = "builtin_in_place"
+# Since park 0.4.0: at 0, the head is left at the spot after a park, for the slicer's own
+# next lines to move on from, instead of being taken back to where it left the print. The service
+# holds it to the page's choice while a print with parked pictures is on (`parked_shots.py`; his
+# call, 2026-12-18, after a print with a prime tower behind it, placed to catch the ooze, had the
+# head cross the print on its way back to the tower). The macro's own default is 1, back.
+RETURN_TO_PRINT = "return_to_print"
 
 # The variables the service sets; the macro declares these and the two it keeps itself.
 SET_BY_THE_SERVICE = (PARK_AT_LAYER, PARK_X, PARK_Y, LIFT_MM, DWELL_MS, PARK_EVERY, SHOTS_TAKEN)
 # Set by the service apart from any arming, and only on a macro that declares it (park 0.3.0):
 # Klipper refuses a script that sets a variable the macro does not have.
 SET_FOR_THE_BUILTIN_TIMELAPSE = (PARK_FOR_BUILTIN, BUILTIN_SETTLE_MS, BUILTIN_IN_PLACE)
+# The same, for the way back after a park (park 0.4.0).
+SET_FOR_THE_WAY_BACK = (RETURN_TO_PRINT,)
 KEPT_BY_THE_MACRO = (SHOT_REQUESTS, PARKED_LAYER, CALLED_LAYER)
 # Declared by the macro and no longer set by this service: since plugin 0.0.16 and park 0.0.2 the
 # park goes at the printer's own top speed, the macro's default. Kept declared so that 0.0.14
@@ -75,7 +83,7 @@ LEFT_AT_THE_MACROS_DEFAULT = (TRAVEL_MM_S, BUILTIN_DWELL_MS)
 PARK_MACRO_QUERY = (
     f"gcode_macro%20{PARK_MACRO}="
     f"{PARK_AT_LAYER},{SHOT_REQUESTS},{PARKED_LAYER},{PARK_EVERY},{SHOTS_TAKEN},{PARK_FOR_BUILTIN},"
-    f"{CALLED_LAYER},{BUILTIN_IN_PLACE}"
+    f"{CALLED_LAYER},{BUILTIN_IN_PLACE},{RETURN_TO_PRINT}"
 )
 
 DISARMED = -1
@@ -93,7 +101,8 @@ class ParkMacroState:
     which neither declares it nor takes the built-in timelapse's frames. `called_layer` is None
     for a macro older than park 0.3.3, which is armed by the printer's layer number.
     `builtin_in_place` is None for a macro older than park 0.3.4, which takes a built-in frame
-    parked whenever it parks.
+    parked whenever it parks. `return_to_print` is None for a macro older than park 0.4.0,
+    which always takes the head back to the print after a park.
     """
 
     park_at_layer: int
@@ -104,6 +113,7 @@ class ParkMacroState:
     park_for_builtin: int | None = None
     called_layer: int | None = None
     builtin_in_place: int | None = None
+    return_to_print: int | None = None
 
     @property
     def armed(self) -> bool:
@@ -133,6 +143,16 @@ class ParkMacroState:
     def takes_frames_in_place(self) -> bool:
         """Whether the macro is set to take the built-in frames where the head is now."""
         return bool(self.builtin_in_place)
+
+    @property
+    def can_go_straight_on(self) -> bool:
+        """Whether this macro can leave the head at the spot after a park (park 0.4.0 on)."""
+        return self.return_to_print is not None
+
+    @property
+    def goes_straight_on(self) -> bool:
+        """Whether the macro is set to leave the head at the spot after a park now."""
+        return self.return_to_print == 0
 
     @property
     def notes_its_calls(self) -> bool:
@@ -174,4 +194,5 @@ def park_macro_in(answer: object) -> ParkMacroState | None:
         whole_number(variables.get(PARK_FOR_BUILTIN)),
         whole_number(variables.get(CALLED_LAYER)),
         whole_number(variables.get(BUILTIN_IN_PLACE)),
+        whole_number(variables.get(RETURN_TO_PRINT)),
     )

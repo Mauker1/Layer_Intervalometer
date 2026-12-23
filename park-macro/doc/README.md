@@ -40,8 +40,9 @@ The slicer calls the macro at every layer change. Unless Layer Intervalometer ha
 park, it parks nothing. When a picture is due, the plugin arms the macro for that layer; at that
 layer's change the macro lifts the head by the lift set on the page (no higher than the printer
 allows), moves it to the park spot, waits for it to arrive, tells the plugin the head is parked,
-waits for the picture, and moves the head back to where it was. The plugin then fires the
-camera.
+waits for the picture, and then either leaves the head at the spot for the slicer to move on
+(since 0.4.0, with Layer Intervalometer 0.9.0 or newer, its default) or moves it back to where it
+was. The plugin fires the camera while the head waits at the spot.
 
 It never retracts or unretracts: the slicer has already retracted when it calls the macro, and
 unretracts by itself before the next layer. A slicer that does not retract before its timelapse
@@ -86,6 +87,17 @@ start the print with the built-in timelapse off; no reslice.
 `LAYER={total_layer_count}`, is known by its layer reaching the print's layer count; after its
 park the macro puts the G-code state back without taking the head back to the print, since the
 End G-code moves it away next.
+
+**Straight on after a park** (since 0.4.0). By default the head used to go back to where it
+left the print, and only then did the slicer take it on to where the next layer starts. On a
+print with a prime tower placed to catch the ooze, that meant the head passed over the print
+first, and a drop could land there. With `return_to_print` at 0, set by Layer Intervalometer 0.9.0
+or newer when its page says "straight on", the macro takes the lift off at the spot, puts the
+G-code state back and leaves the head there, at the height the slicer expects, and the slicer's
+next lines take it straight on (a print in relative coordinates, G91, goes back as before): Snapmaker Orca writes a
+Z move and a travel to an absolute X and Y after the line, before it extrudes again. A slicer
+that extrudes right after the line, with no travel first, needs "back to the print". The macro's
+own default is 1, back to the print, so this package alone changes nothing.
 
 **Before you uninstall this package**, put `TIMELAPSE_TAKE_FRAME` back in the slicer's "Before
 layer change G-code", take the `LI_PARK_SHOT` lines out, and slice again: without the macro the
