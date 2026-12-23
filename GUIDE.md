@@ -658,6 +658,13 @@ The park's settings are on the plan card, and changing them never needs a reslic
   prints again right after the Timelapse G-code without a travel first; Snapmaker Orca travels
   first. With an older park package the head always goes back first, and the plan card asks for
   the update.
+- **For straight on, check the filament's Z hop type.** With "Slope", the slicer's first move after
+  the park goes back to where the head left the print, and only then to the tower. In Snapmaker
+  Orca, open the filament's settings, then **Setting Overrides**, and untick **Z hop type** or set
+  it to **Spiral**. Do it for every filament in the print, then slice again. Some stock profiles
+  come with "Slope", Snapmaker's PLA SnapSpeed among them. The filament's setting wins over the
+  printer's, where "Auto" and "Spiral" both work. Left on "Slope", the print and its pictures are
+  fine, but the head passes over the print on its way, as it did before 0.9.0.
 - **A spot near the edge goes back to the print.** Straight on, the slicer's own lift after the
   park circles around the spot, so a spot closer than 30 mm to the edge of what the head can
   reach gets "back to the print" instead, and the plan card says why. The default spot has room.
