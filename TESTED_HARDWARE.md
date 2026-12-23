@@ -61,7 +61,7 @@ For parked pictures, with `LI_PARK_SHOT LAYER={layer_num}` in the Timelapse G-co
 
 | Slicer | Result |
 | --- | --- |
-| Snapmaker Orca 2.4.2 | yes, every due layer parked, the empty bed first |
+| Snapmaker Orca 2.4.2 and 2.4.3 | yes, every due layer parked, the empty bed first. For the head to go straight on after a picture, the filament's Z hop type must not be "Slope" ([GUIDE section 9](GUIDE.md#9-move-the-head-out-of-the-way-parked-pictures)) |
 | OrcaSlicer 2.5.3 (mainline) | yes with park macro and plugin 0.3.3 or newer; it calls the macro after each layer, so the first parked picture shows the first layer printed |
 
 ## Boxes
@@ -69,6 +69,7 @@ For parked pictures, with `LI_PARK_SHOT LAYER={layer_num}` in the Timelapse G-co
 | Board | What fired |
 | --- | --- |
 | XIAO ESP32-C3 on the carrier board (perfboard) | cable, infrared, servo (an MG90S), Bluetooth, the button, the status light |
+| XIAO ESP32-C3 on the printed carrier board, version 1 | cable, infrared and servo, from its button; the status light |
 | XIAO ESP32-C3 on a commercial trigger shield | cable |
 | ESP32-S3 and ESP32-C5 development boards | Bluetooth |
 

@@ -6,9 +6,10 @@
 to where it left the print, and only then did the slicer move it to where the next layer starts.
 On a print with a prime tower behind it, placed to catch the ooze, the head crossed the print on
 its way to the tower, and a drop landed on the print (a tester's video). With Layer
-Intervalometer 0.9.0 or newer and its page set to "straight on" (its default), the macro puts the
+Intervalometer 0.9.1 or newer and its page set to "straight on" (its default), the macro puts the
 G-code state back but leaves the head at the spot, and the slicer's own next lines take it
-straight to the tower or wherever the layer starts. The lift is taken off at the spot first, so
+straight to the tower or wherever the layer starts (with the filament's Z hop type not on "Slope":
+the guide's section 9). The lift is taken off at the spot first, so
 the head is at the height the slicer expects whatever it moves next, and a print in relative
 coordinates (G91) goes back as before. On its own, or with an older plugin, the macro still takes
 the head back, as before. Installing it restarts Klipper once.

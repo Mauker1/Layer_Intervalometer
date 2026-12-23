@@ -404,6 +404,9 @@ class ParkedShots:
             self.way_back_held_because = None
             return
         way_back = way_back_for(settings.park_way_back, self.spot_for(settings), self.reach)
+        if not way_back.back_to_the_print and macro.spot_in_use is not None:
+            # A spot changed mid-print does not reach a macro already set to park.
+            way_back = way_back_for(settings.park_way_back, macro.spot_in_use, self.reach)
         self.way_back_held_because = way_back.held_back_because
         if way_back.back_to_the_print != macro.goes_straight_on:
             self.straight_on_unwanted = False
