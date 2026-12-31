@@ -809,9 +809,9 @@ Do it in this order:
 3. Then uninstall **layer-intervalometer-park**.
 
 Why the order matters: once the stock line is out, the park macro is what takes the built-in
-frames, so without the macro and without the stock line the built-in video gets no frames. And a
-file sliced with `LI_PARK_SHOT` needs the macro: without it Klipper does not know the command, and
-a print that reaches it can stop.
+frames, so without the macro and without the stock line the built-in video gets no frames. A file
+still sliced with `LI_PARK_SHOT` goes on printing on a Snapmaker U1 without the macro, but the head
+no longer parks, and Klipper reports an unknown command each time it reaches the line.
 
 #### Good to know
 

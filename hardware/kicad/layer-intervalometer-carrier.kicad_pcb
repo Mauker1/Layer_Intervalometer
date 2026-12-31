@@ -7236,7 +7236,7 @@
 				(xyz 0 0 0)
 			)
 		)
-		(model "/Users/m.pessoa/Documents/git/B3_Layer_Intervalometer/notes/pcbway/Seeed Studio XIAO-ESP32-C3.step"
+		(model "${KIPRJMOD}/../../notes/pcbway/Seeed Studio XIAO-ESP32-C3.step"
 			(offset
 				(xyz 13.62 -9.12 8.5)
 			)
