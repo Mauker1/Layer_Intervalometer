@@ -44,7 +44,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--moonraker",
         default=DEFAULT_MOONRAKER_URL,
-        help="Moonraker's address, asked how the print is going and never sent a command.",
+        help="Moonraker's address, asked how the print is going, and told when a card has "
+        "something new to show.",
     )
     parser.add_argument(
         "--settings-file",

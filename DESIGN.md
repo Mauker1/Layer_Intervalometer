@@ -94,7 +94,10 @@ interpreter with no dependencies, one nginx location, state under `$BESPOK3D/var
 | `install.restart` | `web` | Nothing restarts Klipper or Moonraker |
 | `endpoints` | "Layer intervalometer", `/layer-intervalometer/` | |
 
-No patch, no Klipper extra, no Moonraker component, no install script. Uninstalling removes the
+**Since 0.10.0** also a `moonraker-component` and a `moonraker-config` (section 4.13), so the
+permissions and `install.restart` name Moonraker too.
+
+No patch, no Klipper extra, no install script. Uninstalling removes the
 service and the location and leaves the printer exactly as it was.
 
 The serial port is opened with the standard library (`os`, `termios`, `select`). That keeps the
@@ -150,6 +153,7 @@ The plugin sits beside four live toolhead links, so most of its rules are refusa
   sent `fire <n>`, only when the page's test shot is pressed, and one exchange at a time: the
   box watch's recheck and a test shot never share the port at once.
 - **It never sends G-code and never writes to Moonraker.** It reads print status and nothing else.
+  Since 0.10.0 it also tells its own Moonraker component that something changed (section 4.13).
   **One exception decided 2026-11-29, not built yet (section 4.10):** for parked shots it sets a
   variable on its own park macro with `SET_GCODE_VARIABLE`, and nothing else.
 - **A shot it cannot confirm is recorded as missed, with the reason.** Nothing fails silently.
@@ -342,6 +346,7 @@ chat and reviewed by him first; checked in Chrome, light and dark, wide and at 3
 | `/` | GET | The page | No |
 | `/health` | GET | Service alive, version | No |
 | `/status` | GET | Box found or not, its version and outputs, current print, shots this print. Since 0.0.2: the box and every serial device by by-id name and kind. Since 0.0.6 also `moonraker` (`ok` or why not) with its `detail`, `print` (state, file, current and total layer, or null) and `prints` (the shot record, newest first). Since 0.0.7 each print also carries `pictures_off`, and `record_problem` says why the record could not be saved, if so | Yes |
+| `/summary` | GET | **Since 0.10.0.** What a card in another interface shows (section 4.13) | Yes |
 | `/settings` | GET, POST | Read and change settings. **Since 0.0.7.** GET answers `settings`, `kept_in_a_file` and `problem`; POST takes `application/json` with any subset of `take_pictures`, `every_n_layers`, `minimum_gap_s`, `frame_at_print_end`, checks all of it before changing anything (400 with the reason for an unknown name or a value out of range), and answers like GET | Yes |
 | `/test-shot` | POST | Fire once, now. Since 0.0.20 with the outputs chosen on the box card, to a box on firmware 0.5.0 or later; with every output switched off nothing is sent and the answer is `nothing-chosen` (409). Since 0.0.3: takes `application/json` only (any JSON object, the page sends `{}`), checked once for every POST in the dispatcher; sends `fire <n>` to the found box, numbering shots from 1 per service run, and answers with the outcome: `fired` and each output's result (200), `no-box` (409), `no-answer` (504, and the box is dropped so the next shot starts with `hello`) | Yes |
 | `/timer/start`, `/timer/stop` | POST | **Since 0.0.8.** Start the free-running timer (unless it runs) and stop it; JSON only, like every POST; both answer `running` and the last `run` (started_at, stops_at, ended, asked, confirmed, missed), which `/status` also carries as `timer` | Yes |
@@ -1578,6 +1583,28 @@ a user made for the printers, not an administrator, with a long-lived token):
 
 *Not yet:* RTSP and ONVIF straight from the printer (the 2.1 s is the camera's to give a whole
 picture; the printer would wait as long and decode H.264 besides, section 4.11).
+
+### 4.13 Moonraker's clients (plugin 0.10.0, his call of 2027-01-01; not yet run on a printer)
+
+So that Fluidd and Mainsail can have a card, on the model of Print Scheduler's `scheduled_prints`.
+
+- **The component** (`plugin/files/moonraker/layer_intervalometer.py`) runs inside Moonraker, on its
+  event loop. It passes requests to the service and decides nothing. Its endpoints are in
+  `plugin/doc/README.md`, "For other interfaces".
+- **The summary** (`client_summary.py`) and not `/status`: that one is the page's own and names
+  serial devices. The summary's names are for others to build on, so they are kept. It has no
+  address, no key and no serial number. The print's layer is left out: a client has it already, and
+  it would make every layer a change.
+- **Only what a card needs can be changed:** a test shot, `take_pictures`, the timer. A shot that
+  was not taken is an answer with its `outcome`, not an error.
+- **Changes** (`change_announcer.py`): a thread compares the summary once a second and has the
+  component send `notify_layer_intervalometer_changed`, which carries nothing, so a stranger calling
+  it can only make clients read again. The parts that fire know nothing of it. Without the
+  component it asks once a minute.
+- **The camera slider** (an idea of 2026-12-02, planned 2027-01-01) does not go through this: the
+  service will drive it itself, since a move has to wait for the shot before it.
+- **Before the release:** the standalone install has to place the component too, as Print
+  Scheduler's does (section 4.9: the two installs walk together).
 
 ## 5. The line protocol (proposal)
 

@@ -14,6 +14,8 @@
   the folder given on the command line and filed under the print being followed. Since 0.8.0 its
   pictures can come from a UniFi Protect camera, the console's key in a file of its own, or from
   a camera Home Assistant knows, its token in a file beside the key's.
+- Since 0.10.0 the change announcer, which has Moonraker tell its clients when what a card shows
+  has changed.
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ from typing import Any
 
 from layer_intervalometer.background_scripts import BackgroundScripts
 from layer_intervalometer.box_watch import BoxWatch
+from layer_intervalometer.change_announcer import ChangeAnnouncer, announce_change
+from layer_intervalometer.client_summary import client_summary
 from layer_intervalometer.fault_history import FaultHistory
 from layer_intervalometer.free_running_timer import FreeRunningTimer
 from layer_intervalometer.home_assistant_source import (
@@ -60,8 +64,10 @@ class ServiceParts:
     print_follower: PrintFollower
     timer: FreeRunningTimer
     sources: RouteSources
+    announcer: ChangeAnnouncer
 
     def stop(self) -> None:
+        self.announcer.stop()
         self.timer.halt()
         self.print_follower.stop()
         self.box_watch.stop()
@@ -137,4 +143,8 @@ def started_parts(arguments: argparse.Namespace) -> ServiceParts:
         protect,
         home_assistant,
     )
-    return ServiceParts(box_watch, print_follower, timer, sources)
+    announcer = ChangeAnnouncer(
+        partial(client_summary, sources), partial(announce_change, arguments.moonraker)
+    )
+    start_thread(announcer.run, "announcer")
+    return ServiceParts(box_watch, print_follower, timer, sources, announcer)

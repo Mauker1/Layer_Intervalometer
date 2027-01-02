@@ -14,8 +14,9 @@ free-running timer. Since 0.5.0 two more read, `/latest-picture/thumbnail.jpg` a
 `/latest-picture/picture.jpg`, the pictures the USB camera companion keeps for the page, and
 `/latest-picture/fetch` asks it for the latest shot's whole picture, refused during a print: the
 camera is held for the few seconds the file takes to come off its card (`latest_picture.py`).
-Since 0.7.0 the webcam's routes, under `/webcam/` (`webcam_routes.py`). Everything but the page
-and the health check is guarded by nginx, not here: the service only ever listens on loopback.
+Since 0.7.0 the webcam's routes, under `/webcam/` (`webcam_routes.py`). Since 0.10.0 `/summary`,
+what a card inside Fluidd or Mainsail needs (`client_summary.py`). Everything but the page and the
+health check is guarded by nginx, not here: the service only ever listens on loopback.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from layer_intervalometer.box_finder import NO_BOX
 from layer_intervalometer.box_radio import FORGOTTEN, NOT_SUPPORTED
 from layer_intervalometer.box_shot import SHOT_FIRED, SHOT_NOT_ANSWERED
 from layer_intervalometer.box_watch import ASKED
+from layer_intervalometer.client_summary import client_summary
 from layer_intervalometer.console_routes import ConsoleRoutes
 from layer_intervalometer.latest_picture import (
     PICTURE_DIRECTORY,
@@ -127,6 +129,11 @@ class IntervalometerRequestHandler(WebcamRoutes, ConsoleRoutes):
         status["print_card_cleared_at"] = self.print_card_cleared_at()
         self.respond_json(HTTPStatus.OK, status)
 
+    def serve_summary(self) -> None:
+        """The little a card in another interface shows, for our Moonraker component."""
+        summary = client_summary(self.server.sources, self.server.picture_directory)
+        self.respond_json(HTTPStatus.OK, summary)
+
     def print_card_cleared_at(self) -> float:
         return float(self.server.sources.settings.report()["settings"].get(CLEARED_AT_SETTING, 0.0))
 
@@ -208,6 +215,7 @@ GET_ROUTES: dict[str, Route] = {
     "/": IntervalometerRequestHandler.serve_status_page,
     "/health": IntervalometerRequestHandler.serve_health,
     "/status": IntervalometerRequestHandler.serve_status,
+    "/summary": IntervalometerRequestHandler.serve_summary,
     "/settings": IntervalometerRequestHandler.serve_settings,
     "/box/faults": IntervalometerRequestHandler.serve_fault_history,
     "/latest-picture/thumbnail.jpg": IntervalometerRequestHandler.serve_thumbnail,

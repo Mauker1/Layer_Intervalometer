@@ -210,9 +210,30 @@ How it finds the box, and what it will never do:
   `/tmp/layer-intervalometer-usb.sock`, when that file is there. It is a local socket, not a
   device: the companion is what opens the camera.
 
+## For other interfaces
+
+Since 0.10.0, Fluidd, Mainsail and anything else connected to Moonraker can use the intervalometer
+over the connection and the login they already have. Moonraker lists the component
+`layer_intervalometer`, and it answers:
+
+| Path | Method | What it does |
+| --- | --- | --- |
+| `/server/layer_intervalometer/status` | GET | Whether the plugin's service is running, and its version. Never an error |
+| `/server/layer_intervalometer/summary` | GET | The camera, the plan, the newest print's shots, the timer and the latest picture |
+| `/server/layer_intervalometer/test_shot` | POST | Takes one picture now. A picture not taken is an answer with its reason, in `outcome` |
+| `/server/layer_intervalometer/take_pictures` | POST | `enabled`: switches the pictures of prints on or off |
+| `/server/layer_intervalometer/start_timer`, `stop_timer` | POST | The free-running timer |
+
+Over the websocket they are `server.layer_intervalometer.status` and so on. Moonraker sends
+`notify_layer_intervalometer_changed` when the summary has changed, so there is no need to ask over
+and over. The rest of the settings, and everything about a camera's address or key, stays on the
+plugin's own page.
+
 ## What it does to the printer
 
-Almost nothing. It places no Klipper or Moonraker configuration and patches no file. It sends no
+Almost nothing. It places no Klipper configuration and patches no file. Since 0.10.0 it adds a small
+component to Moonraker, with its own section of configuration, which only passes requests on to this
+plugin (see "For other interfaces"). It sends no
 G-code, with one exception since 0.0.14: when parked pictures are on, it sets the values of its
 own park macro (`SET_GCODE_VARIABLE` for `LI_PARK_SHOT`, through Moonraker), and nothing else; the
 macro itself comes in the companion package. It keeps two small files of its own, the settings and the shot record, in the plugin's data
@@ -223,7 +244,9 @@ for one picture at a time in a process of its own, and never one another program
 (it asks that program for its snapshot instead). The webcam's pictures are kept in
 `var/lib/layer-intervalometer/webcam`, a folder per print, and never below 200 MB of free disk;
 delete them from the page. Installing it restarts the web server so
-the new page is served, and restarts neither Klipper nor Moonraker. Uninstalling it removes the service and the page and leaves the printer as it was.
+the new page is served, and since 0.10.0 Moonraker too, so install it between prints; it does not
+restart Klipper. Uninstalling it removes the service, the page and the Moonraker component, and
+leaves the printer as it was.
 
 ## What is coming
 

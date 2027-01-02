@@ -137,10 +137,17 @@ def test_placing_an_nginx_location_restarts_the_web_server() -> None:
     assert "web" in MANIFEST["install"]["restart"]
 
 
-def test_nothing_restarts_klipper_or_moonraker() -> None:
-    # This plugin places nothing either of them reads, so an install must not interrupt a printer
-    # that may be printing. If that ever changes, it changes here on purpose.
-    assert MANIFEST["install"]["restart"] == ["web"]
+def test_moonraker_is_restarted_for_its_component_and_klipper_never() -> None:
+    # Moonraker reads components and config only when it starts (0.10.0). Klipper reads nothing of
+    # this plugin's, so an install must not interrupt it.
+    assert MANIFEST["install"]["restart"] == ["web", "moonraker"]
+
+
+def test_the_moonraker_section_names_the_component_and_the_port() -> None:
+    placed = {one["class"]: PLUGIN_ROOT / one["src"] for one in MANIFEST["install"]["place"]}
+    section = placed["moonraker-config"].read_text(encoding="utf-8")
+    assert f"[{placed['moonraker-component'].stem}]" in section
+    assert f"server: http://127.0.0.1:{SERVICE['ports'][0]}" in section
 
 
 def test_declaring_a_supervised_service_carries_its_permission() -> None:
@@ -217,6 +224,10 @@ def test_every_config_key_is_also_a_declared_variable() -> None:
 def test_the_status_endpoint_is_behind_the_authentication_subrequest() -> None:
     # It lists every serial device on the printer by name, serial numbers included.
     assert "auth_request /layer-intervalometer-auth;" in nginx_block(f"= {ENDPOINT_PATH}status")
+
+
+def test_the_summary_is_behind_the_authentication_subrequest() -> None:
+    assert "auth_request /layer-intervalometer-auth;" in nginx_block(f"= {ENDPOINT_PATH}summary")
 
 
 def test_the_settings_are_behind_the_authentication_subrequest_for_reading_too() -> None:

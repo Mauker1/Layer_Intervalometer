@@ -38,6 +38,8 @@ b3d_python_tools
 # tree, which gates itself and is not ours to rewrite.
 run_check "ruff"   ruff_in_dir "$PLUGIN_DIR" files tests
 run_check "mypy"   mypy_in_dir "$PLUGIN_DIR" files/lib/layer_intervalometer tests
+# On its own: Moonraker names a component after its file, so this one has our package's name.
+MYPYPATH="" run_check "component mypy" mypy_in_dir "$PLUGIN_DIR" files/moonraker
 run_check "pytest" pytest_in_dir "$PLUGIN_DIR" tests
 
 # The box firmware's plain logic. It runs on MicroPython on the box, and it is linted, typed and

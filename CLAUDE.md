@@ -32,7 +32,11 @@ refuses to do, and those refusals are the part to change least casually:
 - It never opens a device by `ttyACM` number, and never a device whose by-id name is Klipper's. On
   a Snapmaker U1 the first four `ttyACM` devices are the toolheads, and opening one takes Klipper
   down.
-- It never sends G-code and never writes to Moonraker. It reads print status and nothing else.
+- It sends no G-code but the values of its own park macro, and only while parked pictures are on.
+  Otherwise it reads print status from Moonraker, and since 0.10.0 tells our own Moonraker
+  component that something changed.
+- The component (`plugin/files/moonraker/`) runs inside Moonraker's process, so it decides nothing
+  and stays thin. Cameras' addresses and keys are never given through it.
 - Since 0.7.0 it reads a webcam only through a video node whose driver is `uvcvideo` (never by
   number: on a U1 `video0` to `video17` are the printer's own camera), in a process of its own,
   one picture at a time, and never takes a webcam another program streams: it asks that program

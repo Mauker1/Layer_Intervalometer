@@ -5,6 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Changelog
 
+## 0.10.0
+
+**The intervalometer is available through Moonraker.** Fluidd, Mainsail and anything else connected
+to Moonraker can now see how the pictures of a print are going, take a test shot, switch the
+pictures on and off, and start and stop the timer, over the connection and the login they already
+have, and are told when something changes. Nothing new appears on screen from this alone: it is what
+a card inside Fluidd needs, and that card comes separately.
+
+**Your cameras' addresses and keys stay where they are.** They are not given out this way, and
+neither are the printer's serial devices. Those settings stay on the plugin's own page.
+
+**Installing now restarts Moonraker** as well as the web server, so install it between prints. An
+update to this version asks you to agree to two new permissions for the same reason.
+
 ## 0.9.1
 
 **After a parked picture the head goes straight on**, from the park spot to where the next layer
